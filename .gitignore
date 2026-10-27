@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+
+# Environment dan kredensial lokal
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Hasil build
+dist/
+build/
+.next/
+.astro/
+
+# Log
+*.log
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
