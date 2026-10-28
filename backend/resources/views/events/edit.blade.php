@@ -173,9 +173,10 @@
 
                     {{-- Image --}}
                     <div class="form-group">
-                        <label for="image" class="form-label">Gambar</label>
+                        <label for="image" class="form-label">Gambar detail event (opsional)</label>
                         <input type="file" id="image" name="image" accept="image/*" class="form-input file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-500/10 dark:file:text-blue-400 dark:hover:file:bg-blue-500/20 @error('image') error @enderror">
                         <p class="form-hint">Maksimal 2MB, format JPG/PNG.</p>
+                        <p class="form-hint">Tampil pada detail event biasa. Untuk major event, hanya menjadi gambar cadangan jika banner dan logo acara kosong; tidak tampil sebagai bagian tersendiri.</p>
                         @error('image')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
@@ -186,9 +187,10 @@
 
                     {{-- Banner --}}
                     <div class="form-group">
-                        <label for="banner" class="form-label">Banner</label>
+                        <label for="banner" class="form-label">Banner / sampul kartu event</label>
                         <input type="file" id="banner" name="banner" accept="image/*" class="form-input file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-500/10 dark:file:text-blue-400 dark:hover:file:bg-blue-500/20 @error('banner') error @enderror">
                         <p class="form-hint">Maksimal 2MB, format JPG/PNG.</p>
+                        <p class="form-hint">Sampul pada kartu event di beranda dan daftar event. Untuk logo di kanan halaman major event, gunakan kolom Logo acara di bawah.</p>
                         @error('banner')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
