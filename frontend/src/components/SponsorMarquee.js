@@ -7,12 +7,14 @@ function SponsorCard({ sponsor }) {
     const inner = (
         <div className="flex flex-col items-center justify-center gap-2 p-4 min-w-[120px] shrink-0 cursor-pointer">
             {sponsor.logo_url ? (
+                <div className="w-20 h-20 shrink-0 rounded-full">
                 <img
                     src={sponsor.logo_url}
                     alt={sponsor.name}
-                    className="w-20 h-20 object-contain object-center shrink-0"
+                    className="w-full h-full object-contain object-center"
                     draggable={false}
                 />
+                </div>
             ) : (
                 <img
                     src="/assets/images/placeholder.png"

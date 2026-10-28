@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-const navigation = [['tentang', 'Tentang'], ['kategori', 'Kategori'], ['jadwal', 'Jadwal'], ['rute', 'Rute'], ['sponsor', 'Sponsor'], ['entries', 'Entry List'], ['galeri', 'Galeri'], ['info', 'Info']];
+const navigation = [['tentang', 'Tentang'], ['kategori', 'Kategori'], ['jadwal', 'Jadwal'], ['rute', 'Rute'], ['sponsor', 'Sponsor'], ['entries', 'Entry List'], ['info', 'Info']];
 
 export default function MajorEventHeader({ event }) {
     const [open, setOpen] = useState(false);

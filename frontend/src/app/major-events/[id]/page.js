@@ -50,7 +50,6 @@ export default function MajorEventPage({ params }) {
     if (error || !event) return <main className="major-site major-loading"><p role={error ? 'alert' : 'status'}>{error || 'Memuat major event...'}</p>{error && <button className="major-btn" onClick={() => { setError(''); setReload(value => value + 1); }}>Coba Lagi</button>}<Link href="/events/major">Kembali ke semua major events</Link></main>;
 
     const sponsors = event.sponsors || [];
-    const galleries = event.galleries || [];
     const schedules = [...(event.schedules || [])].sort((a, b) => a.order_number - b.order_number);
     const map = eventMap(event);
     const sponsorGroups = groupEventSponsors(sponsors);
@@ -94,7 +93,6 @@ export default function MajorEventPage({ params }) {
 
 
 
-            <section id="galeri" className="major-section alt"><div className="major-wrap"><p className="major-eyebrow">Galeri</p><h2>Cerita dalam gambar.</h2>{galleries.length ? <div className="major-gallery">{galleries.map((src, index) => <a href={src} target="_blank" rel="noopener noreferrer" key={index}><img src={src} alt={`Galeri ${event.title} ${index + 1}`} loading="lazy" /></a>)}</div> : <p>Foto acara akan ditampilkan di sini.</p>}</div></section>
 
             <section id="info" className="major-section"><div className="major-wrap"><p className="major-eyebrow">Info Peserta</p><h2>Persiapkan langkahmu.</h2><div className="major-two-col"><div><h3>Waktu pendaftaran</h3><p>{date(event.registration_start_date)} hingga {date(event.registration_end_date)}.</p><p>Pendaftaran mengikuti kuota dan jadwal acara. Pembayaran berbayar menunggu konfirmasi panitia.</p></div><div><h3>Hubungi SH3</h3><p><a href="https://wa.me/62811588338" target="_blank" rel="noopener noreferrer">WhatsApp: 0811 588 338</a></p><p><a href="mailto:hutanhijausamarindahidup@gmail.com">hutanhijausamarindahidup@gmail.com</a></p></div></div></div></section>
         </main>

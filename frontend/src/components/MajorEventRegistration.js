@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import api from '@/src/services/api';
 import { saveRegistrationReceipt, importLegacyReceipt } from '@/src/lib/registrationReceipts.mjs';
@@ -11,6 +11,7 @@ const writeLocal = (key, value) => { try { localStorage.setItem(key, JSON.string
 
 export default function MajorEventRegistration({ event, onRegistered, selectedCategory = '', onCategoryChange }) {
     const { user, isLoggedIn, loading: authLoading, login } = useAuth();
+    const receiptPanelRef = useRef(null);
     const [showLogin, setShowLogin] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -82,6 +83,11 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
 
     function viewReceipt(entry) {
         setActiveReceipt(entry); setResult(entry.result); setError(''); setForOther(entry.type !== 'member');
+        requestAnimationFrame(() => {
+            const panel = receiptPanelRef.current;
+            panel?.focus({ preventScroll: true });
+            panel?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+        });
     }
 
     const now = new Date();
@@ -166,7 +172,7 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     function renderContent() {
     if (result) {
         const confirmed = ['confirmed', 'paid', 'free'].includes(result.payment_status);
-        return <div className="major-success"><h3>{confirmed ? 'Pendaftaran terkonfirmasi. On-On!' : result.payment_status === 'pending' ? 'Pendaftaran diterima.' : 'Status pendaftaran'}</h3><p>{result.participant_name} · {result.event_title}</p><p>No. Hash: <strong>{result.hash_number || "-"}</strong> &middot; Komunitas: <strong>{result.community || "-"}</strong></p><p>Kategori lari: <strong>{result.run_category || "-"}</strong></p><p><a className="major-btn ghost major-account-toggle" href={`/major-events/${event.id}/entries`}>Lihat Entry List <span aria-hidden="true">&rarr;</span></a></p><p>Status: <strong>{result.payment_status}</strong> · Biaya: {money(result.amount)}</p>{result.invoice_number && <p>Invoice: {result.invoice_number}</p>}{confirmed && result.ticket_code ? <p className="major-receipt">Kode tiket: <strong>{result.ticket_code}</strong></p> : <p>Pembayaran akan diperiksa panitia. Simpan bukti pendaftaran ini dan cek status secara berkala. Tiket aktif setelah pembayaran dikonfirmasi.</p>}<div className="major-actions"><button className="major-btn ghost major-account-toggle" disabled={busy} onClick={() => startRegistration(true)}>Daftarkan Peserta Lain</button><button className="major-btn" onClick={downloadReceipt}>Simpan Bukti Pendaftaran</button><button className="major-btn ghost" disabled={busy} onClick={refreshStatus}>{busy ? 'Memeriksa...' : 'Cek Status'}</button></div>{error && <p role="alert" className="major-error">{error}</p>}</div>;
+        return <div ref={receiptPanelRef} tabIndex={-1} aria-label="Bukti pendaftaran" className="major-success major-receipt-panel"><h3>{confirmed ? 'Pendaftaran terkonfirmasi. On-On!' : result.payment_status === 'pending' ? 'Pendaftaran diterima.' : 'Status pendaftaran'}</h3><p>{result.participant_name} · {result.event_title}</p><p>No. Hash: <strong>{result.hash_number || "-"}</strong> &middot; Komunitas: <strong>{result.community || "-"}</strong></p><p>Kategori lari: <strong>{result.run_category || "-"}</strong></p><p><a className="major-btn ghost major-account-toggle" href={`/major-events/${event.id}/entries`}>Lihat Entry List <span aria-hidden="true">&rarr;</span></a></p><p>Status: <strong>{result.payment_status}</strong> · Biaya: {money(result.amount)}</p>{result.invoice_number && <p>Invoice: {result.invoice_number}</p>}{confirmed && result.ticket_code ? <p className="major-receipt">Kode tiket: <strong>{result.ticket_code}</strong></p> : <p>Pembayaran akan diperiksa panitia. Simpan bukti pendaftaran ini dan cek status secara berkala. Tiket aktif setelah pembayaran dikonfirmasi.</p>}<div className="major-actions"><button className="major-btn ghost major-account-toggle" disabled={busy} onClick={() => startRegistration(true)}>Daftarkan Peserta Lain</button><button className="major-btn" onClick={downloadReceipt}>Simpan Bukti Pendaftaran</button><button className="major-btn ghost" disabled={busy} onClick={refreshStatus}>{busy ? 'Memeriksa...' : 'Cek Status'}</button></div>{error && <p role="alert" className="major-error">{error}</p>}</div>;
     }
     if (closedReason) return <div className="major-panel" role="status"><h3>{closedReason[0]}</h3><p>{closedReason[1]}</p></div>;
 
@@ -218,6 +224,6 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     return <>
         {memberAccount && <div className="major-actions major-registration-modes"><button className="major-btn ghost major-account-toggle" aria-pressed={!forOther} disabled={busy} onClick={() => startRegistration(false)}>Daftar untuk saya</button><button className="major-btn ghost major-account-toggle" aria-pressed={forOther} disabled={busy} onClick={() => startRegistration(true)}>Daftarkan orang lain</button></div>}
         {renderContent()}
-        {!!deviceReceipts.length && <section className="major-panel major-device-history"><h3>Pendaftaran di perangkat ini</h3><p className="major-muted">Bukti peserta umum tersimpan di browser ini. Simpan bukti masing-masing sebelum menghapus data browser.</p><div className="major-table-scroll"><table className="major-entry-table"><thead><tr><th>Peserta</th><th>Kategori</th><th>Status</th><th>Bukti</th></tr></thead><tbody>{deviceReceipts.map(entry => <tr key={entry.result.event_participant_id}><td>{entry.result.participant_name}</td><td>{entry.result.run_category || '-'}</td><td>{entry.result.payment_status}</td><td><button className="major-btn ghost major-account-toggle" disabled={busy} onClick={() => viewReceipt(entry)}>Lihat Bukti</button></td></tr>)}</tbody></table></div></section>}
+        {!!deviceReceipts.length && <section className="major-panel major-device-history"><h3>Pendaftaran di perangkat ini</h3><p className="major-muted">Bukti peserta umum tersimpan di browser ini. Simpan bukti masing-masing sebelum menghapus data browser.</p><div className="major-table-scroll"><table className="major-entry-table"><thead><tr><th>Peserta</th><th>Kategori</th><th>Status</th><th>Bukti</th></tr></thead><tbody>{deviceReceipts.map(entry => <tr key={entry.result.event_participant_id}><td>{entry.result.participant_name}</td><td>{entry.result.run_category || '-'}</td><td>{entry.result.payment_status}</td><td><button className="major-btn ghost major-account-toggle" type="button" aria-label={`Lihat bukti pendaftaran ${entry.result.participant_name}`} disabled={busy} onClick={() => viewReceipt(entry)}>Lihat Bukti</button></td></tr>)}</tbody></table></div></section>}
     </>;
 }
