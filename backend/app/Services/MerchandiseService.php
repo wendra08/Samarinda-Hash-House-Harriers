@@ -14,6 +14,7 @@ class MerchandiseService
         private MerchandiseRepository $merchandiseRepository,
         private PaymentService $paymentService,
         private NotificationService $notificationService,
+        private RewardService $rewards,
     ) {}
 
     public function createOrder(Merchandise $merchandise, array $data): MerchandiseOrder
@@ -24,6 +25,7 @@ class MerchandiseService
             $merchandise = Merchandise::query()->whereKey($merchandise->id)->lockForUpdate()->firstOrFail();
 
             $quantity = (int) $data['quantity'];
+            if ($quantity < 1 || $merchandise->status !== 'available') throw ValidationException::withMessages(['quantity'=>'Merchandise tidak tersedia.']);
 
             if ($merchandise->stock < $quantity) {
                 throw ValidationException::withMessages([
@@ -39,6 +41,13 @@ class MerchandiseService
             }
 
             $cashAmount = (float) $merchandise->price * $quantity;
+            $points = 0; $discount = 0;
+            if (!empty($data['use_points'])) {
+                if (!$merchandise->points_required || $merchandise->price_after_points === null || $merchandise->price_after_points < 0 || $merchandise->price_after_points > $merchandise->price) throw ValidationException::withMessages(['use_points'=>'Merchandise belum mendukung penukaran poin.']);
+                $points = $merchandise->points_required * $quantity;
+                $cashAmount = (float) $merchandise->price_after_points * $quantity;
+                $discount = ((float)$merchandise->price - (float)$merchandise->price_after_points) * $quantity;
+            }
 
             $order = $merchandise->orders()->create([
                 'participant_id' => $data['participant_id'],
@@ -47,12 +56,16 @@ class MerchandiseService
                 'size' => $data['size'],
                 'quantity' => $quantity,
                 'total_price' => $cashAmount,
+                'points_used' => $points, 'discount_amount' => $discount,
+                'points_per_unit_snapshot' => $points ? $merchandise->points_required : 0,
+                'discount_per_unit_snapshot' => $discount / $quantity,
                 'unit_price_snapshot' => $merchandise->price,
                 'quantity_snapshot' => $quantity,
                 'cash_amount_snapshot' => $cashAmount,
                 'payment_status' => MerchandiseOrder::STATUS_PENDING,
             ]);
 
+            if ($points) $this->rewards->redeem($order, $points);
             $merchandise->decrement('stock', $quantity);
 
             $payment = $this->paymentService->createPayment([
@@ -67,6 +80,10 @@ class MerchandiseService
             ]);
 
             $order->update(['payment_id' => $payment->id]);
+            if ($cashAmount == 0) {
+                $payment->update(['status'=>'confirmed','paid_at'=>now()]);
+                $order->markAsPaid();
+            }
 
             $this->notificationService->notifyRoles(
                 ['merchandise', 'admin_full_access'],
@@ -77,7 +94,7 @@ class MerchandiseService
             );
 
             return $order;
-        });
+        }, 3);
     }
 
     public function cancelOrder(MerchandiseOrder $order): void
@@ -89,9 +106,15 @@ class MerchandiseService
         }
 
         DB::transaction(function () use ($order) {
+            // Match payment confirmation lock order to avoid races.
+            if ($order->payment_id) \App\Models\Payment::lockForUpdate()->find($order->payment_id);
+            $order = MerchandiseOrder::lockForUpdate()->findOrFail($order->id);
+            if ($order->payment_status !== MerchandiseOrder::STATUS_PENDING) throw ValidationException::withMessages(['payment_status'=>'Pesanan sudah tidak pending.']);
+            $this->rewards->returnRedemption($order);
+            $order->payment?->update(['status'=>'rejected']);
             $order->merchandise()->increment('stock', $order->quantity);
             $order->update(['payment_status' => MerchandiseOrder::STATUS_CANCELLED]);
-        });
+        }, 3);
     }
 
     public function uploadPayment(MerchandiseOrder $order, ?string $paymentProof, ?string $paymentMethod = null): void
@@ -135,12 +158,12 @@ class MerchandiseService
             if ($data !== []) {
                 $payment->update($data);
             }
-        });
+        }, 3);
     }
 
     public function confirmPayment(Merchandise $merchandise, int $orderId): void
     {
         $order = $merchandise->orders()->findOrFail($orderId);
-        $order->markAsPaid();
+        if ($order->payment) $this->paymentService->confirmPayment($order->payment, auth()->id());
     }
 }

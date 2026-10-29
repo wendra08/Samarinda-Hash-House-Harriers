@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\MerchandiseOrder;
+use App\Models\Participant;
+use App\Models\Payment;
+use App\Models\PointTransaction;
+use App\Models\RewardSetting;
+use App\Models\Sponsor;
+use App\Models\SponsorContribution;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class RewardService
+{
+    public function settings(): RewardSetting
+    {
+        return RewardSetting::findOrFail(1);
+    }
+
+    public function isMember(Participant $p): bool
+    {
+        return $p->user()->where('role', 'participant')->exists();
+    }
+
+    // Caller holds the owner row lock. Money remainders are stored in cents, not floats.
+    private function convert(string $owner, int $id, string $category, int $minor, int $rate): array
+    {
+        DB::table('reward_buckets')->insertOrIgnore(['owner_type' => $owner, 'owner_id' => $id, 'category' => $category, 'remainder_minor' => 0]);
+        $q = DB::table('reward_buckets')->where(['owner_type' => $owner, 'owner_id' => $id, 'category' => $category]);
+        $old = (int) $q->lockForUpdate()->value('remainder_minor');
+        $points = max(0, intdiv($old + $minor, $rate * 100));
+        $next = $old + $minor - $points * $rate * 100;
+        $q->update(['remainder_minor' => $next]);
+
+        return [$points, $next - $old];
+    }
+
+    private function undoRemainder(string $owner, int $id, string $category, int $delta): void
+    {
+        DB::table('reward_buckets')->where(['owner_type' => $owner, 'owner_id' => $id, 'category' => $category])->decrement('remainder_minor', $delta);
+    }
+
+    private function balance(Participant $p, int $change): void
+    {
+        $net = (int) $p->point_balance - (int) $p->reward_debt + $change;
+        $p->update(['point_balance' => max(0, $net), 'reward_debt' => max(0, -$net)]);
+    }
+
+    private function credit(Participant $p, array $data): void
+    {
+        PointTransaction::create($data + ['participant_id' => $p->id, 'type' => 'EARN']);
+        $this->balance($p, $data['amount']);
+        $earned = (int) PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])->sum('amount');
+        if ($earned > $p->tier_points) {
+            $p->update(['tier_points' => $earned]);
+        }
+    }
+
+    public function awardPayment(Payment $payment): void
+    {
+        if ($payment->status !== 'confirmed' || ! in_array($payment->payment_type, ['event_registration', 'membership', 'merchandise'], true)) {
+            return;
+        }
+        $p = Participant::lockForUpdate()->find($payment->participant_id);
+        if (! $p || ! $this->isMember($p)) {
+            return;
+        }
+        if (PointTransaction::where('source_type', 'payment_reward')->where('source_id', $payment->id)->exists()) {
+            return;
+        }
+        $rate = $this->settings()->rupiah_per_point;
+        [$points,$delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $payment->amount * 100), $rate);
+        $this->credit($p, ['amount' => $points, 'source_type' => 'payment_reward', 'source_id' => $payment->id,
+            'reward_category' => 'member', 'eligible_amount' => $payment->amount, 'point_rate' => $rate, 'remainder_delta' => $delta,
+            'adjusted_by' => $payment->confirmed_by, 'note' => 'Pembayaran '.$payment->invoice_number]);
+    }
+
+    public function reversePayment(Payment $payment, int $actor): void
+    {
+        $p = Participant::lockForUpdate()->find($payment->participant_id);
+        if (! $p) {
+            return;
+        }
+        $earn = PointTransaction::where('source_type', 'payment_reward')->where('source_id', $payment->id)->first();
+        if (! $earn || PointTransaction::where('source_type', 'payment_reward_void')->where('source_id', $payment->id)->exists()) {
+            return;
+        }
+        PointTransaction::create(['participant_id' => $p->id, 'type' => 'ADJUSTMENT', 'amount' => -$earn->amount,
+            'source_type' => 'payment_reward_void', 'source_id' => $payment->id, 'reward_category' => 'member',
+            'adjusted_by' => $actor, 'note' => 'Koreksi pembayaran '.$payment->invoice_number]);
+        $this->undoRemainder('participant', $p->id, 'member', $earn->remainder_delta);
+        $this->balance($p, -$earn->amount);
+    }
+
+    public function contribution(array $data, int $actor): SponsorContribution
+    {
+        return DB::transaction(function () use ($data, $actor) {
+            $sponsor = Sponsor::lockForUpdate()->findOrFail($data['sponsor_id']);
+            $p = ! empty($data['participant_id']) ? Participant::lockForUpdate()->findOrFail($data['participant_id']) : null;
+            if ($p && ! $this->isMember($p)) {
+                throw ValidationException::withMessages(['participant_id' => 'Pilih profil dengan akun peserta SH3.']);
+            }
+            $existing = SponsorContribution::where('reference', $data['reference'])->first();
+            if ($existing) {
+                throw ValidationException::withMessages(['reference' => 'Referensi sudah dicatat. Gunakan referensi transaksi yang unik.']);
+            }
+            $rate = $this->settings()->rupiah_per_point;
+            [$points,$delta] = $this->convert('sponsor', $sponsor->id, 'sponsor', (int) round($data['value'] * 100), $rate);
+            [$memberPoints,$memberDelta] = $p ? $this->convert('participant', $p->id, 'sponsor', (int) round($data['value'] * 100), $rate) : [0, 0];
+            $c = SponsorContribution::create($data + ['point_rate' => $rate, 'points' => $points, 'remainder_delta' => $delta, 'member_points' => $memberPoints, 'member_remainder_delta' => $memberDelta, 'created_by' => $actor]);
+            if ($p) {
+                $this->credit($p, ['amount' => $memberPoints, 'source_type' => 'sponsor_contribution', 'source_id' => $c->id,
+                    'reward_category' => 'sponsor', 'eligible_amount' => $c->value, 'point_rate' => $rate, 'remainder_delta' => $memberDelta,
+                    'adjusted_by' => $actor, 'note' => 'Sponsor '.$sponsor->name.' / '.$c->reference]);
+            }
+
+            return $c;
+        }, 3);
+    }
+
+    public function voidContribution(int $id, int $actor, string $reason): void
+    {
+        DB::transaction(function () use ($id, $actor, $reason) {
+            $c = SponsorContribution::lockForUpdate()->findOrFail($id);
+            if ($c->voided_at) {
+                return;
+            }
+            Sponsor::lockForUpdate()->findOrFail($c->sponsor_id);
+            $p = $c->participant_id ? Participant::lockForUpdate()->findOrFail($c->participant_id) : null;
+            $this->undoRemainder('sponsor', $c->sponsor_id, 'sponsor', $c->remainder_delta);
+            if ($p) {
+                $this->undoRemainder('participant', $p->id, 'sponsor', $c->member_remainder_delta);
+                PointTransaction::create(['participant_id' => $p->id, 'type' => 'ADJUSTMENT', 'amount' => -$c->member_points,
+                    'reward_category' => 'sponsor', 'source_type' => 'sponsor_contribution_void', 'source_id' => $c->id,
+                    'adjusted_by' => $actor, 'note' => $reason]);
+                $this->balance($p, -$c->member_points);
+            }
+            $c->update(['voided_at' => now(), 'voided_by' => $actor, 'void_reason' => $reason]);
+            if (\App\Models\SponsorApplication::where('sponsor_contribution_id',$c->id)->exists()) {
+                $remaining=SponsorContribution::where('sponsor_id',$c->sponsor_id)->where('event_id',$c->event_id)->whereNull('voided_at')->sum('value');
+                Sponsor::findOrFail($c->sponsor_id)->events()->updateExistingPivot($c->event_id, ['value'=>$remaining,'status'=>$remaining>0?'approved':'rejected']);
+            }
+
+        }, 3);
+    }
+
+    public function redeem(MerchandiseOrder $order, int $points): void
+    {
+        $p = Participant::lockForUpdate()->findOrFail($order->participant_id);
+        if (PointTransaction::where('source_type', 'merchandise_redeem')->where('source_id', $order->id)->exists()) {
+            return;
+        }
+        if (! $this->isMember($p) || $p->point_balance < $points || $p->reward_debt > 0) {
+            throw ValidationException::withMessages(['use_points' => 'Saldo poin tidak mencukupi atau akun tidak memenuhi syarat.']);
+        }
+        PointTransaction::create(['participant_id' => $p->id, 'type' => 'REDEEM', 'amount' => -$points,
+            'source_type' => 'merchandise_redeem', 'source_id' => $order->id, 'merchandise_order_id' => $order->id, 'note' => 'Penukaran merchandise']);
+        $this->balance($p, -$points);
+    }
+
+    public function returnRedemption(MerchandiseOrder $order): void
+    {
+        $p = Participant::lockForUpdate()->findOrFail($order->participant_id);
+        $spent = PointTransaction::where('source_type', 'merchandise_redeem')->where('source_id', $order->id)->first();
+        if (! $spent || PointTransaction::where('source_type', 'merchandise_return')->where('source_id', $order->id)->exists()) {
+            return;
+        }
+        PointTransaction::create(['participant_id' => $p->id, 'type' => 'REVERSAL', 'amount' => -$spent->amount,
+            'source_type' => 'merchandise_return', 'source_id' => $order->id, 'merchandise_order_id' => $order->id, 'note' => 'Pengembalian poin pesanan']);
+        $this->balance($p, -$spent->amount);
+    }
+
+    public function summary(Participant $p): array
+    {
+        $totals = PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])
+            ->selectRaw('reward_category, SUM(amount) as total')->groupBy('reward_category')->pluck('total', 'reward_category');
+        $tiers = collect($this->settings()->tiers)->sortBy('minimum');
+        $tier = $tiers->filter(fn ($t) => $p->tier_points >= $t['minimum'])->last();
+        $remainders = DB::table('reward_buckets')->where(['owner_type' => 'participant', 'owner_id' => $p->id])->pluck('remainder_minor', 'category');
+
+        return ['balance' => (int) $p->point_balance, 'debt' => (int) $p->reward_debt,
+            'member_points' => (int) ($totals['member'] ?? 0), 'sponsor_points' => (int) ($totals['sponsor'] ?? 0),
+            'tier' => $tier['name'] ?? 'Bronze', 'tier_points' => (int) $p->tier_points, 'tiers' => $tiers->values(),
+            'member_remainder' => (int) ($remainders['member'] ?? 0) / 100, 'sponsor_remainder' => (int) ($remainders['sponsor'] ?? 0) / 100,
+            'rupiah_per_point' => $this->settings()->rupiah_per_point];
+    }
+
+    public function memberRanking()
+    {
+        return Participant::query()->whereHas('user', fn ($q) => $q->where('role', 'participant'))
+            ->join('point_transactions as pt', 'pt.participant_id', '=', 'participants.id')->where('pt.reward_category', 'member')
+            ->select('participants.id', 'participants.name', 'participants.hash_id')->selectRaw('SUM(pt.amount) as points, RANK() OVER (ORDER BY SUM(pt.amount) DESC) as `rank`')
+            ->groupBy('participants.id', 'participants.name', 'participants.hash_id')->havingRaw('SUM(pt.amount) > 0')
+            ->orderByDesc('points')->orderBy('participants.id');
+    }
+
+    public function sponsorRanking()
+    {
+        return Sponsor::query()->join('sponsor_contributions as sc','sc.sponsor_id','=','sponsors.id')->whereNull('sc.voided_at')
+            ->select('sponsors.id','sponsors.name')->selectRaw('SUM(sc.points) as points, RANK() OVER (ORDER BY SUM(sc.points) DESC) as `rank`')
+            ->groupBy('sponsors.id','sponsors.name')->havingRaw('SUM(sc.points) > 0')->orderByDesc('points')->orderBy('sponsors.id');
+    }
+}

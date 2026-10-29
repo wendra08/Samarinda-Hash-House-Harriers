@@ -18,6 +18,7 @@ class MerchandiseOrderRequest extends FormRequest
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_contact' => ['required', 'string', 'max:255'],
             'size' => ['required', 'string'],
+            'use_points' => ['sometimes','boolean'],
             'quantity' => ['required', 'integer', 'min:1'],
         ];
     }

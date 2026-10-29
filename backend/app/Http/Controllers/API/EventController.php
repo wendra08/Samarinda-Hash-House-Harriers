@@ -96,6 +96,8 @@ class EventController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $event = $this->eventRepository->findById($id);
+        if (\App\Models\SponsorApplication::where('event_id',$id)->exists()) return response()->json(['message'=>'Event memiliki pengajuan sponsor dan tidak dapat dihapus.'],422);
+        if (\App\Models\SponsorContribution::where('event_id',$id)->exists()) return response()->json(['message'=>'Event memiliki riwayat kontribusi sponsor dan tidak dapat dihapus.'],422);
         $this->eventRepository->delete($event);
         Cache::forget('api:events:list');
         Cache::forget('api:events:upcoming');

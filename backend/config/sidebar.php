@@ -21,6 +21,12 @@ return [
         [
             'section' => 'Menu',
             'items' => [
+                ['label'=>'Pengajuan Sponsor','route'=>'admin.sponsor-applications.index',
+                'icon'=>'<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>',
+                'roles'=>['admin_full_access','bendahara','sponsor'],'active'=>['admin.sponsor-applications.*']],
+                ['label'=>'Poin & Ranking','route'=>'admin.rewards.index',
+                'icon'=>'<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
+                'roles'=>['admin_full_access','bendahara','sponsor'],'active'=>['admin.rewards.*']],
 
                 [
                     'label' => 'Dashboard',

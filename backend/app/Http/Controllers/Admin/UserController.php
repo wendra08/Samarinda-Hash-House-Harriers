@@ -65,6 +65,7 @@ class UserController extends Controller
     public function destroy(int $id)
     {
         $user = $this->userRepository->findById($id);
+        if (\App\Models\SponsorContribution::where('created_by',$user->id)->orWhere('voided_by',$user->id)->exists()) return back()->with('error','Akun tercatat sebagai petugas transaksi sponsor. Nonaktifkan akun agar riwayat transaksi tetap tersimpan.');
         $this->userRepository->delete($user);
 
         $this->userService->logActivity(auth()->user(), 'delete_user', ['user_id' => $id, 'email' => $user->email]);

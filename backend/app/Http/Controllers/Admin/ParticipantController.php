@@ -41,7 +41,8 @@ class ParticipantController extends Controller
     {
         $participant = $this->participantRepository->findById($id, ['membershipHistories.plan', 'eventParticipants.event', 'membershipPlan']);
 
-        return view('participants.show', compact('participant'));
+        $rewards = $participant->user_id ? app(\App\Services\RewardService::class)->summary($participant) : null;
+        return view('participants.show', compact('participant', 'rewards'));
     }
 
     public function edit(int $id)
@@ -64,7 +65,7 @@ class ParticipantController extends Controller
     public function destroy(int $id)
     {
         $participant = $this->participantRepository->findById($id);
-        if ($participant->payments()->exists() || $participant->eventParticipants()->exists() || $participant->membershipHistories()->exists() || $participant->merchandiseOrders()->exists()) {
+        if (\App\Models\SponsorApplication::where('participant_id',$participant->id)->exists() || \App\Models\PointTransaction::where('participant_id',$participant->id)->exists() || \App\Models\SponsorContribution::where('participant_id',$participant->id)->exists() || $participant->payments()->exists() || $participant->eventParticipants()->exists() || $participant->membershipHistories()->exists() || $participant->merchandiseOrders()->exists()) {
             return back()->with('error', 'Profil tidak dapat dihapus karena memiliki riwayat event, pembayaran, membership, atau pesanan. Kelola pendaftarannya pada halaman Peserta Major Event. Pembayaran yang sudah tercatat tetap disimpan.');
         }
         try {

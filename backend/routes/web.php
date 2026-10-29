@@ -35,6 +35,18 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
 
+        Route::middleware([RoleMiddleware::class.':admin_full_access,bendahara,sponsor'])->group(function () {
+            Route::get('/sponsor-applications', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'index'])->name('sponsor-applications.index');
+            Route::get('/sponsor-applications/{id}', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'show'])->whereNumber('id')->name('sponsor-applications.show');
+            Route::get('/sponsor-applications/{id}/proof', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'proof'])->whereNumber('id')->name('sponsor-applications.proof');
+            Route::post('/sponsor-applications/{id}/approve', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'approve'])->whereNumber('id')->name('sponsor-applications.approve');
+            Route::post('/sponsor-applications/{id}/reject', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'reject'])->whereNumber('id')->name('sponsor-applications.reject');
+            Route::get('/rewards', [\App\Http\Controllers\Admin\RewardController::class,'index'])->name('rewards.index');
+            Route::post('/rewards/contributions', [\App\Http\Controllers\Admin\RewardController::class,'store'])->name('rewards.contributions');
+            Route::post('/rewards/contributions/{id}/void', [\App\Http\Controllers\Admin\RewardController::class,'void'])->name('rewards.void');
+        });
+        Route::put('/rewards/settings', [\App\Http\Controllers\Admin\RewardController::class,'settings'])->name('rewards.settings')->middleware(RoleMiddleware::class.':admin_full_access');
+
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware(RoleMiddleware::class.':admin_full_access,admin_laman,admin_member,admin_bnh,organizer,bendahara,merchandise,gallery,sponsor');
 
         Route::prefix('notifications')->name('notifications.')->group(function () {

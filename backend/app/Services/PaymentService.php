@@ -14,6 +14,7 @@ class PaymentService
         private PaymentRepository $paymentRepository,
         private NotificationService $notificationService,
         private AttendanceService $attendanceService,
+        private RewardService $rewards,
     ) {}
 
     public function createPayment(array $data): Payment
@@ -32,12 +33,16 @@ class PaymentService
             );
 
             return $payment;
-        });
+        }, 3);
     }
 
     public function confirmPayment(Payment $payment, int $confirmedByUserId): void
     {
         DB::transaction(function () use ($payment, $confirmedByUserId) {
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->status === 'confirmed') return;
+            if ($payment->status !== 'pending') throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Hanya pembayaran pending yang dapat dikonfirmasi.']);
+            if ($payment->paymentable instanceof \App\Models\MerchandiseOrder && $payment->paymentable->payment_status !== 'pending') throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Pesanan sudah tidak aktif.']);
             $payment->update([
                 'status' => 'confirmed',
                 'confirmed_by' => $confirmedByUserId,
@@ -47,7 +52,8 @@ class PaymentService
             if ($payment->paymentable) {
                 $payment->paymentable->markAsPaid();
             }
-        });
+            $this->rewards->awardPayment($payment);
+        }, 3);
 
         $this->notificationService->notifyAdmins(
             'Pembayaran dikonfirmasi',
@@ -67,12 +73,23 @@ class PaymentService
     public function rejectPayment(Payment $payment, int $confirmedByUserId): void
     {
         DB::transaction(function () use ($payment, $confirmedByUserId) {
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+            if (in_array($payment->status, ['rejected','refunded'], true)) return;
+            $this->rewards->reversePayment($payment, $confirmedByUserId);
             $payment->update([
                 'status' => 'rejected',
                 'confirmed_by' => $confirmedByUserId,
             ]);
 
             $paymentable = $payment->paymentable;
+            if ($paymentable instanceof \App\Models\MerchandiseOrder) {
+                $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
+                $this->rewards->returnRedemption($order);
+                if ($order->payment_status !== 'cancelled') {
+                    $order->merchandise()->increment('stock', $order->quantity);
+                    $order->update(['payment_status'=>'cancelled']);
+                }
+            }
 
             if ($paymentable && method_exists($paymentable, 'markAsRejected')) {
                 $paymentable->markAsRejected();
@@ -91,7 +108,7 @@ class PaymentService
                     );
                 }
             }
-        });
+        }, 3);
 
         $this->notificationService->notifyAdmins(
             'Pembayaran ditolak',
@@ -124,6 +141,10 @@ class PaymentService
         }
 
         DB::transaction(function () use ($payment, $refundedByUserId) {
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->status === 'refunded') return;
+            if ($payment->status !== 'confirmed') throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Hanya pembayaran terkonfirmasi yang dapat direfund.']);
+            $this->rewards->reversePayment($payment, $refundedByUserId);
             $payment->update([
                 'status' => 'refunded',
                 'refunded_by' => $refundedByUserId,
@@ -131,6 +152,14 @@ class PaymentService
             ]);
 
             $paymentable = $payment->paymentable;
+            if ($paymentable instanceof \App\Models\MerchandiseOrder) {
+                $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
+                $this->rewards->returnRedemption($order);
+                if ($order->payment_status !== 'cancelled') {
+                    $order->merchandise()->increment('stock', $order->quantity);
+                    $order->update(['payment_status'=>'cancelled']);
+                }
+            }
 
             // V12 (audit H1): event registration refund invalidates attendance
             // (if any).
@@ -148,7 +177,7 @@ class PaymentService
                     );
                 }
             }
-        });
+        }, 3);
 
         $this->notificationService->notifyAdmins(
             'Pembayaran direfund',

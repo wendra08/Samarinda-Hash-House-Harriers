@@ -22,6 +22,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/major-events/{id}', [MajorEventController::class, 'show'])->whereNumber('id');
     Route::get('/major-events/{id}/entries', [MajorEventController::class, 'entries'])->whereNumber('id');
     Route::post('/major-events/{id}/guest-register', [MajorEventController::class, 'guestRegister'])->whereNumber('id')->middleware('throttle:5,1')->name('api.major-events.guest-register');
+    Route::get('/major-events/{id}/sponsor-applications', [\App\Http\Controllers\API\SponsorApplicationController::class,'index'])->whereNumber('id')->middleware('auth:sanctum');
+    Route::post('/major-events/{id}/sponsor-applications', [\App\Http\Controllers\API\SponsorApplicationController::class,'store'])->whereNumber('id')->middleware(['auth:sanctum','throttle:5,1']);
     Route::post('/major-events/{id}/register', [MajorEventController::class, 'register'])->whereNumber('id')->middleware(['auth:sanctum', 'throttle:10,1']);
     Route::post('/major-events/{id}/guest-status', [MajorEventController::class, 'guestStatus'])->whereNumber('id')->middleware('throttle:20,1');
 
@@ -85,6 +87,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/participants/{id}/events', [ParticipantController::class, 'events']);
         Route::get('/participants/{id}/attendance', [ParticipantController::class, 'attendance']);
 
+        Route::get('/rewards', [\App\Http\Controllers\API\RewardController::class, 'show']);
+        Route::get('/rewards/rankings', [\App\Http\Controllers\API\RewardController::class, 'rankings']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
         Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);

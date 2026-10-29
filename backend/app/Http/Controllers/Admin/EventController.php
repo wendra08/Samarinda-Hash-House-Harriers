@@ -104,6 +104,8 @@ class EventController extends Controller
     public function destroy(int $id)
     {
         $event = $this->eventRepository->findById($id);
+        if (\App\Models\SponsorApplication::where('event_id',$id)->exists()) return back()->with('error','Event memiliki pengajuan sponsor. Simpan event sebagai arsip agar riwayat tetap tersedia.');
+        if (\App\Models\SponsorContribution::where('event_id',$id)->exists()) return back()->with('error','Event memiliki riwayat kontribusi sponsor. Simpan sebagai arsip, bukan dihapus.');
         foreach (['image', 'banner', 'event_logo', 'rundown_pdf'] as $field) {
             $this->fileService->delete($event->{$field});
         }

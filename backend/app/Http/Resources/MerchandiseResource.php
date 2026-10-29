@@ -15,6 +15,8 @@ class MerchandiseResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'price' => $this->price,
+            'points_required' => $this->points_required,
+            'price_after_points' => $this->price_after_points,
             'stock' => $this->stock,
             'sizes' => $this->size_options ?? [],
             'colors' => [],

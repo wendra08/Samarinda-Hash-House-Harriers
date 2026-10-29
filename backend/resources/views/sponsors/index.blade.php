@@ -4,6 +4,9 @@
 @section('subtitle', 'Manage event sponsors and partners')
 
 @section('content')
+@if(in_array(auth()->user()->role,['admin_full_access','sponsor','bendahara']))
+<div class="mb-6"><a href="{{ route('admin.rewards.index') }}" class="btn btn-secondary">Catat kontribusi & lihat ranking sponsor</a></div>
+@endif
 <div class="card">
     <div class="card-header">
         <h3 class="card-header-title">Daftar Sponsor</h3>

@@ -14,6 +14,7 @@ import { formatRupiah } from "@/src/lib/utils"
 import { useRouter } from "next/navigation"
 import ImageUpload from "@/src/components/ImageUpload"
 import Swal from "sweetalert2"
+import api from "@/src/services/api"
 import BatikOverlay from "@/src/components/BatikOverlay"
 
 export default function MerchandiseOrderPage() {
@@ -22,6 +23,9 @@ export default function MerchandiseOrderPage() {
         { value: "qris", label: "QRIS" },
     ]
 
+    const [usePoints, setUsePoints] = useState(false)
+    const [rewards, setRewards] = useState(null)
+    const [createdOrder, setCreatedOrder] = useState(null)
     const [item, setItem] = useState(null)
     const [qty, setQty] = useState(1)
     const [selectedSize, setSelectedSize] = useState("")
@@ -50,6 +54,8 @@ export default function MerchandiseOrderPage() {
             return
         }
 
+        api.get("/rewards").then(({data}) => setRewards(data.data)).catch(() => setRewards(null))
+
         const params = new URLSearchParams(window.location.search)
         const id = params.get("id")
         const eId = params.get("event_id")
@@ -70,8 +76,9 @@ export default function MerchandiseOrderPage() {
         if (user) setUserData(JSON.parse(user))
     }, [])
 
-    const activePrice = eventPrice ?? item?.price ?? 0
-    const totalPrice = activePrice * qty
+    const activePrice = item?.price ?? 0
+    const pointsNeeded = usePoints ? Number(item?.points_required || 0) * qty : 0
+    const totalPrice = createdOrder ? Number(createdOrder.total_price) : (usePoints ? Number(item?.price_after_points ?? activePrice) : activePrice) * qty
 
     async function submitOrder(e) {
         e.preventDefault()
@@ -121,12 +128,12 @@ export default function MerchandiseOrderPage() {
             return
         }
 
-        if (!paymentFile) {
+        if (totalPrice > 0 && !paymentFile) {
             Swal.fire({ icon: "warning", title: "Upload bukti pembayaran dulu!" })
             return
         }
 
-        if (!paymentMethod) {
+        if (totalPrice > 0 && !paymentMethod) {
             Swal.fire({ icon: "warning", title: "Pilih metode pembayaran dulu!" })
             return
         }
@@ -141,6 +148,8 @@ export default function MerchandiseOrderPage() {
                 customer_name: userData.name,
                 customer_contact: userData.phone,
                 quantity: qty,
+                use_points: usePoints,
+                size: selectedSize || "One Size",
             }
 
             if (hasSizeOptions && selectedSize) {
@@ -149,26 +158,26 @@ export default function MerchandiseOrderPage() {
 
 
             // ✅ PAKAI method "order" (bukan "createOrder")
-            const orderRes = await merchandiseService.order(orderPayload)
-
-            const order = orderRes.data.data
+            const order = createdOrder || (await merchandiseService.order(orderPayload)).data.data
+            setCreatedOrder(order)
 
             // Upload payment
             const formData = new FormData()
             formData.append("payment_proof", paymentFile)
 
-            await merchandiseService.uploadPayment(order.id, formData)
+            formData.append("payment_method", paymentMethod)
+            if (Number(order.total_price) > 0) await merchandiseService.uploadPayment(order.id, formData)
 
             setOrderResult({
                 order_id: order.id,
-                invoice_number: order.invoice_number || `INV-${order.id}`,
+                invoice_number: order.payment?.invoice_number || order.invoice_number || `INV-${order.id}`,
             })
             setConfirmedOrder(true)
 
             Swal.fire({
                 icon: "success",
                 title: "Order Berhasil!",
-                text: "Pesananmu sudah dibuat. Tunggu konfirmasi dari admin.",
+                text: Number(order.total_price) === 0 ? "Penukaran poin berhasil. Pesanan sudah dibayar." : "Pesananmu sudah dibuat. Tunggu konfirmasi dari admin.",
                 timer: 3000,
                 showConfirmButton: false,
             })
@@ -207,7 +216,7 @@ export default function MerchandiseOrderPage() {
 
     const sizeOptions = item.sizes?.map(s => ({ value: s, label: s })) ?? []
     const originalPrice = Number(item?.price) || 0;
-    const hasDiscount = eventPrice && eventPrice < originalPrice;
+    const hasDiscount = false; // Harga pembayaran mengikuti harga yang diverifikasi server.
 
     return (
         <Container className="flex flex-col gap-y-4 w-full px-4 md:px-0 ">
@@ -285,6 +294,7 @@ export default function MerchandiseOrderPage() {
                         </div>
                     ) : (
                         <form onSubmit={submitOrder} className="flex flex-col gap-8">
+                            {createdOrder && !confirmOrder && <p role="status">Pesanan #{createdOrder.id} sudah dibuat. Jika unggah bukti gagal, kirim ulang di formulir ini; pesanan tidak dibuat dua kali.</p>}
                             <RevealSection direction="up">
                                 <div className="flex flex-col bg-primary-light p-4 gap-4 border-neutral-normal border-2 rounded-md">
                                     <div className="flex justify-between">
@@ -306,10 +316,10 @@ export default function MerchandiseOrderPage() {
                                             Jumlah <span className="text-red-500">*</span>
                                         </label>
                                         <div className="flex items-center gap-4">
-                                            <button type="button" onClick={() => setQty(q => Math.max(1, q - 1))}
+                                            <button disabled={!!createdOrder} type="button" onClick={() => setQty(q => Math.max(1, q - 1))}
                                                 className="cursor-pointer w-10 h-10 bg-neutral-normal text-white font-bold text-xl hover:bg-neutral-dark transition-colors">−</button>
                                             <span className="text-2xl font-bold w-8 text-center">{qty}</span>
-                                            <button type="button" onClick={() => setQty(q => Math.min(item.stock, q + 1))}
+                                            <button disabled={!!createdOrder} type="button" onClick={() => setQty(q => Math.min(item.stock, q + 1))}
                                                 className="cursor-pointer w-10 h-10 bg-secondary-bg text-white font-bold text-xl hover:bg-secondary-bg-hover transition-colors">+</button>
                                         </div>
                                     </div>
@@ -323,7 +333,7 @@ export default function MerchandiseOrderPage() {
                                             placehold="Pilih ukuran..."
                                             options={sizeOptions}
                                             value={selectedSize}
-                                            onChange={e => setSelectedSize(e.target.value)}
+                                            onChange={e => { if (!createdOrder) setSelectedSize(e.target.value) }}
                                         />
                                     )}
                                 </div>
@@ -364,6 +374,12 @@ export default function MerchandiseOrderPage() {
                                         <div className="text-2xl font-bold">Rp. {formatRupiah(totalPrice)}</div>
                                     </div>
 
+                                    {item.points_required > 0 && item.price_after_points !== null && <div className="rounded-md border border-amber-700 p-4">
+                                        <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={usePoints} disabled={!!createdOrder || !rewards || rewards.balance < Number(item.points_required)*qty || rewards.debt > 0} onChange={e=>setUsePoints(e.target.checked)} />Gunakan {Number(item.points_required)*qty} poin + Rp{formatRupiah(Number(item.price_after_points)*qty)}</label>
+                                        <p>Saldo: {rewards ? rewards.balance : 'belum tersedia'} poin. Tier tidak turun setelah penukaran.</p>
+                                        {usePoints && <p>Poin yang digunakan: {pointsNeeded}</p>}
+                                    </div>}
+                                    {totalPrice > 0 ? <>
                                     <SelectInput
                                         id="paymentmethod"
                                         name="paymentmethod"
@@ -395,6 +411,7 @@ export default function MerchandiseOrderPage() {
                                             onChange={file => setPaymentFile(file)}
                                         />
                                     </div>
+                                    </> : <p className="font-semibold">Dibayar sepenuhnya dengan poin. Tidak perlu transfer atau unggah bukti.</p>}
                                 </div>
                             </RevealSection>
 

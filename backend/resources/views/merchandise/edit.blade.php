@@ -22,6 +22,8 @@
                     <input type="number" name="price" value="{{ old('price', $item->price) }}" step="0.01" required class="form-input @error('price') error @enderror">
                     @error('price') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
+                <div class="form-group"><label class="form-label">Poin penukaran per barang (opsional)</label><input class="form-input" type="number" min="1" name="points_required" value="{{ old('points_required', $item->points_required ?? '') }}"><p class="form-hint">Kosongkan jika tidak bisa ditukar poin. Nilai ini adalah harga penukaran, bukan kurs perolehan poin.</p>@error('points_required')<p class="form-error">{{ $message }}</p>@enderror</div>
+                <div class="form-group"><label class="form-label">Tambahan uang setelah penukaran (Rp)</label><input class="form-input" type="number" min="0" step="0.01" name="price_after_points" value="{{ old('price_after_points', $item->price_after_points ?? '') }}"><p class="form-hint">Isi 0 untuk pembelian sepenuhnya dengan poin.</p>@error('price_after_points')<p class="form-error">{{ $message }}</p>@enderror</div>
                 <div class="form-group">
                     <label class="form-label">Stock</label>
                     <input type="number" name="stock" value="{{ old('stock', $item->stock) }}" required class="form-input @error('stock') error @enderror">

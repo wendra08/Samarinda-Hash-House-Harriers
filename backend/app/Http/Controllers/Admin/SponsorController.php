@@ -82,6 +82,7 @@ class SponsorController extends Controller
     {
         $sponsor = $this->sponsorRepository->findById($id);
 
+        if (\App\Models\SponsorContribution::where('sponsor_id',$sponsor->id)->exists()) return back()->with('error','Sponsor memiliki riwayat kontribusi poin. Nonaktifkan sponsor untuk menyembunyikannya.');
         $this->fileService->delete($sponsor->logo);
 
         $this->sponsorRepository->delete($sponsor);

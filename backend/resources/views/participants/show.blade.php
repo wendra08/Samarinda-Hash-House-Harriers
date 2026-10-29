@@ -4,6 +4,12 @@
 @section('subtitle', $participant->name)
 
 @section('content')
+@if($rewards)
+<div class="card mb-6"><div class="card-body"><h3 class="card-header-title">Poin & Tier Member</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6"><p>Saldo belanja: <strong>{{ $rewards['balance'] }}</strong></p><p>Tier: <strong>{{ $rewards['tier'] }}</strong> (pencapaian {{ $rewards['tier_points'] }} poin)</p><p>Poin member: <strong>{{ $rewards['member_points'] }}</strong></p><p>Poin sponsor: <strong>{{ $rewards['sponsor_points'] }}</strong></p></div>
+@if($rewards['debt'] > 0)<p class="form-hint">Koreksi poin yang belum tertutup: {{ $rewards['debt'] }} poin.</p>@endif
+<p class="form-hint">Poin dari transaksi terkonfirmasi. Belanja mengurangi saldo, bukan tier atau ranking.</p></div></div>
+@endif
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     <div class="card">
         <div class="card-header">

@@ -71,3 +71,5 @@
 @media(max-width:650px){.major-sponsor-tier .major-sponsors{gap:28px 24px}.major-sponsor-tier .major-sponsor-logo{flex-basis:calc(50% - 12px)}.major-sponsor-tier.platinum img{height:140px}.major-sponsor-tier.gold img{height:110px}.major-sponsor-tier.silver img{height:90px}.major-sponsor-logo img{height:70px}.major-sponsor-logo h3{font-size:14px}}
 
 .major-receipt-panel{scroll-margin-top:120px}.major-receipt-panel:focus-visible{outline:2px solid var(--brown);outline-offset:4px}
+
+.major-sponsor-application{margin-top:40px}.major-sponsor-history-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.major-sponsor-request{border-top:1px solid var(--line);padding:20px 0}.major-sponsor-request h4{margin:0;font-size:18px}.major-sponsor-request p{margin:8px 0;overflow-wrap:anywhere}

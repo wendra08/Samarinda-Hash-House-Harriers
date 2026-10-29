@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import api from "@/src/services/api";
+import MajorEventSponsorApplication from "@/src/components/MajorEventSponsorApplication";
 import MajorEventRegistration from "@/src/components/MajorEventRegistration";
 import "../major-event.css";
 import MajorEventHeader from "@/src/components/MajorEventHeader";
@@ -87,7 +88,7 @@ export default function MajorEventPage({ params }) {
                 {event.route_gpx_note && <div><strong>GPX</strong><span>{event.route_gpx_note}</span></div>}
                 </div><a className="major-btn ghost" href={map.link} target="_blank" rel="noopener noreferrer">Buka di Google Maps</a></div>{map.embed ? <iframe className="major-map" src={map.embed} title={'Peta ' + (event.location || event.title)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : <p>Titik peta belum ditentukan.</p>}</div></div></section>
 
-            <section id="sponsor" className="major-section"><div className="major-wrap"><p className="major-eyebrow">Bersama Mitra</p><h2>Sponsor &amp; mitra acara.</h2>{sponsorGroups.length ? sponsorGroups.map(group => <div className={'major-sponsor-tier ' + group.key} key={group.key}><h3>{group.title}</h3><div className="major-sponsors">{group.sponsors.map(sponsor => <article className="major-sponsor-logo" key={sponsor.id}>{sponsor.logo_url && <img src={sponsor.logo_url} alt={sponsor.name} />}<h3>{sponsor.name}</h3></article>)}</div></div>) : <p>Sponsor acara akan diumumkan.</p>}</div></section>
+            <section id="sponsor" className="major-section"><div className="major-wrap"><p className="major-eyebrow">Bersama Mitra</p><h2>Sponsor &amp; mitra acara.</h2>{sponsorGroups.length ? sponsorGroups.map(group => <div className={'major-sponsor-tier ' + group.key} key={group.key}><h3>{group.title}</h3><div className="major-sponsors">{group.sponsors.map(sponsor => <article className="major-sponsor-logo" key={sponsor.id}>{sponsor.logo_url && <img src={sponsor.logo_url} alt={sponsor.name} />}<h3>{sponsor.name}</h3></article>)}</div></div>) : <p>Sponsor acara akan diumumkan.</p>}<MajorEventSponsorApplication event={event} /></div></section>
 
             <section id="daftar" className="major-section alt"><div className="major-wrap"><p className="major-eyebrow">Pendaftaran</p><h2>Isi formulir &amp; unggah bukti transfer.</h2><p>Untuk event berbayar, pendaftaran dikonfirmasi panitia setelah bukti transfer diperiksa.</p><MajorEventRegistration selectedCategory={selectedCategory} onCategoryChange={setSelectedCategory} event={event} onRegistered={() => setReload(value => value + 1)} /></div></section>
 

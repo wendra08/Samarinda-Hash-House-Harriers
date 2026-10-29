@@ -4,13 +4,13 @@
 import useSearchMembers from "@/src/hooks/useSearchMembers";
 import InputType from "@/src/components/Inputs";
 import SelectInput from "@/src/components/SelectInput";
+import MemberRewards from "@/src/components/MemberRewards";
 import Container from "@/src/components/Container";
 import ImageUpload from "@/src/components/ImageUpload";
 import { RevealSection } from "@/src/components/RevealSection";
 import { useState, useEffect } from "react";
 import { profileService } from "@/src/services/profileService";
 import { eventService } from "@/src/services/eventService";
-import { pointService } from "@/src/services/pointService";
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { dateConverted } from "@/src/lib/utils";
@@ -69,11 +69,6 @@ export default function DetailMember() {
   const [qrLoading, setQrLoading] = useState(false);
 
   // 🔥 State untuk Poin
-  const [pointBalance, setPointBalance] = useState(0);
-  const [ledgerBalance, setLedgerBalance] = useState(0);
-  const [pointHistory, setPointHistory] = useState([]);
-  const [pointLoading, setPointLoading] = useState(false);
-  const [showPointHistory, setShowPointHistory] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -138,30 +133,6 @@ export default function DetailMember() {
   };
 
   // 🔥 Fetch Point Data
-  const fetchPointData = async () => {
-    if (!isLoggedIn || !user) return;
-
-    setPointLoading(true);
-    try {
-      const [balanceRes, historyRes] = await Promise.all([
-        pointService.getBalance(),
-        pointService.getHistory({ per_page: 10 }),
-      ]);
-
-      const balanceData = balanceRes.data?.data || {};
-      setPointBalance(balanceData.balance || 0);
-      setLedgerBalance(balanceData.ledger_balance || 0);
-
-      const historyData = historyRes.data?.data || [];
-      setPointHistory(historyData);
-    } catch (err) {
-      setPointBalance(0);
-      setLedgerBalance(0);
-      setPointHistory([]);
-    } finally {
-      setPointLoading(false);
-    }
-  };
 
   // AUTO UPDATE DATA DARI AUTHCONTEXT
   useEffect(() => {
@@ -241,7 +212,7 @@ export default function DetailMember() {
         setIsMember(status !== "none");
 
         // 🔥 Fetch poin setelah data user siap
-        await fetchPointData();
+
       } catch (err) {
         console.error("❌ [Profile] Error fetching profile:", err);
       }
@@ -334,7 +305,7 @@ export default function DetailMember() {
       );
 
       // Refresh poin setelah update
-      await fetchPointData();
+
 
       Swal.fire({
         icon: "success",
@@ -389,9 +360,6 @@ export default function DetailMember() {
         identity_number: "",
       });
       setMyEvents([]);
-      setPointBalance(0);
-      setLedgerBalance(0);
-      setPointHistory([]);
 
       Swal.fire({
         icon: "success",
@@ -704,6 +672,8 @@ export default function DetailMember() {
           )}
 
           {/* ====== RIWAYAT EVENT ====== */}
+          {isMounted && isLoggedIn && user?.role === "participant" && <MemberRewards />}
+
           {isMounted && userData && myEvents.length > 0 && (
             <RevealSection direction="up">
               <div className="flex flex-col gap-4 bg-primary-light border-2 border-neutral-normal p-8 my-4 rounded-md">
