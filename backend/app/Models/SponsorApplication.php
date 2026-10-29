@@ -12,7 +12,7 @@ class SponsorApplication extends Model
 
     protected function casts(): array
     {
-        return ['proposed_value' => 'integer', 'verified_value' => 'integer', 'reviewed_at' => 'datetime'];
+        return ['proposed_value' => 'integer', 'verified_value' => 'integer', 'reviewed_at' => 'datetime', 'sponsor_reviewed_at' => 'datetime'];
     }
 
     public function participant()
@@ -34,4 +34,6 @@ class SponsorApplication extends Model
     {
         return $this->belongsTo(SponsorContribution::class, 'sponsor_contribution_id');
     }
+    public function sponsorReviewer() { return $this->belongsTo(User::class,'sponsor_reviewed_by'); }
+    public function financeReviewer() { return $this->belongsTo(User::class,'reviewed_by'); }
 }

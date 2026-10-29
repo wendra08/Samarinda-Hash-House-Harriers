@@ -88,6 +88,7 @@ class SponsorApplicationTest extends TestCase
         $event = $this->event();
         $a = $this->submit($p, $event);
         $admin = User::factory()->admin()->create();
+        $this->actingAs($admin, 'web')->post('/admin/sponsor-applications/'.$a->id.'/review', ['tier'=>'gold'])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($admin, 'web')->post('/admin/sponsor-applications/'.$a->id.'/approve', $this->approval())->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($admin, 'web')->post('/admin/sponsor-applications/'.$a->id.'/approve', $this->approval())->assertRedirect();
         $a->refresh();
@@ -106,6 +107,7 @@ class SponsorApplicationTest extends TestCase
         $a = $this->submit($p, $event, ['kind' => 'goods', 'proposed_value' => null, 'description' => '20 dus air mineral']);
         $s = Sponsor::factory()->create(['name' => 'Sponsor Lama']);
         $admin = User::factory()->admin()->create();
+        app(SponsorApplicationService::class)->review($a->id, ['tier'=>'partner','sponsor_id'=>$s->id], $admin->id);
         app(SponsorApplicationService::class)->approve($a->id, ['verified_value' => 500000, 'tier' => 'partner', 'sponsor_id' => $s->id], $admin->id);
         $this->assertSame(20, $p->fresh()->point_balance);
         $this->assertSame(1, Sponsor::count());
@@ -188,6 +190,7 @@ class SponsorApplicationTest extends TestCase
         $event = $this->event();
         $a = $this->submit($p, $event);
         $admin = User::factory()->admin()->create();
+        app(SponsorApplicationService::class)->review($a->id, ['tier'=>'gold'], $admin->id);
         app(SponsorApplicationService::class)->approve($a->id, $this->approval(), $admin->id);
         $a->refresh();
         app(RewardService::class)->voidContribution($a->sponsor_contribution_id, $admin->id, 'Kontribusi dikembalikan.');
@@ -195,5 +198,45 @@ class SponsorApplicationTest extends TestCase
         Sanctum::actingAs($p->user);
         $this->getJson('/api/v1/major-events/'.$event->id.'/sponsor-applications')->assertOk()->assertJsonPath('data.0.status','voided');
         $this->getJson('/api/v1/major-events/'.$event->id)->assertOk()->assertJsonCount(0,'data.sponsors');
+    }
+    public function test_two_stage_roles_order_and_no_intermediate_points(): void
+    {
+        $p=$this->member(); $event=$this->event(); $a=$this->submit($p,$event);
+        $sponsorAdmin=User::factory()->create(['role'=>'sponsor']);
+        $finance=User::factory()->create(['role'=>'bendahara']);
+        $root=User::factory()->admin()->create();
+        $base='/admin/sponsor-applications/'.$a->id;
+        $this->actingAs($finance,'web')->post($base.'/review',['tier'=>'gold'])->assertForbidden();
+        $this->actingAs($finance,'web')->post($base.'/approve',$this->approval())->assertSessionHasErrors('status');
+        $this->actingAs($root,'web')->post($base.'/approve',$this->approval())->assertSessionHasErrors('status');
+        $this->actingAs($sponsorAdmin,'web')->post($base.'/approve',$this->approval())->assertForbidden();
+        $this->actingAs($finance,'web')->post($base.'/reject',['review_note'=>'Tidak sesuai'])->assertForbidden();
+        $this->actingAs($sponsorAdmin,'web')->post($base.'/review',['tier'=>'silver','review_note'=>'Logo sudah sesuai.'])->assertSessionHasNoErrors();
+        $this->assertSame('pending_finance',$a->fresh()->status);
+        $this->assertEquals($sponsorAdmin->id,$a->fresh()->sponsor_reviewed_by);
+        $this->assertSame(0,SponsorContribution::count()); $this->assertSame(0,PointTransaction::count());
+        $this->getJson('/api/v1/major-events/'.$event->id)->assertJsonCount(0,'data.sponsors');
+        $this->actingAs($sponsorAdmin,'web')->get($base)->assertOk()->assertDontSee('Selesaikan verifikasi &amp; tambahkan poin',false);
+        $this->actingAs($sponsorAdmin,'web')->post($base.'/reject',['review_note'=>'Ditolak'])->assertForbidden();
+        Sanctum::actingAs($p->user);
+        $this->getJson('/api/v1/major-events/'.$event->id.'/sponsor-applications')->assertJsonPath('data.0.status','pending_finance');
+        $this->postJson('/api/v1/major-events/'.$event->id.'/sponsor-applications',$this->payload())->assertUnprocessable();
+        $this->actingAs($finance,'web')->get($base)->assertOk();
+        $this->actingAs($finance,'web')->post($base.'/approve',$this->approval()+['sponsor_id'=>999999])->assertSessionHasNoErrors();
+        $this->assertSame('silver',$a->fresh()->tier); // Finance cannot overwrite stage-one decision.
+        $this->assertEquals($finance->id,$a->fresh()->reviewed_by);
+        $this->assertSame(40,$p->fresh()->point_balance);
+        $this->actingAs($finance,'web')->post($base.'/approve',$this->approval())->assertSessionHasNoErrors();
+        $this->assertSame(1,SponsorContribution::count());
+    }
+
+    public function test_finance_can_reject_after_review_without_crediting_points(): void
+    {
+        $p=$this->member();$a=$this->submit($p,$this->event());
+        $sponsorAdmin=User::factory()->create(['role'=>'sponsor']);$finance=User::factory()->create(['role'=>'bendahara']);
+        app(SponsorApplicationService::class)->review($a->id,['tier'=>'gold'],$sponsorAdmin->id);
+        $this->actingAs($finance,'web')->post('/admin/sponsor-applications/'.$a->id.'/reject',['review_note'=>'Barang belum diterima.'])->assertSessionHasNoErrors();
+        $this->assertSame('rejected',$a->fresh()->status); $this->assertSame(0,PointTransaction::count());
+        $this->assertEquals($sponsorAdmin->id,$a->fresh()->sponsor_reviewed_by);
     }
 }

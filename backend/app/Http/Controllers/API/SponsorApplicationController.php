@@ -24,6 +24,7 @@ class SponsorApplicationController extends Controller
     {
         return ['id' => $a->id, 'sponsor_name' => $a->sponsor_name, 'kind' => $a->kind, 'proposed_value' => $a->proposed_value,
             'status' => $a->contribution?->voided_at ? 'voided' : $a->status, 'verified_value' => $a->verified_value, 'tier' => $a->tier,
+            'sponsor_review_note' => $a->sponsor_review_note,
             'review_note' => $a->contribution?->voided_at ? $a->contribution->void_reason : $a->review_note,
             'points' => $a->contribution?->voided_at ? 0 : ($a->contribution?->member_points ?? 0), 'created_at' => $a->created_at];
     }
@@ -58,7 +59,7 @@ class SponsorApplicationController extends Controller
                 if (! in_array($event->status, ['publish', 'ongoing'], true) || $event->end_date->isPast()) {
                     throw ValidationException::withMessages(['event' => 'Pengajuan sponsor ditutup karena acara sudah selesai.']);
                 }
-                if (SponsorApplication::where('participant_id', $p->id)->where('event_id', $event->id)->where('status', 'pending')->exists()) {
+                if (SponsorApplication::where('participant_id', $p->id)->where('event_id', $event->id)->whereIn('status', ['pending','pending_finance'])->exists()) {
                     throw ValidationException::withMessages(['application' => 'Masih ada pengajuan yang menunggu verifikasi untuk acara ini.']);
                 }
                 $fields = collect($data)->except(['logo', 'proof'])->all();
@@ -81,6 +82,6 @@ class SponsorApplicationController extends Controller
             } throw $e;
         }
 
-        return response()->json(['data' => $this->payload($a), 'message' => 'Pengajuan diterima. Poin diberikan setelah kontribusi diverifikasi admin.'], 201);
+        return response()->json(['data' => $this->payload($a), 'message' => 'Pengajuan diterima untuk tinjauan Admin Sponsor, kemudian verifikasi Bendahara. Poin diberikan setelah kedua tahap selesai.'], 201);
     }
 }

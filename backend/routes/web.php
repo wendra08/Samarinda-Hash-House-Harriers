@@ -39,6 +39,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/sponsor-applications', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'index'])->name('sponsor-applications.index');
             Route::get('/sponsor-applications/{id}', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'show'])->whereNumber('id')->name('sponsor-applications.show');
             Route::get('/sponsor-applications/{id}/proof', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'proof'])->whereNumber('id')->name('sponsor-applications.proof');
+            Route::post('/sponsor-applications/{id}/review', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'review'])->whereNumber('id')->name('sponsor-applications.review');
             Route::post('/sponsor-applications/{id}/approve', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'approve'])->whereNumber('id')->name('sponsor-applications.approve');
             Route::post('/sponsor-applications/{id}/reject', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'reject'])->whereNumber('id')->name('sponsor-applications.reject');
             Route::get('/rewards', [\App\Http\Controllers\Admin\RewardController::class,'index'])->name('rewards.index');

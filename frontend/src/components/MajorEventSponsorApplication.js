@@ -4,7 +4,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import api from '@/src/services/api';
 
 const money = value => `Rp${Number(value).toLocaleString('id-ID')}`;
-const statuses = { pending: 'Menunggu verifikasi', approved: 'Disetujui', rejected: 'Ditolak', voided: 'Kontribusi dibatalkan' };
+const statuses = { pending: 'Menunggu Admin Sponsor', pending_finance: 'Menunggu Bendahara', approved: 'Disetujui', rejected: 'Ditolak', voided: 'Kontribusi dibatalkan' };
 function requestId() {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     bytes[6] = (bytes[6] & 15) | 64;
@@ -28,7 +28,7 @@ export default function MajorEventSponsorApplication({ event }) {
     const key = useRef(null);
     const closed = !['publish','ongoing'].includes(event.status) || new Date(event.end_date).getTime() < new Date().getTime();
     const rows = history?.owner === user?.id && history?.eventId === event.id ? history.data : null;
-    const pending = rows?.some(row => row.status === 'pending');
+    const pending = rows?.some(row => ['pending','pending_finance'].includes(row.status));
 
     useEffect(() => {
         if (!member) return;
@@ -65,7 +65,7 @@ export default function MajorEventSponsorApplication({ event }) {
     return <div className="major-sponsor-application">
         <div className="major-panel">
             <h3>Jadi bagian dari acara ini.</h3>
-            <p>Member SH3 dapat menjadi sponsor atas nama sendiri atau usaha, melalui uang maupun barang. Kontribusi yang diterima dan disetujui panitia menghasilkan poin sponsor di profil member.</p>
+            <p>Member SH3 dapat menjadi sponsor atas nama sendiri atau usaha, melalui uang maupun barang. Pengajuan ditinjau Admin Sponsor, kemudian penerimaan dan nilainya diverifikasi Bendahara. Setelah kedua tahap selesai, poin masuk ke profil member.</p>
             {loading ? <p role="status">Memeriksa akun...</p> : closed ? <p>Pengajuan sponsor ditutup karena acara sudah selesai atau tidak tersedia.</p> : <button type="button" className="major-btn ghost major-account-toggle" disabled={busy || pending} aria-expanded={open} aria-controls={`sponsor-form-${event.id}`} onClick={()=>{setOpen(v=>!v);setError('');}}>{pending?'Pengajuan Menunggu Verifikasi':open?'Tutup Formulir':'Jadi Sponsor Acara Ini'}</button>}
             {message && <p role="status">{message}</p>}
             {open && !closed && <div id={`sponsor-form-${event.id}`} className="major-field">
@@ -90,7 +90,7 @@ export default function MajorEventSponsorApplication({ event }) {
             {historyError && <p role="alert" className="major-error">{historyError}</p>}
             {!rows && !historyError && <p role="status">Memuat pengajuan...</p>}
             {rows?.length === 0 && <p>Belum ada pengajuan untuk acara ini.</p>}
-            {rows?.map(row=><article className="major-sponsor-request" key={row.id}><h4>#{row.id} ? {row.sponsor_name}</h4><p><strong>{statuses[row.status]}</strong> ? {row.kind==='goods'?'Barang':'Uang'}{row.proposed_value ? ` ? Pengajuan ${money(row.proposed_value)}` : ''}</p>{row.status==='approved' && <p>Nilai terverifikasi {money(row.verified_value)} ? Tier {row.tier==='partner'?'Mitra':row.tier} ? <strong>+{row.points} poin sponsor</strong></p>}{row.review_note && <p>Catatan panitia: {row.review_note}</p>}</article>)}
+            {rows?.map(row=><article className="major-sponsor-request" key={row.id}><h4>#{row.id} ? {row.sponsor_name}</h4><p><strong>{statuses[row.status]}</strong> ? {row.kind==='goods'?'Barang':'Uang'}{row.proposed_value ? ` ? Pengajuan ${money(row.proposed_value)}` : ''}</p>{row.status==='approved' && <p>Nilai terverifikasi {money(row.verified_value)} ? Tier {row.tier==='partner'?'Mitra':row.tier} ? <strong>+{row.points} poin sponsor</strong></p>}{row.sponsor_review_note && <p>Catatan Admin Sponsor: {row.sponsor_review_note}</p>}{row.review_note && <p>Catatan panitia: {row.review_note}</p>}</article>)}
             {rows && history.last_page > 1 && <div className="major-actions"><button className="major-btn ghost" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Sebelumnya</button><span>{page} / {history.last_page}</span><button className="major-btn ghost" disabled={page>=history.last_page} onClick={()=>setPage(p=>p+1)}>Berikutnya</button></div>}
         </div>}
     </div>;

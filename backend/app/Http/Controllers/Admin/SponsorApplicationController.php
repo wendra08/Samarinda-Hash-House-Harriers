@@ -14,8 +14,8 @@ class SponsorApplicationController extends Controller
 {
     public function index(Request $r)
     {
-        $filters = $r->validate(['status' => 'nullable|in:pending,approved,rejected', 'event_id' => 'nullable|integer|exists:events,id']);
-        $status = $filters['status'] ?? 'pending';
+        $filters = $r->validate(['status' => 'nullable|in:pending,pending_finance,approved,rejected', 'event_id' => 'nullable|integer|exists:events,id']);
+        $status = $filters['status'] ?? (auth()->user()->role === 'bendahara' ? 'pending_finance' : 'pending');
         $query = SponsorApplication::with(['participant', 'event', 'contribution'])->where('status', $status);
         if (! empty($filters['event_id'])) {
             $query->where('event_id', $filters['event_id']);
@@ -39,10 +39,19 @@ class SponsorApplicationController extends Controller
         return Storage::disk('local')->response($a->proof, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
+    public function review(int $id, Request $r, SponsorApplicationService $service)
+    {
+        abort_unless(in_array(auth()->user()->role,['sponsor','admin_full_access'],true),403);
+        $data=$r->validate(['tier'=>'required|in:platinum,gold,silver,partner',
+            'sponsor_id'=>'nullable|integer|exists:sponsors,id','review_note'=>'nullable|string|max:2000']);
+        $service->review($id,$data,auth()->id());
+        return back()->with('success','Tahap Admin Sponsor selesai. Pengajuan diteruskan ke Bendahara; sponsor belum tampil dan poin belum diberikan.');
+    }
+
     public function approve(int $id, Request $r, SponsorApplicationService $service)
     {
+        abort_unless(in_array(auth()->user()->role,['bendahara','admin_full_access'],true),403);
         $data = $r->validate(['verified_value' => 'required|integer|min:1|max:1000000000',
-            'tier' => 'required|in:platinum,gold,silver,partner', 'sponsor_id' => 'nullable|integer|exists:sponsors,id',
             'received' => 'required|accepted', 'review_note' => 'nullable|string|max:2000']);
         $service->approve($id, $data, auth()->id());
 
