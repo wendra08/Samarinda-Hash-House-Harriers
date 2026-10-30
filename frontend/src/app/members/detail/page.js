@@ -577,6 +577,13 @@ export default function DetailMember() {
             </RevealSection>
           )}
 
+          {/* ====== POIN & TIER KEANGGOTAAN ====== */}
+          {isMounted && isLoggedIn && user?.role === "participant" && (
+            <RevealSection direction="up">
+              <MemberRewards />
+            </RevealSection>
+          )}
+
           {/* ====== DATA MEMBER ====== */}
           {isMounted && userData && (
             <RevealSection direction="up">
@@ -672,7 +679,7 @@ export default function DetailMember() {
           )}
 
           {/* ====== RIWAYAT EVENT ====== */}
-          {isMounted && isLoggedIn && user?.role === "participant" && <MemberRewards />}
+
 
           {isMounted && userData && myEvents.length > 0 && (
             <RevealSection direction="up">
