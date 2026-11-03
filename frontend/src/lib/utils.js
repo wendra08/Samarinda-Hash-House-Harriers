@@ -1,7 +1,14 @@
-const now = new Date();
+export function parseLocalWITA(dateString) {
+    if (!dateString) return null;
+    const localString = String(dateString).replace('Z', '');
+    const date = new Date(localString);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
 
 export function dateConverted(date) {
-    const formattedDate = new Date(date).toLocaleDateString('id-ID', {
+    const parsed = parseLocalWITA(date);
+    if (!parsed) return "-";
+    const formattedDate = parsed.toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'long',
         year: 'numeric'
@@ -12,8 +19,8 @@ export function dateConverted(date) {
 // Fungsi baru: tanggal bahasa Indonesia + jam WITA
 export function dateConvertedWITA(dateString) {
     // Buang 'Z' di akhir agar tidak dianggap UTC
-    const localString = dateString.replace('Z', '');
-    const date = new Date(localString);
+    const date = parseLocalWITA(dateString);
+    if (!date) return "-";
 
     const formattedDate = date.toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -29,7 +36,9 @@ export function dateConvertedWITA(dateString) {
 }
 
 export function concateDate(start, end, isOngoing) {
-    const startDate = new Date(start);
+    const now = new Date();
+    const startDate = parseLocalWITA(start);
+    if (!startDate) return "-";
 
     if (startDate > now || isOngoing == true) {
         return `${dateConvertedWITA(start)} - ${dateConvertedWITA(end)}`
@@ -38,6 +47,82 @@ export function concateDate(start, end, isOngoing) {
     }
 }
 
+export function formatRunSchedule(start, end) {
+    const startDate = parseLocalWITA(start);
+    const endDate = parseLocalWITA(end);
+
+    if (!startDate) {
+        return {
+            dayName: "-",
+            dayShort: "---",
+            dayNumber: "--",
+            monthShort: "---",
+            year: "",
+            fullDate: "Jadwal menyusul",
+            shortDate: "Jadwal menyusul",
+            timeRange: "- WITA",
+            sameDay: true,
+        };
+    }
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const startClock = `${pad(startDate.getHours())}:${pad(startDate.getMinutes())}`;
+    const endClock = endDate ? `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}` : null;
+
+    const dayName = startDate.toLocaleDateString('id-ID', { weekday: 'long' });
+    const dayShort = startDate.toLocaleDateString('id-ID', { weekday: 'short' }).toUpperCase();
+    const dayNumber = pad(startDate.getDate());
+    const monthShort = startDate.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase();
+    const year = String(startDate.getFullYear());
+    const shortDate = startDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+
+    const sameDay = !endDate || (
+        startDate.getFullYear() === endDate.getFullYear() &&
+        startDate.getMonth() === endDate.getMonth() &&
+        startDate.getDate() === endDate.getDate()
+    );
+
+    if (sameDay) {
+        return {
+            dayName,
+            dayShort,
+            dayNumber,
+            monthShort,
+            year,
+            fullDate: `${dayName}, ${shortDate}`,
+            shortDate,
+            timeRange: endClock ? `${startClock} – ${endClock} WITA` : `${startClock} WITA`,
+            sameDay: true,
+        };
+    }
+
+    const endShortDate = endDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+    const startShortMonth = startDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+    });
+
+    return {
+        dayName,
+        dayShort,
+        dayNumber,
+        monthShort,
+        year,
+        fullDate: `${startShortMonth} – ${endShortDate}`,
+        shortDate: `${startShortMonth} – ${endShortDate}`,
+        timeRange: `${startClock} – ${endClock} WITA`,
+        sameDay: false,
+    };
+}
+
 export function formatRupiah(angka) {
-    return new Intl.NumberFormat("id-ID").format(angka);
+    return new Intl.NumberFormat("id-ID").format(Number(angka) || 0);
 }

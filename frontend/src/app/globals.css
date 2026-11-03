@@ -1,8 +1,30 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/fonts/major-0.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/assets/fonts/major-1.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/assets/fonts/major-2.ttf) format('truetype');
+}
 
 @theme {
   --font-poppins: var(--font-poppins), sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
 
   --color-primary-light:        #fef3c7;
   --color-primary-light-hover:  #fde68a;
