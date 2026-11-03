@@ -17,6 +17,7 @@ class GalleryAlbumRepository extends BaseRepository
         $query = $this->model->with('event')
             ->withCount('galleries');
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['title', 'created_at'], 'created_at', 'desc');
 
         return $query->paginate($perPage)->withQueryString();

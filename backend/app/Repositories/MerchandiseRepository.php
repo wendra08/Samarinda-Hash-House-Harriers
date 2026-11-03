@@ -21,6 +21,7 @@ class MerchandiseRepository extends BaseRepository
     {
         $query = $this->model->with('orders');
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['name', 'price', 'stock', 'status', 'created_at'], 'created_at', 'desc');
 
         return $query->paginate($perPage)->withQueryString();

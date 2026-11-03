@@ -24,6 +24,9 @@ class NotificationService
     {
         return auth()->user()
             ->notifications()
+            ->when(is_string(request('search')) && trim(request('search')) !== '', function ($query) {
+                \App\Support\AdminSearch::apply($query);
+            })
             ->latest()
             ->paginate($perPage)
             ->withQueryString();

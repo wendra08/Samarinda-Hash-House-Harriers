@@ -22,13 +22,7 @@ class MembershipPlanRepository extends BaseRepository
     {
         $query = $this->model->newQuery();
 
-        if ($search !== null && $search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('key', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
+        \App\Support\AdminSearch::apply($query, $search);
 
         if (in_array($status, ['active', 'inactive'], true)) {
             $query->where('is_active', $status === 'active');

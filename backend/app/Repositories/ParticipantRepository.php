@@ -51,6 +51,7 @@ class ParticipantRepository extends BaseRepository
         if ($scope === 'accounts') $query->whereNotNull('user_id');
         if ($scope === 'guests') $query->whereNull('user_id');
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['name', 'email', 'phone', 'membership_type', 'membership_end_date', 'is_active', 'total_events_participated', 'created_at'], 'created_at', 'desc');
 
         return $query->paginate($perPage)->withQueryString();

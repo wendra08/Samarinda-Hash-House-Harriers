@@ -21,7 +21,7 @@ class SponsorApplicationController extends Controller
             $query->where('event_id', $filters['event_id']);
         }
 
-        return view('sponsor-applications.index', ['applications' => $query->latest()->paginate(15)->withQueryString(),
+        return view('sponsor-applications.index', ['applications' => \App\Support\AdminSearch::apply($query)->latest()->paginate(15)->withQueryString(),
             'status' => $status, 'events' => Event::whereHas('category', fn ($q) => $q->where('name', 'Major Events'))->orderByDesc('start_date')->get(['id', 'title'])]);
     }
 

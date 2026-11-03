@@ -69,14 +69,7 @@ class EventRepository extends BaseRepository
     {
         $query = $this->model->with('category');
 
-        if (! empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%")
-                    ->orWhere('address', 'like', "%{$search}%");
-            });
-        }
+        \App\Support\AdminSearch::apply($query, $filters['search'] ?? null);
 
         if (! empty($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);

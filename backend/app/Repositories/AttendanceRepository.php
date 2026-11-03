@@ -27,6 +27,7 @@ class AttendanceRepository extends BaseRepository
             })
             ->with('eventParticipant.participant');
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['check_in_time', 'check_out_time', 'status', 'check_in_method'], 'check_in_time', 'asc');
 
         return $query->get();

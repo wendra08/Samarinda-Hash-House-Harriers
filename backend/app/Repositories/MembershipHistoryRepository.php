@@ -16,6 +16,7 @@ class MembershipHistoryRepository extends BaseRepository
     {
         $query = $this->model->with(['participant', 'plan']);
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['membership_type', 'start_date', 'end_date', 'price', 'status', 'created_at'], 'created_at', 'desc');
 
         return $query->paginate($perPage)->withQueryString();

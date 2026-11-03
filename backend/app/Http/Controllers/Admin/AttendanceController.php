@@ -32,7 +32,7 @@ class AttendanceController extends Controller
 
     public function report()
     {
-        $events = $this->eventRepository->all();
+        $events = \App\Support\AdminSearch::apply(\App\Models\Event::query())->get();
 
         return view('attendance.report', compact('events'));
     }

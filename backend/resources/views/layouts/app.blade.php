@@ -14,6 +14,7 @@
             if (dark) document.documentElement.classList.add('dark');
         })();
     </script>
+    @livewireStyles
     @stack('head')
 </head>
 <body class="overflow-x-clip bg-slate-50 font-sans antialiased dark:bg-slate-900">
@@ -68,6 +69,7 @@
     {{-- Toast placeholder --}}
     @include('includes.toast')
 
+    @livewireScriptConfig
     @stack('scripts')
 </body>
 </html>

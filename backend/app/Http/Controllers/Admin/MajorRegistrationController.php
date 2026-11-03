@@ -17,7 +17,7 @@ class MajorRegistrationController extends Controller
         if (!empty($filters['event_id'])) $query->where('event_id', $filters['event_id']);
         if (!empty($filters['status'])) $query->where('payment_status', $filters['status']);
         if (!empty($filters['kind'])) $query->whereHas('participant', fn ($q) => $filters['kind'] === 'member' ? $q->whereNotNull('user_id') : $q->whereNull('user_id'));
-        $registrations = $query->latest('id')->paginate(25)->withQueryString();
+        $registrations = \App\Support\AdminSearch::apply($query)->latest('id')->paginate(25)->withQueryString();
         return view('participants.major-registrations', compact('registrations', 'events', 'filters'));
     }
 }

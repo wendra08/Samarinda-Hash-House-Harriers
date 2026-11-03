@@ -21,7 +21,7 @@ abstract class BaseRepository
 
     public function allSorted(array $allowed, string $default = 'id', string $defaultDirection = 'asc', array $relations = [])
     {
-        return Sort::apply($this->model->with($relations), $allowed, $default, $defaultDirection)->get();
+        return Sort::apply(\App\Support\AdminSearch::apply($this->model->with($relations)), $allowed, $default, $defaultDirection)->get();
     }
 
     public function paginate(int $perPage = 15, array $relations = [])
@@ -31,7 +31,7 @@ abstract class BaseRepository
 
     public function paginateSorted(array $allowed, int $perPage = 15, array $relations = [], string $default = 'created_at', string $defaultDirection = 'desc')
     {
-        return Sort::apply($this->model->with($relations), $allowed, $default, $defaultDirection)
+        return Sort::apply(\App\Support\AdminSearch::apply($this->model->with($relations)), $allowed, $default, $defaultDirection)
             ->paginate($perPage)
             ->withQueryString();
     }

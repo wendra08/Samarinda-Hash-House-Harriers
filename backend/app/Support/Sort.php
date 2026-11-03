@@ -75,7 +75,7 @@ class Sort
         $query['sort'] = $column;
         $query['direction'] = static::nextDirection($column);
 
-        return url()->current().'?'.http_build_query($query);
+        return request()->url().'?'.http_build_query($query);
     }
 
     /**

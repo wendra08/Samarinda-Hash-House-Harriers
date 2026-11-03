@@ -15,12 +15,27 @@ use Illuminate\Validation\ValidationException;
 
 class RewardController extends Controller
 {
+    private function searchRanking($ranking, bool $member)
+    {
+        // Filter an outer query so the original ranking numbers do not change.
+        $query = \Illuminate\Support\Facades\DB::query()->fromSub($ranking, 'ranking')->orderBy('rank')->orderBy('id');
+        $term = request('search', '');
+        if (is_string($term) && trim($term) !== '') {
+            $pattern = '%'.addcslashes(mb_substr(trim($term), 0, 100), '\\%_').'%';
+            $query->where(function ($q) use ($pattern, $member) {
+                $q->where('name', 'like', $pattern);
+                if ($member) $q->orWhere('hash_id', 'like', $pattern);
+            });
+        }
+        return $query;
+    }
+
     public function index(RewardService $rewards)
     {
         return view('rewards.index', ['settings' => $rewards->settings(),
-            'members' => $rewards->memberRanking()->paginate(20, ['*'], 'members_page'),
-            'sponsorRanks' => $rewards->sponsorRanking()->paginate(20, ['*'], 'sponsors_page'),
-            'contributions' => SponsorContribution::with(['sponsor', 'participant', 'event'])->latest()->paginate(20, ['*'], 'contributions_page'),
+            'members' => $this->searchRanking($rewards->memberRanking(), true)->paginate(20, ['*'], 'members_page'),
+            'sponsorRanks' => $this->searchRanking($rewards->sponsorRanking(), false)->paginate(20, ['*'], 'sponsors_page'),
+            'contributions' => \App\Support\AdminSearch::apply(SponsorContribution::with(['sponsor', 'participant', 'event']))->latest()->paginate(20, ['*'], 'contributions_page'),
             'participants' => Participant::whereHas('user', fn ($q) => $q->where('role', 'participant'))->orderBy('name')->get(['id', 'name', 'hash_id']),
             'sponsors' => Sponsor::orderBy('name')->get(['id', 'name']), 'events' => Event::orderByDesc('start_date')->get(['id', 'title'])]);
     }

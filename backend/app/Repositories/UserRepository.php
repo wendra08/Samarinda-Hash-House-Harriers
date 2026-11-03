@@ -42,7 +42,7 @@ class UserRepository extends BaseRepository
             $query->whereNotIn('role', ['participant']);
         }
         return Sort::apply(
-            $query,
+            \App\Support\AdminSearch::apply($query),
             $allowed,
             $default,
             $defaultDirection,

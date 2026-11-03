@@ -33,6 +33,7 @@ class PaymentRepository extends BaseRepository
     {
         $query = $this->model->with('participant');
 
+        \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['invoice_number', 'payment_type', 'amount', 'payment_method', 'status', 'created_at'], 'created_at', 'desc');
 
         return $query->paginate($perPage)->withQueryString();
