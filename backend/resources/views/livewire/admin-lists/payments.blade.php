@@ -22,7 +22,7 @@
             <tbody>
                 @forelse($payments as $payment)
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $payments->firstItem() + $loop->index }}</td>
                     <td class="font-medium text-gray-900 dark:text-slate-100">{{ $payment->invoice_number }}</td>
                     <td>{{ $payment->participant->name ?? '-' }}</td>
                     <td>{{ ucwords(str_replace('_', ' ', $payment->payment_type)) }}</td>

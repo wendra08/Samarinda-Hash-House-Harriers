@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Livewire\AdminList;
 use App\Models\Event;
 use App\Models\MembershipPlan;
 use App\Models\OrganizationMember;
+use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminListSearchTest extends TestCase
@@ -67,5 +70,29 @@ class AdminListSearchTest extends TestCase
             ->assertOk()
             ->assertSee('Rina')
             ->assertDontSee('Dina');
+    }
+
+    public function test_livewire_search_and_pagination_navigate_across_pages(): void
+    {
+        for ($i = 1; $i <= 35; $i++) {
+            Participant::factory()->create([
+                'name' => sprintf('Pelari Urut %02d', $i),
+                'created_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        Livewire::test(AdminList::class, ['module' => 'participants'])
+            ->call('navigate', ['scope' => 'all'])
+            ->assertSee('Pelari Urut 01')
+            ->assertDontSee('Pelari Urut 16')
+            ->call('navigate', ['scope' => 'all', 'page' => '2'])
+            ->assertSee('Pelari Urut 16')
+            ->assertDontSee('Pelari Urut 01')
+            ->call('navigate', ['scope' => 'all', 'page' => '3'])
+            ->assertSee('Pelari Urut 31')
+            ->assertDontSee('Pelari Urut 16')
+            ->set('search', 'Pelari Urut 01')
+            ->assertSee('Pelari Urut 01')
+            ->assertDontSee('Pelari Urut 31');
     }
 }

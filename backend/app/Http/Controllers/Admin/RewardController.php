@@ -33,9 +33,9 @@ class RewardController extends Controller
     public function index(RewardService $rewards)
     {
         return view('rewards.index', ['settings' => $rewards->settings(),
-            'members' => $this->searchRanking($rewards->memberRanking(), true)->paginate(20, ['*'], 'members_page'),
-            'sponsorRanks' => $this->searchRanking($rewards->sponsorRanking(), false)->paginate(20, ['*'], 'sponsors_page'),
-            'contributions' => \App\Support\AdminSearch::apply(SponsorContribution::with(['sponsor', 'participant', 'event']))->latest()->paginate(20, ['*'], 'contributions_page'),
+            'members' => $this->searchRanking($rewards->memberRanking(), true)->paginate(20, ['*'], 'members_page')->withQueryString(),
+            'sponsorRanks' => $this->searchRanking($rewards->sponsorRanking(), false)->paginate(20, ['*'], 'sponsors_page')->withQueryString(),
+            'contributions' => \App\Support\AdminSearch::apply(SponsorContribution::with(['sponsor', 'participant', 'event']))->latest()->paginate(20, ['*'], 'contributions_page')->withQueryString(),
             'participants' => Participant::whereHas('user', fn ($q) => $q->where('role', 'participant'))->orderBy('name')->get(['id', 'name', 'hash_id']),
             'sponsors' => Sponsor::orderBy('name')->get(['id', 'name']), 'events' => Event::orderByDesc('start_date')->get(['id', 'title'])]);
     }

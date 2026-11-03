@@ -46,6 +46,23 @@ class AdminParticipantTest extends TestCase
             ->assertSee('Joko Susilo');
     }
 
+    public function test_admin_can_search_participant_list(): void
+    {
+        Participant::factory()->create([
+            'name' => 'Aka Andhika',
+            'user_id' => User::factory()->create()->id,
+        ]);
+        Participant::factory()->create([
+            'name' => 'Tony Gunawan',
+            'user_id' => User::factory()->create()->id,
+        ]);
+
+        $this->get('/admin/participants?search=Aka%20Andhika')
+            ->assertOk()
+            ->assertSee('Aka Andhika')
+            ->assertDontSee('Tony Gunawan');
+    }
+
     public function test_admin_can_view_create_participant_page(): void
     {
         $this->get('/admin/participants/create')

@@ -31,7 +31,7 @@
             <tbody>
                 @forelse($users as $user)
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $users->firstItem() + $loop->index }}</td>
                     <td class="font-medium text-gray-900 dark:text-slate-100">{{ $user->name }}</td>
                     <td>{{ $user->username ?? '-' }}</td>
                     <td>{{ $user->email }}</td>

@@ -1,6 +1,7 @@
 <div x-data="{
     listUrl: @js($url),
     follow(event) {
+        if (!this.$wire) return;
         const link = event.target.closest('a[href]');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target) return;
         const target = new URL(link.href, location.href);
@@ -10,6 +11,7 @@
         this.$wire.navigate(Object.fromEntries(target.searchParams));
     },
     filter(event) {
+        if (!this.$wire) return;
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'get') return;
         event.preventDefault();

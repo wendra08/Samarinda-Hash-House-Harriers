@@ -18,7 +18,12 @@ class ParticipantController extends Controller
     {
         $scope = request('scope', 'accounts');
         if (!in_array($scope, ['accounts', 'guests', 'all'], true)) $scope = 'accounts';
-        $participants = $this->participantRepository->paginateWithMembership(15, $scope);
+        $search = request('search');
+        $participants = $this->participantRepository->paginateWithMembership(
+            15,
+            $scope,
+            is_string($search) ? $search : null,
+        );
 
         return view('participants.index', compact('participants', 'scope'));
     }
@@ -71,7 +76,10 @@ class ParticipantController extends Controller
         try {
             $this->participantRepository->delete($participant);
         } catch (\Illuminate\Database\QueryException $exception) {
-            if (($exception->errorInfo[1] ?? null) != 1451) throw $exception;
+            $isForeignKeyViolation = $exception->getCode() === '23000'
+                || (string) ($exception->errorInfo[1] ?? '') === '1451';
+            if (!$isForeignKeyViolation) throw $exception;
+
             return back()->with('error', 'Profil masih digunakan oleh data lain sehingga tidak dapat dihapus. Riwayat peserta tetap disimpan.');
         }
 
