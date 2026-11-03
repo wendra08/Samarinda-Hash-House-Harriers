@@ -68,7 +68,22 @@ class AdminAccessControlTest extends TestCase
             ->flatMap(fn ($section) => collect($section['items'])->pluck('label'))
             ->all();
 
-        $this->assertSame(['Sponsors'], $labels);
+        $this->assertSame(['Poin & Ranking', 'Pengajuan Sponsor', 'Data Sponsor'], $labels);
+    }
+
+    public function test_super_admin_sidebar_puts_dashboard_first_and_collapses_secondary_groups_by_default(): void
+    {
+        $this->actingAs($this->user('admin_full_access'));
+
+        $menus = collect($this->app->make(\App\Services\SidebarService::class)->getMenus());
+
+        $this->assertSame(
+            ['Utama', 'Event & Kehadiran', 'Peserta & Member', 'Keuangan & Sponsor', 'Konten Website', 'Sistem'],
+            $menus->pluck('section')->all(),
+        );
+        $this->assertSame('Dashboard', $menus->first()['items'][0]['label']);
+        $this->assertFalse($menus->firstWhere('section', 'Konten Website')['default_open']);
+        $this->assertFalse($menus->firstWhere('section', 'Sistem')['default_open']);
     }
 
     public function test_notifications_are_accessible_by_any_authenticated_user(): void

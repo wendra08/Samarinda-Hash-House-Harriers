@@ -1,14 +1,39 @@
 @php
     $sidebarService = app(\App\Services\SidebarService::class);
     $menus = $sidebarService->getMenus();
+    $storageKey = 'sh3-sidebar-v2-' . (auth()->user()?->role ?? 'guest');
+    $defaultOpenSections = collect($menus)
+        ->filter(fn ($group) => ($group['default_open'] ?? true) || ($group['has_active'] ?? false))
+        ->pluck('section')
+        ->values()
+        ->all();
+    $activeSections = collect($menus)
+        ->filter(fn ($group) => $group['has_active'] ?? false)
+        ->pluck('section')
+        ->values()
+        ->all();
 @endphp
 
-<nav class="custom-scroll flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navigasi utama"
+<nav class="custom-scroll flex-1 space-y-4 overflow-y-auto px-3 py-5" aria-label="Navigasi utama"
      x-data="{
-         openSections: JSON.parse(localStorage.getItem('sh3-sidebar-sections') || '[]'),
+         storageKey: @js($storageKey),
+         openSections: [],
          init() {
-             if (this.openSections.length === 0) {
-                 this.openSections = [@js(collect($menus)->pluck('section')->values()->all())];
+             const raw = localStorage.getItem(this.storageKey);
+             if (raw !== null) {
+                 try {
+                     const parsed = JSON.parse(raw);
+                     this.openSections = Array.isArray(parsed) ? parsed : @js($defaultOpenSections);
+                 } catch {
+                     this.openSections = @js($defaultOpenSections);
+                 }
+             } else {
+                 this.openSections = @js($defaultOpenSections);
+             }
+             for (const active of @js($activeSections)) {
+                 if (!this.openSections.includes(active)) {
+                     this.openSections.push(active);
+                 }
              }
          },
          toggle(section) {
@@ -17,7 +42,7 @@
              } else {
                  this.openSections.push(section);
              }
-             localStorage.setItem('sh3-sidebar-sections', JSON.stringify(this.openSections));
+             localStorage.setItem(this.storageKey, JSON.stringify(this.openSections));
          },
          isOpen(section) {
              return this.openSections.includes(section);
@@ -26,30 +51,48 @@
      x-init="init()">
     @foreach ($menus as $menuGroup)
         <div class="space-y-1">
-            <button type="button"
-                    @click="toggle('{{ $menuGroup['section'] }}')"
-                    class="sidebar-section-label flex w-full items-center justify-between cursor-pointer select-none rounded-lg px-3 py-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
-                {{ $menuGroup['section'] }}
-                <svg class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 dark:text-slate-500"
-                     :class="isOpen('{{ $menuGroup['section'] }}') ? 'rotate-0' : '-rotate-90'"
-                     fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-                </svg>
-            </button>
+            @if ($menuGroup['collapsible'] ?? true)
+                <button type="button"
+                        @click="toggle(@js($menuGroup['section']))"
+                        class="sidebar-section-label mb-1 flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span class="truncate">{{ $menuGroup['section'] }}</span>
+                    <span class="flex items-center gap-1.5">
+                        @if (($menuGroup['badge_total'] ?? 0) > 0)
+                            <span x-show="!isOpen(@js($menuGroup['section']))"
+                                  class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-white">
+                                {{ $menuGroup['badge_total'] }}
+                            </span>
+                        @endif
+                        <svg class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 dark:text-slate-500"
+                             :class="isOpen(@js($menuGroup['section'])) ? 'rotate-0' : '-rotate-90'"
+                             fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </span>
+                </button>
+            @endif
 
-            <div x-show="isOpen('{{ $menuGroup['section'] }}')"
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
+            <div @if ($menuGroup['collapsible'] ?? true)
+                     x-show="isOpen(@js($menuGroup['section']))"
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                 @endif
                  class="space-y-1">
                 @foreach ($menuGroup['items'] as $item)
                     <a href="{{ route($item['route']) }}"
                        class="sidebar-link {{ $sidebarService->isActive($item['active']) ? 'sidebar-link-active' : 'sidebar-link-inactive' }}">
                         {!! $item['icon'] !!}
-                        {{ $item['label'] }}
+                        <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                        @if (($item['badge'] ?? 0) > 0)
+                            <span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold leading-none text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+                                  title="{{ $item['badge'] }} menunggu tindak lanjut">
+                                {{ $item['badge'] }}
+                            </span>
+                        @endif
                     </a>
                 @endforeach
             </div>
