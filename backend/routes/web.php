@@ -13,6 +13,8 @@ use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\ParticipantController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\SponsorApplicationController;
+use App\Http\Controllers\Admin\SponsorContributionController;
 use App\Http\Controllers\Admin\SponsorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\RoleMiddleware;
@@ -36,12 +38,17 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::middleware([RoleMiddleware::class.':admin_full_access,bendahara,sponsor'])->group(function () {
-            Route::get('/sponsor-applications', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'index'])->name('sponsor-applications.index');
-            Route::get('/sponsor-applications/{id}', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'show'])->whereNumber('id')->name('sponsor-applications.show');
-            Route::get('/sponsor-applications/{id}/proof', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'proof'])->whereNumber('id')->name('sponsor-applications.proof');
-            Route::post('/sponsor-applications/{id}/review', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'review'])->whereNumber('id')->name('sponsor-applications.review');
-            Route::post('/sponsor-applications/{id}/approve', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'approve'])->whereNumber('id')->name('sponsor-applications.approve');
-            Route::post('/sponsor-applications/{id}/reject', [\App\Http\Controllers\Admin\SponsorApplicationController::class,'reject'])->whereNumber('id')->name('sponsor-applications.reject');
+            Route::get('/sponsor-applications', [SponsorApplicationController::class,'index'])->name('sponsor-applications.index');
+            Route::get('/sponsor-applications/{id}', [SponsorApplicationController::class,'show'])->whereNumber('id')->name('sponsor-applications.show');
+            Route::get('/sponsor-applications/{id}/proof', [SponsorApplicationController::class,'proof'])->whereNumber('id')->name('sponsor-applications.proof');
+            Route::post('/sponsor-applications/{id}/review', [SponsorApplicationController::class,'review'])->whereNumber('id')->name('sponsor-applications.review');
+            Route::post('/sponsor-applications/{id}/approve', [SponsorApplicationController::class,'approve'])->whereNumber('id')->name('sponsor-applications.approve');
+            Route::post('/sponsor-applications/{id}/reject', [SponsorApplicationController::class,'reject'])->whereNumber('id')->name('sponsor-applications.reject');
+
+            Route::get('/sponsor-contributions', [SponsorContributionController::class,'index'])->name('sponsor-contributions.index');
+            Route::post('/sponsor-contributions', [SponsorContributionController::class,'store'])->name('sponsor-contributions.store');
+            Route::post('/sponsor-contributions/{id}/void', [SponsorContributionController::class,'void'])->whereNumber('id')->name('sponsor-contributions.void');
+
             Route::get('/rewards', [\App\Http\Controllers\Admin\RewardController::class,'index'])->name('rewards.index');
             Route::post('/rewards/contributions', [\App\Http\Controllers\Admin\RewardController::class,'store'])->name('rewards.contributions');
             Route::post('/rewards/contributions/{id}/void', [\App\Http\Controllers\Admin\RewardController::class,'void'])->name('rewards.void');

@@ -102,10 +102,23 @@ class RewardService
             if ($p && ! $this->isMember($p)) {
                 throw ValidationException::withMessages(['participant_id' => 'Pilih profil dengan akun peserta SH3.']);
             }
-            $existing = SponsorContribution::where('reference', $data['reference'])->first();
-            if ($existing) {
-                throw ValidationException::withMessages(['reference' => 'Referensi sudah dicatat. Gunakan referensi transaksi yang unik.']);
+
+            if (empty($data['reference'])) {
+                $datePrefix = 'CTR-' . date('Ymd') . '-';
+                $nextSeq = SponsorContribution::where('reference', 'like', $datePrefix . '%')->count() + 1;
+                $candidate = $datePrefix . str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+                while (SponsorContribution::where('reference', $candidate)->exists()) {
+                    $nextSeq++;
+                    $candidate = $datePrefix . str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+                }
+                $data['reference'] = $candidate;
+            } else {
+                $existing = SponsorContribution::where('reference', $data['reference'])->first();
+                if ($existing) {
+                    throw ValidationException::withMessages(['reference' => 'Referensi sudah dicatat. Gunakan referensi transaksi yang unik.']);
+                }
             }
+
             $rate = $this->settings()->rupiah_per_point;
             [$points,$delta] = $this->convert('sponsor', $sponsor->id, 'sponsor', (int) round($data['value'] * 100), $rate);
             [$memberPoints,$memberDelta] = $p ? $this->convert('participant', $p->id, 'sponsor', (int) round($data['value'] * 100), $rate) : [0, 0];

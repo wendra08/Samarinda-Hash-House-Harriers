@@ -1,23 +1,29 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="savanna">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ asset('images/sh3logo.png') }}">
     <title>@yield('title', 'Dashboard') - {{ config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script>
         (function () {
-            var stored = localStorage.getItem('sh3-theme');
-            var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (dark) document.documentElement.classList.add('dark');
+            try {
+                var raw = localStorage.getItem('sh3-admin-theme') || localStorage.getItem('sh3-theme');
+                var theme = raw === 'canopy' ? 'canopy' : 'savanna';
+                document.documentElement.classList.remove('dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.setAttribute('data-theme', 'savanna');
+            }
         })();
     </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @stack('head')
 </head>
-<body class="overflow-x-clip bg-slate-50 font-sans antialiased dark:bg-slate-900">
+<body class="overflow-x-clip font-sans antialiased">
     <div class="flex min-h-screen w-full overflow-x-clip" x-data="{ sidebarOpen: false, toastVisible: false }">
         @auth
             @include('includes.sidebar')

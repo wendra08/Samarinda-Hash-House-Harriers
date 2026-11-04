@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Sponsor;
 use App\Models\SponsorContribution;
@@ -15,36 +14,44 @@ use Illuminate\Validation\ValidationException;
 
 class RewardController extends Controller
 {
-    private function searchRanking($ranking, bool $member)
+    private function searchRanking($query, bool $isParticipant)
     {
-        // Filter an outer query so the original ranking numbers do not change.
-        $query = \Illuminate\Support\Facades\DB::query()->fromSub($ranking, 'ranking')->orderBy('rank')->orderBy('id');
-        $term = request('search', '');
-        if (is_string($term) && trim($term) !== '') {
-            $pattern = '%'.addcslashes(mb_substr(trim($term), 0, 100), '\\%_').'%';
-            $query->where(function ($q) use ($pattern, $member) {
-                $q->where('name', 'like', $pattern);
-                if ($member) $q->orWhere('hash_id', 'like', $pattern);
-            });
+        $search = trim(request('search', ''));
+        if ($search !== '') {
+            $like = '%' . mb_substr($search, 0, 100) . '%';
+            if ($isParticipant) {
+                $query->where(function ($q) use ($like) {
+                    $q->where('participants.name', 'like', $like)->orWhere('participants.hash_id', 'like', $like);
+                });
+            } else {
+                $query->where('sponsors.name', 'like', $like);
+            }
         }
+
         return $query;
     }
 
     public function index(RewardService $rewards)
     {
-        return view('rewards.index', ['settings' => $rewards->settings(),
-            'members' => $this->searchRanking($rewards->memberRanking(), true)->paginate(20, ['*'], 'members_page')->withQueryString(),
-            'sponsorRanks' => $this->searchRanking($rewards->sponsorRanking(), false)->paginate(20, ['*'], 'sponsors_page')->withQueryString(),
-            'contributions' => \App\Support\AdminSearch::apply(SponsorContribution::with(['sponsor', 'participant', 'event']))->latest()->paginate(20, ['*'], 'contributions_page')->withQueryString(),
-            'participants' => Participant::whereHas('user', fn ($q) => $q->where('role', 'participant'))->orderBy('name')->get(['id', 'name', 'hash_id']),
-            'sponsors' => Sponsor::orderBy('name')->get(['id', 'name']), 'events' => Event::orderByDesc('start_date')->get(['id', 'title'])]);
+        return view('rewards.index', [
+            'settings' => $rewards->settings(),
+            'members' => $this->searchRanking($rewards->memberRanking(), true)
+                ->paginate(20, ['*'], 'members_page')
+                ->withQueryString(),
+            'sponsorRanks' => $this->searchRanking($rewards->sponsorRanking(), false)
+                ->paginate(20, ['*'], 'sponsors_page')
+                ->withQueryString(),
+        ]);
     }
 
     public function settings(Request $request, RewardService $rewards)
     {
-        $data = $request->validate(['rupiah_per_point' => 'required|integer|min:1|max:100000000',
-            'tiers' => 'required|array|min:1|max:10', 'tiers.*.name' => 'required|string|max:40|distinct',
-            'tiers.*.minimum' => 'required|integer|min:0|max:100000000|distinct']);
+        $data = $request->validate([
+            'rupiah_per_point' => 'required|integer|min:1|max:100000000',
+            'tiers' => 'required|array|min:1|max:10',
+            'tiers.*.name' => 'required|string|max:40|distinct',
+            'tiers.*.minimum' => 'required|integer|min:0|max:100000000|distinct',
+        ]);
         $tiers = collect($data['tiers'])->sortBy('minimum')->values()->all();
         if ((int) $tiers[0]['minimum'] !== 0) {
             throw ValidationException::withMessages(['tiers' => 'Tier pertama harus mulai dari 0.']);
@@ -60,13 +67,18 @@ class RewardController extends Controller
 
     public function store(Request $request, RewardService $rewards)
     {
-        $data = $request->validate(['sponsor_id' => 'required|integer|exists:sponsors,id',
-            'participant_id' => 'nullable|integer|exists:participants,id', 'event_id' => 'nullable|integer|exists:events,id',
-            'kind' => 'required|in:money,goods', 'value' => 'required|integer|min:1|max:10000000000',
-            'description' => 'required|string|max:1000', 'reference' => 'required|string|max:100|unique:sponsor_contributions,reference']);
-        $rewards->contribution($data, auth()->id());
+        $data = $request->validate([
+            'sponsor_id' => 'required|integer|exists:sponsors,id',
+            'participant_id' => 'nullable|integer|exists:participants,id',
+            'event_id' => 'nullable|integer|exists:events,id',
+            'kind' => 'required|in:money,goods',
+            'value' => 'required|integer|min:1|max:10000000000',
+            'description' => 'required|string|max:1000',
+            'reference' => 'nullable|string|max:100|unique:sponsor_contributions,reference',
+        ]);
+        $contribution = $rewards->contribution($data, auth()->id());
 
-        return back()->with('success', 'Kontribusi terverifikasi dicatat dan poin dikreditkan.');
+        return back()->with('success', 'Kontribusi sponsor berhasil dicatat dengan No. Bukti ' . $contribution->reference . ' dan poin telah dikreditkan.');
     }
 
     public function void(Request $request, int $id, RewardService $rewards)
@@ -74,6 +86,6 @@ class RewardController extends Controller
         $data = $request->validate(['reason' => 'required|string|max:255']);
         $rewards->voidContribution($id, auth()->id(), $data['reason']);
 
-        return back()->with('success','Kontribusi dibatalkan dengan riwayat koreksi poin.');
+        return back()->with('success', 'Kontribusi dibatalkan dengan riwayat koreksi poin.');
     }
 }

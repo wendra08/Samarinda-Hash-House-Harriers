@@ -12,7 +12,7 @@ use Livewire\Component;
 /** Adapts the existing read-only list queries and Blade tables to Livewire. */
 class AdminList extends Component
 {
-    public const MODULES = ['users', 'participants', 'major-registrations', 'memberships', 'membership-plans', 'events', 'galleries', 'gallery-albums', 'categories', 'organization', 'sponsors', 'merchandise', 'payments', 'rewards', 'sponsor-applications', 'notifications', 'attendance.by-event', 'attendance.report'];
+    public const MODULES = ['users', 'participants', 'major-registrations', 'memberships', 'membership-plans', 'events', 'galleries', 'gallery-albums', 'categories', 'organization', 'sponsors', 'merchandise', 'payments', 'rewards', 'sponsor-applications', 'sponsor-contributions', 'notifications', 'attendance.by-event', 'attendance.report'];
 
     #[Locked]
     public string $module;
