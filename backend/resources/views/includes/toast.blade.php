@@ -8,7 +8,7 @@
 --}}
 <div class="toast" x-data="toastStack" x-init="window.showToast = (type, title, message) => pushToast(type, title, message)" aria-live="polite" aria-atomic="true">
     <template x-for="toast in toasts" :key="toast.id">
-        <div class="toast-item" :class="{
+        <div class="toast-item" x-show="toast.title || toast.message" :class="{
             'toast-success': toast.type === 'success',
             'toast-error': toast.type === 'error',
             'toast-warning': toast.type === 'warning',
@@ -37,6 +37,7 @@
             toasts: [],
             nextId: 0,
             pushToast(type, title, message) {
+                if (!title && !message) return;
                 const toast = { id: ++this.nextId, type, title, message };
                 this.toasts.push(toast);
                 setTimeout(() => { this.toasts = this.toasts.filter(t => t !== toast); }, 4000);

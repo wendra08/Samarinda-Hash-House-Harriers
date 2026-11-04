@@ -1,12 +1,8 @@
-
-
 <div class="card">
     {{-- Toolbar: search + filter --}}
     <div class="card-header">
         <div class="flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                
-
                 <form action="{{ route('admin.events.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
                     @if (!empty($filters['search']))
                         <input type="hidden" name="search" value="{{ $filters['search'] }}">
@@ -49,40 +45,42 @@
 
     {{-- Table --}}
     <div class="table-wrap w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700/80">
-        <table class="min-w-full whitespace-nowrap">
+        <table class="min-w-full">
             <thead>
                 <tr>
-                    <th>#</th>
+                    <th class="w-12 text-center">#</th>
                     <x-th-sort column="title">Title</x-th-sort>
-                    <th>Gambar</th>
                     <th>Category</th>
                     <x-th-sort column="start_date">Tanggal</x-th-sort>
                     <x-th-sort column="quota">Kuota</x-th-sort>
                     <x-th-sort column="price">Harga</x-th-sort>
                     <x-th-sort column="status">Status</x-th-sort>
-                    <th class="text-right">Aksi</th>
+                    <th class="sticky right-0 z-20 bg-slate-50/95 px-4 py-3 text-right shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-slate-700/95 dark:shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.25)]">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($events as $event)
                     <tr>
-                        <td class="text-slate-400 dark:text-slate-500">{{ $events->firstItem() + $loop->index }}</td>
+                        <td class="w-12 text-center text-slate-400 dark:text-slate-500">{{ $events->firstItem() + $loop->index }}</td>
                         <td>
                             <div class="flex items-center gap-3">
-                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
-                                    </svg>
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="truncate font-medium text-slate-900 dark:text-slate-100">{{ $event->title }}</p>
+                                @if ($event->image)
+                                    <img src="{{ \App\Helpers\ImageHelper::getUrl($event->image) }}" alt="{{ $event->title }}" class="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700">
+                                @else
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+                                        </svg>
+                                    </div>
+                                @endif
+                                <div class="min-w-0 max-w-[200px] xl:max-w-[260px]">
+                                    <p class="truncate font-medium text-slate-900 dark:text-slate-100" title="{{ $event->title }}">{{ $event->title }}</p>
                                     @if ($event->location)
-                                        <p class="truncate text-xs text-slate-400 dark:text-slate-500">{{ $event->location }}</p>
+                                        <p class="truncate text-xs text-slate-400 dark:text-slate-500" title="{{ $event->location }}">{{ $event->location }}</p>
                                     @endif
                                 </div>
                             </div>
                         </td>
-                        <td>@if($event->image)<img src="{{ \App\Helpers\ImageHelper::getUrl($event->image) }}" alt="{{ $event->title }}" class="h-10 w-14 rounded-lg object-cover">@else<span class="text-slate-400 dark:text-slate-500">-</span>@endif</td>
                         <td>
                             @if ($event->category)
                                 <span class="badge badge-blue">{{ $event->category->name }}</span>
@@ -98,7 +96,7 @@
                             @if ($event->quota)
                                 <div class="flex items-center gap-2">
                                     <span class="text-slate-700 dark:text-slate-300">{{ $event->remainingQuota() }}/{{ $event->quota }}</span>
-                                    <span class="hidden w-12 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-700/60">
+                                    <span class="hidden w-10 overflow-hidden rounded-full bg-slate-100 xl:block dark:bg-slate-700/60">
                                         <span class="block h-1.5 rounded-full bg-blue-500" style="width: {{ min(100, ($event->quota - $event->remainingQuota()) * 100 / $event->quota) }}%"></span>
                                     </span>
                                 </div>
@@ -129,7 +127,7 @@
                                 {{ ucfirst($event->status) }}
                             </span>
                         </td>
-                        <td>
+                        <td class="sticky right-0 z-10 bg-white/95 px-4 py-3 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-slate-800/95 dark:shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.25)]">
                             <div class="flex items-center justify-end gap-1">
                                 <a href="{{ route('admin.events.show', $event->id) }}" class="icon-btn" title="Detail" aria-label="Lihat detail event">
                                     <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -164,7 +162,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9">
+                        <td colspan="8">
                             <div class="empty-state">
                                 <div class="empty-state-icon">
                                     <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor">

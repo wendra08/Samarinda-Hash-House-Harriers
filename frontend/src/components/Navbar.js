@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/src/contexts/AuthContext";
+import ThemeToggle from "@/src/components/ThemeToggle";
+
+const subscribeMounted = () => () => {};
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
 
 export default function Navbar() {
     const { user, isLoggedIn, logout } = useAuth();
-    const [isMounted, setIsMounted] = useState(false);
+    const isMounted = useSyncExternalStore(subscribeMounted, getMountedSnapshot, getMountedServerSnapshot);
     const [isScrolled, setIsScrolled] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -15,9 +20,11 @@ export default function Navbar() {
     const pathname = usePathname();
     const router = useRouter();
 
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+    const [prevPathname, setPrevPathname] = useState(pathname);
+    if (prevPathname !== pathname) {
+        setPrevPathname(pathname);
+        setIsOpen(false);
+    }
 
     // Cek role dari user
     const isGuestSponsor = user?.role === "guest_sponsor";
@@ -49,10 +56,6 @@ export default function Navbar() {
             window.removeEventListener("scroll", handleScroll);
         };
     }, [isHome]);
-
-    useEffect(() => {
-        setIsOpen(false);
-    }, [pathname]);
 
     // ================ NAVBAR FUNCTIONS ================
     const getNavBg = () => {
@@ -124,13 +127,13 @@ export default function Navbar() {
         <nav className={`px-8 py-4 shadow-sm fixed top-0 left-0 w-full z-50 transition-all ${getNavBg()}`}>
             <div className="flex items-center justify-between">
                 {/* Logo */}
-                <a className="flex items-center gap-2" href="/">
+                <Link className="flex items-center gap-2" href="/">
                     <span className="text-4xl font-bold text-primary-normal">#</span>
                     <div>
                         <p className={`font-bold leading-tight ${getNavColor()}`}>Samarinda Hash</p>
                         <p className={`text-xs ${getNavColor()}`}>House Harriers</p>
                     </div>
-                </a>
+                </Link>
 
                 {/* 🔥 MENU DESKTOP - Filter berdasarkan role */}
                 <ul className="hidden md:flex items-center gap-10">
@@ -171,7 +174,7 @@ export default function Navbar() {
                                     isActive("/events")
                                         ? `border-b-2 ${getNavActive()} pb-0.5`
                                         : getNavColor()
-                                }`}
+                                    }`}
                             >
                                 Events
                             </Link>
@@ -187,7 +190,7 @@ export default function Navbar() {
                                     isActive("/merchandise")
                                         ? `border-b-2 ${getNavActive()} pb-0.5`
                                         : getNavColor()
-                                }`}
+                                    }`}
                             >
                                 Merchandise
                             </Link>
@@ -224,7 +227,8 @@ export default function Navbar() {
                 </ul>
 
                 {/* 🔥 TOMBOL AUTH - DESKTOP */}
-                <div className="hidden md:flex gap-4">
+                <div className="hidden md:flex items-center gap-3">
+                    <ThemeToggle />
                     {isMounted && isUserLoggedIn ? (
                         <div className="relative" ref={dropdownRef}>
                             <button
@@ -258,7 +262,7 @@ export default function Navbar() {
                                         />
                                     ) : (
                                         <span className="text-white font-bold text-lg">
-                                            {name ? name.charAt(0).toUpperCase() : "?"}
+                                            ${name ? name.charAt(0).toUpperCase() : "?"}
                                         </span>
                                     )}
                                 </div>
@@ -374,13 +378,13 @@ export default function Navbar() {
                         <>
                             <Link
                                 href="/members/register"
-                                className="bg-emerald-600 text-white rounded-sm px-6 py-2.5 font-medium hover:bg-emerald-500 active:bg-emerald-400"
+                                className="bg-secondary-bg hover:bg-secondary-bg-hover active:bg-secondary-bg-active text-white rounded-sm px-6 py-2.5 font-medium transition-colors"
                             >
                                 Registrasi
                             </Link>
                             <Link
                                 href="/members/detail"
-                                className="bg-emerald-600 text-white rounded-sm px-6 py-2.5 font-medium hover:bg-emerald-500 active:bg-emerald-400"
+                                className="bg-secondary-bg hover:bg-secondary-bg-hover active:bg-secondary-bg-active text-white rounded-sm px-6 py-2.5 font-medium transition-colors"
                             >
                                 Login Member
                             </Link>
@@ -394,15 +398,19 @@ export default function Navbar() {
                     )}
                 </div>
 
-                {/* Burger Button */}
-                <button
-                    className="md:hidden flex flex-col gap-1.5 p-2"
-                    onClick={() => setIsOpen(!isOpen)}
-                >
-                    <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "rotate-45 translate-y-2" : ""}`} />
-                    <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "opacity-0" : ""}`} />
-                    <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "-rotate-45 -translate-y-2" : ""}`} />
-                </button>
+                {/* Mobile Actions: Theme Toggle & Burger Button */}
+                <div className="md:hidden flex items-center gap-2">
+                    <ThemeToggle isMobile />
+                    <button
+                        className="flex flex-col gap-1.5 p-2"
+                        onClick={() => setIsOpen(!isOpen)}
+                        aria-label={isOpen ? "Tutup menu" : "Buka menu"}
+                    >
+                        <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "rotate-45 translate-y-2" : ""}`} />
+                        <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "opacity-0" : ""}`} />
+                        <span className={`block w-6 h-0.5 ${getBurgColor()} transition-all duration-300 ${isOpen ? "-rotate-45 -translate-y-2" : ""}`} />
+                    </button>
+                </div>
             </div>
 
             {/* 🔥 MENU MOBILE - Filter berdasarkan role */}
@@ -546,13 +554,13 @@ export default function Navbar() {
                             <>
                                 <Link
                                     href="/members/register"
-                                    className="bg-emerald-600 text-white px-6 py-2.5 font-medium rounded-md hover:bg-emerald-500 active:bg-emerald-400 text-center transition-colors"
+                                    className="bg-secondary-bg text-white px-6 py-2.5 font-medium rounded-md hover:bg-secondary-bg-hover active:bg-secondary-bg-active text-center transition-colors"
                                 >
                                     Registrasi
                                 </Link>
                                 <Link
                                     href="/members/detail"
-                                    className="bg-emerald-600 text-white px-6 py-2.5 font-medium rounded-md hover:bg-emerald-500 active:bg-emerald-400 text-center transition-colors"
+                                    className="bg-secondary-bg text-white px-6 py-2.5 font-medium rounded-md hover:bg-secondary-bg-hover active:bg-secondary-bg-active text-center transition-colors"
                                 >
                                     Login Member
                                 </Link>

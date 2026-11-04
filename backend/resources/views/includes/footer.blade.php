@@ -1,5 +1,5 @@
 <footer class="shrink-0 border-t border-slate-200/80 bg-white/60 px-4 py-5 sm:px-6 lg:px-8 dark:border-slate-700/60 dark:bg-slate-900/60">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-sm text-slate-400 sm:flex-row dark:text-slate-500">
+    <div class="mx-auto flex max-w-7xl 2xl:max-w-[1536px] flex-col items-center justify-between gap-3 text-sm text-slate-400 sm:flex-row dark:text-slate-500">
         <div class="flex flex-col items-center gap-1.5 sm:flex-row sm:gap-3">
             <span class="inline-flex items-center gap-2 font-medium text-slate-600 dark:text-slate-400">
                 <span class="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 text-[10px] font-bold text-white">SH</span>

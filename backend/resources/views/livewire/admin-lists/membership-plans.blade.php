@@ -297,7 +297,7 @@
         </div>
 
         <div class="table-wrap w-full max-w-full overflow-x-auto !rounded-none !border-0">
-            <table class="min-w-full whitespace-nowrap">
+            <table class="min-w-full">
                 <thead>
                     <tr>
                         <th class="w-14">No</th>

@@ -279,16 +279,31 @@ body {
         @apply w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700/80;
     }
     .table-wrap table {
-        @apply min-w-full whitespace-nowrap text-left;
+        @apply min-w-full text-left;
     }
     .table-wrap thead {
         @apply sticky top-0 z-10 bg-slate-50/80 backdrop-blur dark:bg-slate-700/50;
     }
     .table-wrap thead th {
-        @apply whitespace-nowrap px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:px-6;
+        @apply whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
     }
     .table-wrap td {
-        @apply whitespace-nowrap px-5 py-4 text-sm text-slate-600 dark:text-slate-300 sm:px-6;
+        @apply px-4 py-3 text-sm text-slate-600 dark:text-slate-300;
+    }
+    .table-wrap thead th:last-child {
+        @apply sticky right-0 z-20 bg-slate-50/95 text-right shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-slate-700/95 dark:shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.25)];
+    }
+    .table-wrap tbody td:last-child:not([colspan]) {
+        @apply sticky right-0 z-10 bg-white/95 text-right shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-slate-800/95 dark:shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.25)];
+    }
+    .table-wrap tbody tr:nth-child(even) td:last-child:not([colspan]) {
+        @apply bg-slate-50/95 dark:bg-slate-800/95;
+    }
+    .table-wrap tbody tr:hover td:last-child:not([colspan]) {
+        @apply bg-slate-100/95 dark:bg-slate-700/95;
+    }
+    .table-wrap tbody td:last-child:not([colspan]) .flex {
+        @apply justify-end;
     }
     .table-wrap tbody tr:nth-child(even) {
         @apply bg-slate-50/40 dark:bg-slate-700/15;

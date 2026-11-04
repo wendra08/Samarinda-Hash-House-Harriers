@@ -73,3 +73,66 @@
 .major-receipt-panel{scroll-margin-top:120px}.major-receipt-panel:focus-visible{outline:2px solid var(--brown);outline-offset:4px}
 
 .major-sponsor-application{margin-top:40px}.major-sponsor-history-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.major-sponsor-request{border-top:1px solid var(--line);padding:20px 0}.major-sponsor-request h4{margin:0;font-size:18px}.major-sponsor-request p{margin:8px 0;overflow-wrap:anywhere}
+
+/* Borneo Canopy Theme for Major Events */
+:root[data-theme="canopy"] .major-site {
+  --paper: #e6f0ec;
+  --paper-alt: #d8e6df;
+  --ink: #10211a;
+  --brown: #1f6f54;
+  --gold: #c85a17;
+  --line: #b6ccbf;
+}
+:root[data-theme="canopy"] .major-btn {
+  background: var(--gold);
+  color: #ffffff;
+}
+:root[data-theme="canopy"] .major-btn:hover {
+  background: #ae4b10;
+  color: #ffffff;
+}
+:root[data-theme="canopy"] .major-btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: currentColor;
+}
+:root[data-theme="canopy"] .major-btn.ghost:hover {
+  background: var(--brown);
+  color: #ffffff;
+}
+:root[data-theme="canopy"] .major-countdown div {
+  background: #f8fbf9;
+  border-color: var(--line);
+}
+:root[data-theme="canopy"] .major-panel {
+  background: #f8fbf9;
+  border-color: var(--line);
+}
+:root[data-theme="canopy"] .major-panel.featured {
+  border-top-color: var(--gold);
+}
+:root[data-theme="canopy"] .major-run-card {
+  background: #f8fbf9;
+  border-color: var(--line);
+}
+:root[data-theme="canopy"] .major-run-card.featured {
+  border-color: var(--brown);
+}
+:root[data-theme="canopy"] .major-hero {
+  background: radial-gradient(circle at 85% 15%, #c85a1728, transparent 45%), var(--paper);
+}
+:root[data-theme="canopy"] .major-eyebrow {
+  color: #1f6f54;
+}
+:root[data-theme="canopy"] .major-payment-panel {
+  background: #123d2f;
+  border-color: #123d2f;
+}
+:root[data-theme="canopy"] .major-header {
+  background: var(--paper);
+  border-bottom-color: var(--line);
+}
+:root[data-theme="canopy"] .major-footer {
+  background: #081d16;
+}
+

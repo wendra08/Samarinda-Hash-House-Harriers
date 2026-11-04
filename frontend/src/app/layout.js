@@ -1,4 +1,4 @@
-import ClientLayout from "./ClientLayout"; // ← import ini
+import ClientLayout from "./ClientLayout";
 import "./globals.css";
 import localFont from 'next/font/local';
 
@@ -25,7 +25,15 @@ export default function RootLayout({ children }) {
         <html
             lang="en"
             className={`h-full antialiased ${poppins.className}`}
+            suppressHydrationWarning
         >
+            <head>
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: `(function(){try{var t=localStorage.getItem('sh3-theme');if(t==='canopy'||t==='savanna'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`,
+                    }}
+                />
+            </head>
             <body className="min-h-full flex flex-col text-neutral-text">
                 <ClientLayout>
                     {children}

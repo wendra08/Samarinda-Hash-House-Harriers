@@ -29,7 +29,7 @@
             @endauth
 
             <main class="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-                <div class="mx-auto w-full min-w-0 max-w-7xl">
+                <div class="mx-auto w-full min-w-0 max-w-7xl 2xl:max-w-[1536px]">
                     {{-- Breadcrumb --}}
                     @hasSection('breadcrumb')
                         <div class="animate-fade-in">

@@ -5,7 +5,7 @@
         <h3 class="card-header-title">Daftar Pembayaran</h3>
     </div>
     <div class="table-wrap w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700/80">
-        <table class="min-w-full whitespace-nowrap">
+        <table class="min-w-full">
             <thead>
                 <tr>
                     <th>#</th>
