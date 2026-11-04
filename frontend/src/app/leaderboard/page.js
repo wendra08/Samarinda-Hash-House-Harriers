@@ -15,6 +15,76 @@ import {
     UserIcon,
 } from "@heroicons/react/24/solid";
 
+function getLogoUrl(item) {
+    if (!item) return null;
+    const path = item.logo_url || item.logo;
+    if (!path) return null;
+    if (path.startsWith("http://") || path.startsWith("https://")) {
+        return path;
+    }
+    const base = process.env.NEXT_PUBLIC_BASE_ASSET_URL || "http://localhost:8000/storage";
+    const cleanPath = path.replace(/^\/?(storage\/)?/, "");
+    return `${base}/${cleanPath}`;
+}
+
+function getInitials(name) {
+    if (!name) return "?";
+    return name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join("");
+}
+
+function LeaderboardAvatar({ item, category, size = "md" }) {
+    const [imgError, setImgError] = useState(false);
+    const logoSrc = !imgError ? getLogoUrl(item) : null;
+
+    const sizeClasses = size === "lg" 
+        ? "w-16 h-16 text-xl" 
+        : "w-10 h-10 text-xs";
+
+    const iconClasses = size === "lg"
+        ? "w-8 h-8"
+        : "w-5 h-5";
+
+    if (item.is_user) {
+        return (
+            <div className={`${sizeClasses} rounded-full bg-blue-100 text-blue-800 border-2 border-blue-200 flex items-center justify-center font-bold shrink-0 shadow-sm`}>
+                <UserIcon className={`${iconClasses} text-blue-700`} />
+            </div>
+        );
+    }
+
+    if (category === "sponsor") {
+        if (logoSrc) {
+            return (
+                <div className={`${sizeClasses} rounded-full bg-white border-2 border-white/80 shadow-md flex items-center justify-center p-1.5 overflow-hidden shrink-0`}>
+                    <img
+                        src={logoSrc}
+                        alt={item.name}
+                        className="w-full h-full object-contain"
+                        onError={() => setImgError(true)}
+                    />
+                </div>
+            );
+        }
+
+        return (
+            <div className={`${sizeClasses} rounded-full bg-amber-100 text-amber-900 border-2 border-amber-200 flex items-center justify-center font-bold shrink-0 shadow-sm`}>
+                <BuildingOffice2Icon className={`${iconClasses} text-amber-800`} />
+            </div>
+        );
+    }
+
+    return (
+        <div className={`${sizeClasses} rounded-full bg-amber-100 text-amber-900 border-2 border-amber-200 flex items-center justify-center font-bold shrink-0 shadow-sm`}>
+            {getInitials(item.name)}
+        </div>
+    );
+}
+
 export default function LeaderboardPage() {
     const [category, setCategory] = useState("member"); // 'member' | 'sponsor'
     const [ranking, setRanking] = useState(null);
@@ -47,16 +117,6 @@ export default function LeaderboardPage() {
         setCategory(newCat);
         setPage(1);
         setRanking(null);
-    };
-
-    const getInitials = (name) => {
-        if (!name) return "?";
-        return name
-            .split(" ")
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((w) => w[0].toUpperCase())
-            .join("");
     };
 
     const getTierBadge = (tierName) => {
@@ -231,17 +291,7 @@ export default function LeaderboardPage() {
 
                                                 {/* Avatar / Icon */}
                                                 <div className="mt-3 mb-2 flex justify-center">
-                                                    <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center font-bold text-xl border-2 border-white/40">
-                                                        {item.is_user ? (
-                                                            <UserIcon className="w-7 h-7 text-white" />
-                                                        ) : item.logo ? (
-                                                            <img src={item.logo} alt={item.name} className="w-full h-full object-cover rounded-full" />
-                                                        ) : category === "sponsor" ? (
-                                                            <BuildingOffice2Icon className="w-7 h-7 text-white" />
-                                                        ) : (
-                                                            getInitials(item.name)
-                                                        )}
-                                                    </div>
+                                                    <LeaderboardAvatar item={item} category={category} size="lg" />
                                                 </div>
 
                                                 {/* Nama */}
@@ -344,21 +394,7 @@ export default function LeaderboardPage() {
                                                     {/* Nama & Avatar */}
                                                     <td className="py-3.5 px-4">
                                                         <div className="flex items-center gap-3">
-                                                            <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                                                                row.is_user
-                                                                    ? "bg-blue-100 text-blue-800 border border-blue-200"
-                                                                    : "bg-amber-100 text-amber-900 border border-amber-200"
-                                                            }`}>
-                                                                {row.is_user ? (
-                                                                    <UserIcon className="w-4 h-4 text-blue-700" />
-                                                                ) : row.logo ? (
-                                                                    <img src={row.logo} alt={row.name} className="w-full h-full object-cover rounded-full" />
-                                                                ) : category === "sponsor" ? (
-                                                                    <BuildingOffice2Icon className="w-4 h-4 text-amber-800" />
-                                                                ) : (
-                                                                    getInitials(row.name)
-                                                                )}
-                                                            </div>
+                                                            <LeaderboardAvatar item={row} category={category} size="md" />
                                                             <div>
                                                                 <div className="flex items-center gap-2">
                                                                     <p className="font-semibold text-slate-900">
@@ -471,4 +507,3 @@ export default function LeaderboardPage() {
         </Container>
     );
 }
-

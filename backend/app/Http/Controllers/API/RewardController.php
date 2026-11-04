@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\ImageHelper;
 use App\Http\Controllers\Controller;
 use App\Models\PointTransaction;
 use App\Services\RewardService;
@@ -76,6 +77,9 @@ class RewardController extends Controller
                 $item->is_user = false;
                 $item->original_name_masked = false;
             }
+
+            // Generate full accessible URL for logo
+            $item->logo_url = $item->logo ? ImageHelper::getUrl($item->logo) : null;
 
             return $item;
         });
