@@ -187,10 +187,14 @@
                         @enderror
                     </div>
 
-                    {{-- Address --}}
+                    {{-- Shared Google Maps & Coordinates Input --}}
+                    @include('events.map-fields')
+
+                    {{-- Address / Landmark notes for regular events --}}
                     <div class="form-group md:col-span-2" x-data="{ major: false, check() { this.major = document.getElementById('category_id').selectedOptions[0]?.text.trim() === 'Major Events'; } }" x-init="check()" @change.window="if ($event.target.id === 'category_id') check()" x-show="!major">
-                        <label for="address" class="form-label">Alamat / peta event biasa (opsional)</label>
-                        <textarea id="address" name="address" rows="2" class="form-textarea @error('address') error @enderror" placeholder="Alamat detail lokasi event">{{ old('address') }}</textarea>
+                        <label for="address" class="form-label">Detail alamat / patokan titik kumpul (opsional)</label>
+                        <textarea id="address" name="address" rows="2" class="form-textarea @error('address') error @enderror" placeholder="cth: Area parkir pintu barat dekat pos sekuriti">{{ old('address') }}</textarea>
+                        <p class="form-hint">Keterangan tertulis tambahan untuk membantu peserta menemukan titik kumpul di lokasi.</p>
                         @error('address')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>

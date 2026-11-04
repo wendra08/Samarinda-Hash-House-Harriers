@@ -50,7 +50,7 @@ class EventController extends Controller
         }
 
         $event = $this->eventRepository->create($data);
-        Cache::forget('api:events:list');
+        $this->clearEventCaches();
 
         $this->userService->logActivity(auth()->user(), 'create_event', ['event_id' => $event->id, 'title' => $event->title]);
 
@@ -94,7 +94,7 @@ class EventController extends Controller
         }
 
         $this->eventRepository->update($event, $data);
-        Cache::forget('api:events:list');
+        $this->clearEventCaches();
 
         $this->userService->logActivity(auth()->user(), 'update_event', ['event_id' => $event->id, 'title' => $event->title]);
 
@@ -104,13 +104,17 @@ class EventController extends Controller
     public function destroy(int $id)
     {
         $event = $this->eventRepository->findById($id);
-        if (\App\Models\SponsorApplication::where('event_id',$id)->exists()) return back()->with('error','Event memiliki pengajuan sponsor. Simpan event sebagai arsip agar riwayat tetap tersedia.');
-        if (\App\Models\SponsorContribution::where('event_id',$id)->exists()) return back()->with('error','Event memiliki riwayat kontribusi sponsor. Simpan sebagai arsip, bukan dihapus.');
+        if (\App\Models\SponsorApplication::where('event_id', $id)->exists()) {
+            return back()->with('error', 'Event memiliki pengajuan sponsor. Simpan event sebagai arsip agar riwayat tetap tersedia.');
+        }
+        if (\App\Models\SponsorContribution::where('event_id', $id)->exists()) {
+            return back()->with('error', 'Event memiliki riwayat kontribusi sponsor. Simpan sebagai arsip, bukan dihapus.');
+        }
         foreach (['image', 'banner', 'event_logo', 'rundown_pdf'] as $field) {
             $this->fileService->delete($event->{$field});
         }
         $this->eventRepository->delete($event);
-        Cache::forget('api:events:list');
+        $this->clearEventCaches();
 
         $this->userService->logActivity(auth()->user(), 'delete_event', ['event_id' => $id, 'title' => $event->title]);
 
@@ -120,10 +124,10 @@ class EventController extends Controller
     public function publish(int $id)
     {
         $event = $this->eventRepository->findById($id);
-        
+
         try {
             $this->eventService->publishEvent($event);
-        Cache::forget('api:events:list');
+            $this->clearEventCaches();
         } catch (\Illuminate\Validation\ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
@@ -139,7 +143,7 @@ class EventController extends Controller
 
         try {
             $this->eventService->cancelEvent($event);
-        Cache::forget('api:events:list');
+            $this->clearEventCaches();
         } catch (\Illuminate\Validation\ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
@@ -147,5 +151,11 @@ class EventController extends Controller
         $this->userService->logActivity(auth()->user(), 'cancel_event', ['event_id' => $event->id, 'title' => $event->title]);
 
         return redirect()->back()->with('success', 'Event berhasil dibatalkan');
+    }
+
+    private function clearEventCaches(): void
+    {
+        Cache::forget('api:events:list');
+        Cache::forget('api:events:upcoming');
     }
 }

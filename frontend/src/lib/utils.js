@@ -126,3 +126,130 @@ export function formatRunSchedule(start, end) {
 export function formatRupiah(angka) {
     return new Intl.NumberFormat("id-ID").format(Number(angka) || 0);
 }
+
+const TRUSTED_GOOGLE_MAPS_ORIGINS = [
+    "https://google.com",
+    "https://www.google.com",
+    "https://maps.google.com",
+    "https://google.co.id",
+    "https://www.google.co.id",
+    "https://maps.google.co.id",
+    "https://maps.app.goo.gl",
+    "https://goo.gl",
+];
+
+function parseTrustedGoogleMapsUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return null;
+    try {
+        const candidateUrl = new URL(rawUrl.trim());
+        if ("Origin" in globalThis) {
+            const candidateOrigin = globalThis.Origin.from(candidateUrl);
+            const matched = TRUSTED_GOOGLE_MAPS_ORIGINS.some((trusted) =>
+                candidateOrigin.isSameOrigin(globalThis.Origin.from(trusted))
+            );
+            return matched ? candidateUrl : null;
+        }
+        if (candidateUrl.origin === "null") return null;
+        const matched = TRUSTED_GOOGLE_MAPS_ORIGINS.some((trusted) => {
+            const trustedUrl = new URL(trusted);
+            return candidateUrl.origin === trustedUrl.origin;
+        });
+        return matched ? candidateUrl : null;
+    } catch {
+        return null;
+    }
+}
+
+export function resolveEventMap(event) {
+    if (!event) {
+        return {
+            embedUrl: null,
+            externalMapUrl: null,
+            addressNote: null,
+            hasCoordinates: false,
+            coordinatesLabel: null,
+        };
+    }
+
+    const hasCoordinates =
+        event.latitude !== null &&
+        event.latitude !== undefined &&
+        event.latitude !== "" &&
+        event.longitude !== null &&
+        event.longitude !== undefined &&
+        event.longitude !== "" &&
+        Number.isFinite(Number(event.latitude)) &&
+        Number.isFinite(Number(event.longitude));
+
+    const coordQuery = hasCoordinates
+        ? `${Number(event.latitude)},${Number(event.longitude)}`
+        : "";
+
+    const configuredUrl = parseTrustedGoogleMapsUrl(event.route_map_url);
+
+    const rawAddress = typeof event.address === "string" ? event.address.trim() : "";
+    const iframeSrcMatch =
+        rawAddress.match(/src=["']([^"']+)["']/) ||
+        rawAddress.match(/src=([^\s>"']+)/);
+    const urlInAddressMatch = rawAddress.match(/(https?:\/\/[^\s"<>]+)/);
+    const addressCandidateUrl = parseTrustedGoogleMapsUrl(
+        iframeSrcMatch?.[1] || urlInAddressMatch?.[1] || rawAddress
+    );
+
+    const addressLooksLikeMarkupOrUrl = Boolean(
+        rawAddress &&
+            (rawAddress.startsWith("http://") ||
+                rawAddress.startsWith("https://") ||
+                rawAddress.includes("<iframe") ||
+                Boolean(addressCandidateUrl))
+    );
+    const addressNote =
+        rawAddress && !addressLooksLikeMarkupOrUrl ? rawAddress : null;
+
+    const isConfiguredEmbed = Boolean(
+        configuredUrl &&
+            (configuredUrl.pathname.startsWith("/maps/embed") ||
+                configuredUrl.searchParams.get("output") === "embed")
+    );
+    const isAddressEmbed = Boolean(
+        addressCandidateUrl &&
+            (addressCandidateUrl.pathname.startsWith("/maps/embed") ||
+                addressCandidateUrl.searchParams.get("output") === "embed")
+    );
+
+    let embedUrl = null;
+    if (isConfiguredEmbed) {
+        embedUrl = configuredUrl.href;
+    } else if (hasCoordinates) {
+        embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(coordQuery)}&output=embed`;
+    } else if (configuredUrl) {
+        const qParam = configuredUrl.searchParams.get("q");
+        const fallbackQuery = qParam || event.location || "";
+        embedUrl = fallbackQuery
+            ? `https://www.google.com/maps?q=${encodeURIComponent(fallbackQuery)}&output=embed`
+            : null;
+    } else if (isAddressEmbed) {
+        embedUrl = addressCandidateUrl.href;
+    }
+
+    const externalMapUrl =
+        (configuredUrl && !configuredUrl.pathname.startsWith("/maps/embed")
+            ? configuredUrl.href
+            : null) ||
+        (hasCoordinates
+            ? `https://www.google.com/maps?q=${encodeURIComponent(coordQuery)}`
+            : null) ||
+        (addressCandidateUrl && !isAddressEmbed
+            ? addressCandidateUrl.href
+            : null);
+
+    return {
+        embedUrl,
+        externalMapUrl,
+        addressNote,
+        hasCoordinates,
+        coordinatesLabel: hasCoordinates
+            ? `${Number(event.latitude)}, ${Number(event.longitude)}`
+            : null,
+    };
+}

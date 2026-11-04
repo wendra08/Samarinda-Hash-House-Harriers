@@ -16,7 +16,7 @@ import {
   UserGroupIcon,
   TagIcon,
 } from "@heroicons/react/24/solid";
-import { formatRunSchedule } from "@/src/lib/utils";
+import { formatRunSchedule, resolveEventMap } from "@/src/lib/utils";
 import { eventService } from "@/src/services/eventService";
 import { galleryService } from "@/src/services/galleryService";
 import { RevealSection } from "@/src/components/RevealSection";
@@ -72,28 +72,6 @@ function PastEventContent() {
     setGalleryPage(page);
   };
 
-  const isAddressLink = (address) => {
-    if (!address) return false;
-    return (
-      address.startsWith("http") ||
-      address.includes("google.com/maps") ||
-      address.includes("iframe") ||
-      address.includes("embed")
-    );
-  };
-
-  const extractEmbedUrl = (address) => {
-    if (!address) return null;
-    if (address.startsWith("http") && address.includes("embed")) {
-      return address;
-    }
-    let match = address.match(/src=["']([^"']+)["']/);
-    if (match) return match[1];
-    match = address.match(/src=([^\s"']+)/);
-    if (match) return match[1];
-    return null;
-  };
-
   if (loading) {
     return (
       <Container className="flex flex-col w-full">
@@ -138,12 +116,7 @@ function PastEventContent() {
     detailImage !== "/assets/images/placeholder.png" &&
     detailImage !== event.banner_url;
 
-  const addressIsLink = isAddressLink(event.address);
-  const embedUrl = extractEmbedUrl(event.address);
-  const externalMapUrl =
-    addressIsLink && !embedUrl
-      ? event.address.match(/(https?:\/\/[^\s"']+)/)?.[1] || event.address
-      : null;
+  const { embedUrl, externalMapUrl, addressNote } = resolveEventMap(event);
 
   const schedule = formatRunSchedule(event.start_date, event.end_date);
 
@@ -319,9 +292,9 @@ function PastEventContent() {
                       <p className="text-sm font-medium text-neutral-dark/85">
                         {event.location || "Lokasi"}
                       </p>
-                      {event.address && !addressIsLink && (
+                      {addressNote && (
                         <p className="text-xs text-neutral-dark/65 mt-0.5 text-pretty">
-                          {event.address}
+                          {addressNote}
                         </p>
                       )}
                     </div>
@@ -332,9 +305,9 @@ function PastEventContent() {
                       href={externalMapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tertiary-light hover:bg-tertiary-light-hover text-xs font-semibold text-primary-darker transition-colors"
+                      className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-secondary-bg hover:bg-secondary-bg-hover text-xs font-semibold text-white transition-colors"
                     >
-                      <span>Maps</span>
+                      <span>Buka Google Maps</span>
                       <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
                     </a>
                   )}

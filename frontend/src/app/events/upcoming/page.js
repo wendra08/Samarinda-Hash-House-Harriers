@@ -19,6 +19,7 @@ import {
   formatRupiah,
   formatRunSchedule,
   parseLocalWITA,
+  resolveEventMap,
 } from "@/src/lib/utils";
 import { eventService } from "@/src/services/eventService";
 import { galleryService } from "@/src/services/galleryService";
@@ -199,24 +200,6 @@ export default function UpcomingEvents() {
     link.click();
   }
 
-  const isAddressLink = (address) => {
-    if (!address) return false;
-    return (
-      address.startsWith("http") ||
-      address.includes("google.com/maps") ||
-      address.includes("iframe") ||
-      address.includes("embed")
-    );
-  };
-
-  const extractEmbedUrl = (address) => {
-    if (!address) return null;
-    if (address.startsWith("http") && address.includes("embed")) return address;
-    const srcMatch = address.match(/src=["']([^"']+)["']/);
-    if (srcMatch) return srcMatch[1];
-    return null;
-  };
-
   const handleGalleryPageChange = (page) => setGalleryPage(page);
 
   if (!event) {
@@ -256,12 +239,7 @@ export default function UpcomingEvents() {
     detailImage !== "/assets/images/placeholder.png" &&
     detailImage !== event.banner_url;
 
-  const addressIsLink = isAddressLink(event.address);
-  const embedUrl = extractEmbedUrl(event.address);
-  const externalMapUrl =
-    addressIsLink && !embedUrl && event.address?.startsWith("http")
-      ? event.address
-      : null;
+  const { embedUrl, externalMapUrl, addressNote } = resolveEventMap(event);
 
   const galleries = event.galleries || [];
   const totalGalleryPages = Math.ceil(galleries.length / itemsPerPage);
@@ -467,11 +445,11 @@ export default function UpcomingEvents() {
                       Lokasi & Titik Kumpul
                     </h2>
                     <p className="text-sm font-medium text-neutral-dark/80 mt-0.5">
-                      {event.location}
+                      {event.location || "Lokasi menyusul"}
                     </p>
-                    {event.address && !addressIsLink && (
+                    {addressNote && (
                       <p className="text-xs text-neutral-dark/65 mt-0.5 text-pretty">
-                        {event.address}
+                        {addressNote}
                       </p>
                     )}
                   </div>

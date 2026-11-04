@@ -3,6 +3,19 @@
 @section('title', 'Detail Event')
 @section('subtitle', $event->title)
 
+@php
+    $hasCoordinates = $event->latitude !== null && $event->longitude !== null;
+    $cleanLat = $hasCoordinates ? rtrim(rtrim((string) $event->latitude, '0'), '.') : null;
+    $cleanLng = $hasCoordinates ? rtrim(rtrim((string) $event->longitude, '0'), '.') : null;
+    $mapEmbedUrl = null;
+    if (!empty($event->route_map_url) && str_starts_with($event->route_map_url, 'https://') && str_contains($event->route_map_url, '/maps/embed')) {
+        $mapEmbedUrl = $event->route_map_url;
+    } elseif ($hasCoordinates) {
+        $mapEmbedUrl = 'https://www.google.com/maps?q=' . urlencode($cleanLat . ',' . $cleanLng) . '&output=embed';
+    }
+    $externalMapLink = $event->route_map_url ?: ($hasCoordinates ? 'https://www.google.com/maps?q=' . urlencode($cleanLat . ',' . $cleanLng) : null);
+@endphp
+
 @section('content')
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 space-y-6">
@@ -68,9 +81,37 @@
                     <p class="mt-2 text-sm text-gray-700 leading-relaxed dark:text-slate-300">{{ $event->description ?? 'Tidak ada deskripsi.' }}</p>
                 </div>
                 <hr class="my-6 border-gray-100 dark:border-slate-700/60">
-                <div>
-                    <span class="text-xs font-medium uppercase tracking-wider text-gray-400 dark:text-slate-500">Address</span>
-                    <p class="mt-2 text-sm text-gray-700 dark:text-slate-300">{{ $event->address ?? '-' }}</p>
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-medium uppercase tracking-wider text-gray-400 dark:text-slate-500">Titik Lokasi & Alamat</span>
+                        @if($externalMapLink)
+                            <a href="{{ $externalMapLink }}" target="_blank" rel="noopener noreferrer" class="link text-xs font-semibold underline">
+                                Buka di Google Maps ↗
+                            </a>
+                        @endif
+                    </div>
+
+                    @if($event->address)
+                        <p class="text-sm text-gray-700 dark:text-slate-300">{{ $event->address }}</p>
+                    @endif
+
+                    @if($hasCoordinates)
+                        <p class="text-xs text-gray-500 dark:text-slate-400">Koordinat: <span class="font-mono">{{ $cleanLat }}, {{ $cleanLng }}</span></p>
+                    @elseif(!$event->address && !$externalMapLink)
+                        <p class="text-sm text-gray-700 dark:text-slate-300">-</p>
+                    @endif
+
+                    @if($mapEmbedUrl)
+                        <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                            <iframe
+                                title="Peta titik lokasi {{ $event->title }}"
+                                src="{{ $mapEmbedUrl }}"
+                                class="h-60 w-full border-0"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                            ></iframe>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
