@@ -204,15 +204,15 @@ class RewardService
     {
         return Participant::query()->whereHas('user', fn ($q) => $q->where('role', 'participant'))
             ->join('point_transactions as pt', 'pt.participant_id', '=', 'participants.id')->where('pt.reward_category', 'member')
-            ->select('participants.id', 'participants.name', 'participants.hash_id')->selectRaw('SUM(pt.amount) as points, RANK() OVER (ORDER BY SUM(pt.amount) DESC) as `rank`')
-            ->groupBy('participants.id', 'participants.name', 'participants.hash_id')->havingRaw('SUM(pt.amount) > 0')
+            ->select('participants.id', 'participants.name', 'participants.hash_id', 'participants.tier_points')->selectRaw('SUM(pt.amount) as points, RANK() OVER (ORDER BY SUM(pt.amount) DESC) as `rank`')
+            ->groupBy('participants.id', 'participants.name', 'participants.hash_id', 'participants.tier_points')->havingRaw('SUM(pt.amount) > 0')
             ->orderByDesc('points')->orderBy('participants.id');
     }
 
     public function sponsorRanking()
     {
         return Sponsor::query()->join('sponsor_contributions as sc','sc.sponsor_id','=','sponsors.id')->whereNull('sc.voided_at')
-            ->select('sponsors.id','sponsors.name')->selectRaw('SUM(sc.points) as points, RANK() OVER (ORDER BY SUM(sc.points) DESC) as `rank`')
-            ->groupBy('sponsors.id','sponsors.name')->havingRaw('SUM(sc.points) > 0')->orderByDesc('points')->orderBy('sponsors.id');
+            ->select('sponsors.id','sponsors.name','sponsors.logo','sponsors.tier')->selectRaw('SUM(sc.points) as points, RANK() OVER (ORDER BY SUM(sc.points) DESC) as `rank`')
+            ->groupBy('sponsors.id','sponsors.name','sponsors.logo','sponsors.tier')->havingRaw('SUM(sc.points) > 0')->orderByDesc('points')->orderBy('sponsors.id');
     }
 }

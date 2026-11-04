@@ -15,6 +15,8 @@ use App\Http\Controllers\API\ParticipantAuthController;
 use App\Http\Controllers\API\ParticipantController;
 use App\Http\Controllers\API\PaymentController;
 use App\Http\Controllers\API\ProfileController;
+use App\Http\Controllers\API\RewardController;
+use App\Http\Controllers\API\SponsorApplicationController;
 use App\Http\Controllers\API\SponsorController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,8 +24,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/major-events/{id}', [MajorEventController::class, 'show'])->whereNumber('id');
     Route::get('/major-events/{id}/entries', [MajorEventController::class, 'entries'])->whereNumber('id');
     Route::post('/major-events/{id}/guest-register', [MajorEventController::class, 'guestRegister'])->whereNumber('id')->middleware('throttle:5,1')->name('api.major-events.guest-register');
-    Route::get('/major-events/{id}/sponsor-applications', [\App\Http\Controllers\API\SponsorApplicationController::class,'index'])->whereNumber('id')->middleware('auth:sanctum');
-    Route::post('/major-events/{id}/sponsor-applications', [\App\Http\Controllers\API\SponsorApplicationController::class,'store'])->whereNumber('id')->middleware(['auth:sanctum','throttle:5,1']);
+    Route::get('/major-events/{id}/sponsor-applications', [SponsorApplicationController::class,'index'])->whereNumber('id')->middleware('auth:sanctum');
+    Route::post('/major-events/{id}/sponsor-applications', [SponsorApplicationController::class,'store'])->whereNumber('id')->middleware(['auth:sanctum','throttle:5,1']);
     Route::post('/major-events/{id}/register', [MajorEventController::class, 'register'])->whereNumber('id')->middleware(['auth:sanctum', 'throttle:10,1']);
     Route::post('/major-events/{id}/guest-status', [MajorEventController::class, 'guestStatus'])->whereNumber('id')->middleware('throttle:20,1');
 
@@ -55,21 +57,13 @@ Route::prefix('v1')->group(function () {
     Route::get('/organization/tree', [OrganizationController::class, 'tree']);
     Route::get('/organization/years', [OrganizationController::class, 'years']);
 
+    // Public Leaderboard API
+    Route::get('/rewards/rankings', [RewardController::class, 'rankings']);
+
     Route::post('/attendance/sync-up', [AttendanceController::class, 'syncUp']);
     Route::get('/attendance/sync-down', [AttendanceController::class, 'syncDown']);
 
-    Route::get('/sponsors', [SponsorController::class, 'index']);
-    Route::get('/categories', [CategoryController::class, 'index']);
-    Route::get('/organization/stats', [OrganizationController::class, 'stats']);
-    Route::get('/organization/tree', [OrganizationController::class, 'tree']);
-    Route::get('/organization/years', [OrganizationController::class, 'years']);
-    Route::get('/organization', [OrganizationController::class, 'index']);
-    Route::get('/organization/{id}', [OrganizationController::class, 'show'])->whereNumber('id');
-    Route::get('/merchandise', [MerchandiseController::class, 'index']);
-    Route::get('/merchandise/{id}', [MerchandiseController::class, 'show'])->whereNumber('id');
-
     Route::middleware('auth:sanctum')->group(function () {
-
         Route::post('/events/{eventId}/register', [EventController::class, 'register']);
         Route::get('/my-events', [EventController::class, 'myEvents']);
 
@@ -87,8 +81,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/participants/{id}/events', [ParticipantController::class, 'events']);
         Route::get('/participants/{id}/attendance', [ParticipantController::class, 'attendance']);
 
-        Route::get('/rewards', [\App\Http\Controllers\API\RewardController::class, 'show']);
-        Route::get('/rewards/rankings', [\App\Http\Controllers\API\RewardController::class, 'rankings']);
+        Route::get('/rewards', [RewardController::class, 'show']);
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
         Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
