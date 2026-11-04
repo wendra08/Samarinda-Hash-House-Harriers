@@ -154,7 +154,7 @@
                             <input type="checkbox" name="is_free_for_members" value="1" {{ old('is_free_for_members', true) ? 'checked' : '' }} class="form-check">
                             <span>
                                 <span class="block font-medium text-slate-800 dark:text-slate-200">Gratis untuk anggota</span>
-                                <span class="block text-xs text-slate-400 dark:text-slate-500">Peserta dengan keanggotaan aktif tidak dikenakan biaya.</span>
+                                <span class="block text-xs text-slate-400 dark:text-slate-500">Peserta dengan membership aktif tidak dikenakan biaya.</span>
                             </span>
                         </label>
                     </div>

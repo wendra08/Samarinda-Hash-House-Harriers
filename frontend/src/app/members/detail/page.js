@@ -577,7 +577,7 @@ export default function DetailMember() {
             </RevealSection>
           )}
 
-          {/* ====== POIN & TIER KEANGGOTAAN ====== */}
+          {/* ====== POIN & TIER MEMBERSHIP ====== */}
           {isMounted && isLoggedIn && user?.role === "participant" && (
             <RevealSection direction="up">
               <MemberRewards />

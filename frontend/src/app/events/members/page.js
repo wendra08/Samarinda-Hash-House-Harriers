@@ -243,7 +243,7 @@ export default function EventMembers() {
                     "--label-no": '"No"',
                     "--label-hash": '"Hash ID"',
                     "--label-status": '"Status"',
-                    "--label-member": '"Keanggotaan"',
+                    "--label-member": '"Membership"',
                     "--label-jersey": '"Ukuran Jersey"',
                   }}
                   className="w-full border-separate border-spacing-0 @max-[640px]:block"
@@ -284,7 +284,7 @@ export default function EventMembers() {
                         scope="col"
                         className="px-4 py-3.5 text-left font-bold text-xs uppercase tracking-wider"
                       >
-                        Keanggotaan
+                        Membership
                       </th>
                       <th
                         scope="col"

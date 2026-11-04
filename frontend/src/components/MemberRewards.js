@@ -84,7 +84,7 @@ export default function MemberRewards() {
         <section className="w-full my-8 space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Poin &amp; Tier Keanggotaan</h2>
+                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Poin &amp; Tier Membership</h2>
                     <p className="text-sm text-slate-600">Pantau progres level, saldo reward, dan pencapaian komunitas Anda</p>
                 </div>
             </div>
