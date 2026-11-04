@@ -7,12 +7,11 @@
 <aside class="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen dark:border-slate-700/60 dark:bg-slate-900">
     {{-- Brand --}}
     <a href="{{ route('admin.dashboard') }}" class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5 dark:border-slate-700/60">
-        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-bold shadow-lg shadow-indigo-500/20">
-            <span class="text-white">SH</span>
-        </span>
-        <span class="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
-            SH3 <span class="font-normal text-slate-400 dark:text-slate-500">Admin</span>
-        </span>
+        <img src="{{ asset('images/sh3logo.png') }}" alt="SH3 Logo" class="h-9 w-9 shrink-0 object-contain drop-shadow-sm">
+        <div class="min-w-0">
+            <span class="block text-base font-bold tracking-tight text-slate-900 dark:text-white">SH3 <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">Clubhouse</span></span>
+            <span class="block truncate text-[10px] text-slate-400 dark:text-slate-500">Samarinda Hash House</span>
+        </div>
         <span class="ml-auto hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 xl:inline dark:bg-slate-800 dark:text-slate-500">v1.0</span>
     </a>
 
@@ -38,13 +37,12 @@
     <div class="sidebar-mobile-panel">
         {{-- Mobile header --}}
         <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-700/60">
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3" @click="sidebarOpen = false">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-bold shadow-lg shadow-indigo-500/20">
-                    <span class="text-white">SH</span>
-                </span>
-                <span class="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
-                    SH3 <span class="font-normal text-slate-400 dark:text-slate-500">Admin</span>
-                </span>
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5" @click="sidebarOpen = false">
+                <img src="{{ asset('images/sh3logo.png') }}" alt="SH3 Logo" class="h-8 w-8 shrink-0 object-contain drop-shadow-sm">
+                <div>
+                    <span class="block text-sm font-bold tracking-tight text-slate-900 dark:text-white">SH3 <span class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Admin</span></span>
+                    <span class="block text-[10px] text-slate-400 dark:text-slate-500">Samarinda Hash</span>
+                </div>
             </a>
             <button type="button" class="sidebar-mobile-close" @click="sidebarOpen = false" aria-label="Tutup navigasi">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

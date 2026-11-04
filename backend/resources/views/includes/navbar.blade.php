@@ -7,11 +7,9 @@
     </button>
 
     {{-- Mobile brand --}}
-    <a href="{{ route('admin.dashboard') }}" class="flex shrink-0 items-center gap-2.5 lg:hidden" aria-label="SH3 Admin">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 text-xs font-bold shadow shadow-indigo-500/20">
-            <span class="text-white">SH</span>
-        </span>
-        <span class="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-white">SH3</span>
+    <a href="{{ route('admin.dashboard') }}" class="flex shrink-0 items-center gap-2 lg:hidden" aria-label="SH3 Admin">
+        <img src="{{ asset('images/sh3logo.png') }}" alt="SH3 Logo" class="h-8 w-8 shrink-0 object-contain drop-shadow-sm">
+        <span class="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white">SH3 <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">Admin</span></span>
     </a>
 
     {{-- Shortcut to the current list search. --}}
@@ -53,7 +51,7 @@
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Notifikasi</p>
                         <div class="flex items-center gap-2">
-                            <button x-show="unreadCount > 0" @click="markAllAsRead()" class="text-xs font-medium text-blue-600 hover:text-blue-700">Tandai semua dibaca</button>
+                            <button x-show="unreadCount > 0" @click="markAllAsRead()" class="text-xs font-medium text-amber-600 hover:text-amber-700">Tandai semua dibaca</button>
                             <span x-show="unreadCount > 0" class="badge badge-danger" x-text="unreadCount + ' baru'"></span>
                         </div>
                     </div>
@@ -65,7 +63,7 @@
                         </div>
                     </template>
                     <template x-for="notification in notifications" :key="notification.id">
-                        <a :href="notification.url || '#'" @click="markAsRead(notification)" :class="{ 'bg-blue-50/60 dark:bg-blue-500/10': !notification.read_at }" class="dropdown-item">
+                        <a :href="notification.url || '#'" @click="markAsRead(notification)" :class="{ 'bg-amber-50/60 dark:bg-amber-500/10': !notification.read_at }" class="dropdown-item">
                             <span :class="'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' + iconMeta(notification.icon).cls">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" :d="iconMeta(notification.icon).d"/>
@@ -80,7 +78,7 @@
                     </template>
                 </div>
                 <div class="border-t border-slate-100 p-2 dark:border-slate-700/60">
-                    <a href="{{ route('admin.notifications.index') }}" class="dropdown-item justify-center gap-1 text-center text-xs font-medium text-blue-600 hover:text-blue-700">
+                    <a href="{{ route('admin.notifications.index') }}" class="dropdown-item justify-center gap-1 text-center text-xs font-medium text-amber-600 hover:text-amber-700">
                         Lihat semua notifikasi
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
                     </a>
@@ -96,7 +94,7 @@
                     <span class="block text-sm font-medium leading-tight text-slate-900 dark:text-slate-100">{{ auth()->user()->name }}</span>
                     <span class="block text-xs leading-tight text-slate-400 dark:text-slate-500">{{ str_replace('_', ' ', auth()->user()->role) }}</span>
                 </span>
-                <span class="avatar avatar-ring h-9 w-9 text-sm">{{ substr(auth()->user()->name, 0, 1) }}</span>
+                <span class="avatar avatar-ring h-9 w-9 text-sm bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 ring-amber-300/40">{{ substr(auth()->user()->name, 0, 1) }}</span>
                 <svg class="hidden h-4 w-4 text-slate-400 dark:text-slate-500 sm:block" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
                 </svg>
@@ -105,13 +103,13 @@
             <div x-show="open" x-cloak class="dropdown" role="menu">
                 <div class="border-b border-slate-100 px-4 py-3 dark:border-slate-700/60">
                     <div class="flex items-center gap-3">
-                        <div class="avatar avatar-ring h-9 w-9 shrink-0 text-sm">{{ substr(auth()->user()->name, 0, 2) }}</div>
+                        <div class="avatar avatar-ring h-9 w-9 shrink-0 text-sm bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 ring-amber-300/40">{{ substr(auth()->user()->name, 0, 2) }}</div>
                         <div class="min-w-0">
                             <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ auth()->user()->name }}</p>
                             <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ auth()->user()->email }}</p>
                         </div>
                     </div>
-                    <span class="mt-2 inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span class="mt-2 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                         {{ str_replace('_', ' ', auth()->user()->role) }}
                     </span>
                 </div>
