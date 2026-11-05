@@ -275,10 +275,6 @@
 
         <div class="border-b border-slate-100 px-5 py-4 sm:px-6 dark:border-slate-700/60">
             <form method="GET" action="{{ route('admin.membership-plans.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div class="relative flex-1 sm:max-w-xs">
-                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
-                    
-                </div>
                 <select name="status" class="form-select h-9 w-full !py-1.5 text-sm sm:w-44" aria-label="Filter status plan">
                     <option value="">Semua Status</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
@@ -289,7 +285,7 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>
                         Terapkan
                     </button>
-                    @if(request('search') || request('status'))
+                    @if(request('status'))
                         <a href="{{ route('admin.membership-plans.index') }}" class="btn btn-ghost btn-sm">Reset</a>
                     @endif
                 </div>
@@ -356,8 +352,8 @@
                         <td colspan="6">
                             <div class="empty-state">
                                 <svg class="empty-state-icon" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
-                                <p class="empty-state-title">{{ request('search') || request('status') ? 'Plan tidak ditemukan' : 'Belum ada plan' }}</p>
-                                <p class="empty-state-text">{{ request('search') || request('status') ? 'Coba ubah kata kunci atau filter status.' : 'Tambahkan plan membership pertama melalui formulir di samping.' }}</p>
+                                <p class="empty-state-title">{{ request('status') ? 'Plan tidak ditemukan' : 'Belum ada plan' }}</p>
+                                <p class="empty-state-text">{{ request('status') ? 'Coba ubah kata kunci atau filter status.' : 'Tambahkan plan membership pertama melalui formulir di samping.' }}</p>
                             </div>
                         </td>
                     </tr>
