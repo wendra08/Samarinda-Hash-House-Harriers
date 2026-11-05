@@ -62,11 +62,16 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <div>
+                <div class="relative">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
+                        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        </svg>
+                    </div>
                     <input type="text"
                            wire:model.live.debounce.300ms="search"
                            placeholder="Cari nama, email, phone, Hash ID..."
-                           class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 w-60 sm:w-72" />
+                           class="rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 w-60 sm:w-72" />
                 </div>
 
                 <select wire:model.live="membershipFilter" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">

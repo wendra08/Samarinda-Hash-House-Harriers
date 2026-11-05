@@ -9,8 +9,29 @@ import api from '@/src/services/api';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    // 🔥 Inisialisasi user langsung dari localStorage agar saat refresh TIDAK flicker ke tampilan login
+    const [user, setUser] = useState(() => {
+        if (typeof window !== 'undefined') {
+            try {
+                const token = localStorage.getItem('token');
+                const storedUser = localStorage.getItem('user');
+                if (token && storedUser) {
+                    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+                    return JSON.parse(storedUser);
+                }
+            } catch (e) {
+                console.error('Error reading stored user:', e);
+            }
+        }
+        return null;
+    });
+
+    const [loading, setLoading] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return !!localStorage.getItem('token');
+        }
+        return false;
+    });
 
     const setAuthUser = (userData) => {
         setUser(userData);
@@ -90,7 +111,6 @@ export const AuthProvider = ({ children }) => {
             const fullUser = {
                 ...userData,
                 role: 'guest_sponsor',
-                // Guest sponsor tidak punya field membership
                 membership_type: null,
                 membership_start_date: null,
                 membership_end_date: null,
@@ -114,25 +134,13 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const token = localStorage.getItem('token');
         const role = localStorage.getItem('role');
+        const storedUser = localStorage.getItem('user');
         
         if (token) {
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
             
-            // 🔥 Jika guest sponsor, langsung ambil dari localStorage
+            // Refresh data profil di background tanpa memblokir tampilan UI
             if (role === 'guest_sponsor') {
-                const storedUser = localStorage.getItem('user');
-                if (storedUser) {
-                    try {
-                        const parsedUser = JSON.parse(storedUser);
-                        setUser(parsedUser);
-                        setLoading(false);
-                        return;
-                    } catch (err) {
-                        console.error('Error parsing guest sponsor user:', err);
-                    }
-                }
-                
-                // Jika tidak ada user di localStorage, fetch dari API
                 guestSponsorService.getProfile()
                     .then(res => {
                         const userData = res.data.data;
@@ -143,54 +151,54 @@ export const AuthProvider = ({ children }) => {
                         setUser(fullUser);
                         localStorage.setItem('user', JSON.stringify(fullUser));
                     })
-                    .catch(() => {
-                        localStorage.removeItem('token');
-                        localStorage.removeItem('user');
-                        localStorage.removeItem('role');
-                        delete api.defaults.headers.common['Authorization'];
-                        setUser(null);
+                    .catch((err) => {
+                        if (err.response?.status === 401) {
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('user');
+                            localStorage.removeItem('role');
+                            delete api.defaults.headers.common['Authorization'];
+                            setUser(null);
+                        }
                     })
                     .finally(() => setLoading(false));
-                return;
+            } else {
+                profileService.getProfile()
+                    .then(res => {
+                        const profile = res.data.data;
+                        const participant = profile.participant ?? {};
+                        const fullUser = {
+                            ...profile.user,
+                            role: profile.user?.role || 'participant',
+                            participant_id: participant.id,
+                            phone: participant.phone,
+                            gender: participant.gender,
+                            date_of_birth: participant.date_of_birth,
+                            address: participant.address,
+                            blood_type: participant.blood_type,
+                            jersey_size: participant.jersey_size,
+                            emergency_contact: participant.emergency_contact,
+                            emergency_phone: participant.emergency_phone,
+                            medical_conditions: participant.medical_conditions,
+                            membership_type: participant.membership_type,
+                            membership_start_date: participant.membership_start_date,
+                            membership_end_date: participant.membership_end_date,
+                            is_active: participant.is_active,
+                            hash_id: participant.hash_id,
+                        };
+                        setUser(fullUser);
+                        localStorage.setItem('user', JSON.stringify(fullUser));
+                    })
+                    .catch((err) => {
+                        if (err.response?.status === 401) {
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('user');
+                            localStorage.removeItem('role');
+                            delete api.defaults.headers.common['Authorization'];
+                            setUser(null);
+                        }
+                    })
+                    .finally(() => setLoading(false));
             }
-            
-            // 🔥 Member: fetch profile via profileService
-            profileService.getProfile()
-                .then(res => {
-                    const profile = res.data.data;
-                    const participant = profile.participant ?? {};
-                    const fullUser = {
-                        ...profile.user,
-                        role: profile.user?.role || 'participant',
-                        participant_id: participant.id,
-                        phone: participant.phone,
-                        gender: participant.gender,
-                        date_of_birth: participant.date_of_birth,
-                        address: participant.address,
-                        blood_type: participant.blood_type,
-                        jersey_size: participant.jersey_size,
-                        emergency_contact: participant.emergency_contact,
-                        emergency_phone: participant.emergency_phone,
-                        medical_conditions: participant.medical_conditions,
-                        membership_type: participant.membership_type,
-                        membership_start_date: participant.membership_start_date,
-                        membership_end_date: participant.membership_end_date,
-                        is_active: participant.is_active,
-                        hash_id: participant.hash_id,
-                    };
-                    setUser(fullUser);
-                    localStorage.setItem('user', JSON.stringify(fullUser));
-                })
-                .catch(() => {
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('user');
-                    localStorage.removeItem('role');
-                    delete api.defaults.headers.common['Authorization'];
-                    setUser(null);
-                })
-                .finally(() => setLoading(false));
-        } else {
-            setLoading(false);
         }
     }, []);
 
@@ -210,7 +218,7 @@ export const AuthProvider = ({ children }) => {
             user,
             loading,
             login,
-            loginGuestSponsor,  // ✅ Tambahkan untuk guest sponsor
+            loginGuestSponsor,
             logout,
             setAuthUser,
             isLoggedIn: !!user,

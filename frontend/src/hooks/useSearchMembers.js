@@ -4,11 +4,11 @@ import useAuth from "./useAuth";
 import { useAuth as useAuthContext } from "@/src/contexts/AuthContext";
 
 export default function useSearchMembers() {
+    const { user: authContextUser, setAuthUser } = useAuthContext();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-    const [userData, setUserData] = useState(null);
+    const [userData, setUserData] = useState(() => authContextUser || null);
     const { loading, error, login } = useAuth();
-    const { setAuthUser } = useAuthContext();
 
     function handleChange(e) { 
         setUsername(e.target.value); 

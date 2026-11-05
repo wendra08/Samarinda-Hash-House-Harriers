@@ -48,7 +48,7 @@ const jerseySizeOptions = [
 ];
 
 export default function DetailMember() {
-  const { user, logout, isLoggedIn } = useAuth();
+  const { user, logout, isLoggedIn, loading: authLoading } = useAuth();
   const isMounted = useSyncExternalStore(subscribeMounted, getMountedSnapshot, getMountedServerSnapshot);
   const {
     loading,
@@ -66,7 +66,7 @@ export default function DetailMember() {
   const [showEditForm, setShowEditForm] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [avatar, setAvatar] = useState(null);
-  const [isMember, setIsMember] = useState(false);
+  const [isMember, setIsMember] = useState(() => user?.membership_type === "tahunan" || user?.membership_type === "setengah_tahun");
   const [myEvents, setMyEvents] = useState([]);
   const [walletData, setWalletData] = useState(null);
 
@@ -76,19 +76,19 @@ export default function DetailMember() {
 
   // 🔥 State untuk Poin
 
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    gender: "",
-    birthdate: "",
-    blood_type: "",
-    address: "",
-    emergency_contact: "",
-    emergency_phone: "",
-    membership_type: "",
-    medical_conditions: "",
-    jersey_size: "",
-  });
+  const [formData, setFormData] = useState(() => ({
+    name: user?.name ?? "",
+    phone: user?.phone ?? "",
+    gender: user?.gender ?? "",
+    birthdate: user?.date_of_birth ?? "",
+    blood_type: user?.blood_type ?? "",
+    address: user?.address ?? "",
+    emergency_contact: user?.emergency_contact ?? "",
+    emergency_phone: user?.emergency_phone ?? "",
+    membership_type: user?.membership_type ?? "",
+    medical_conditions: user?.medical_conditions ?? "",
+    jersey_size: user?.jersey_size ?? "",
+  }));
 
 
 
@@ -437,7 +437,12 @@ export default function DetailMember() {
         <BatikOverlay />
         <div className="gap-y-8 px-4 md:px-0 max-w-306 mx-auto min-h-screen">
           {/* ====== Cek Login Status ====== */}
-          {isMounted && isUserLoggedIn ? (
+          {!isMounted || (authLoading && !isUserLoggedIn) ? (
+            <div className="flex flex-col items-center justify-center min-h-[calc(100vh-160px)] pt-32">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary-bg mb-4"></div>
+              <p className="text-neutral-dark font-medium">Memuat data profil...</p>
+            </div>
+          ) : isUserLoggedIn ? (
             <RevealSection direction="up">
               <div className="flex flex-col items-center justify-center mt-24 mb-8">
                 <div className="bg-primary-light p-8 rounded-lg shadow-lg text-center w-full border-2 border-neutral-normal">

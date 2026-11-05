@@ -15,7 +15,7 @@ import Link from "next/link";
 import { StarIcon } from "@heroicons/react/24/solid";
 
 export default function MembershipPage() {
-    const { user, isLoggedIn } = useAuth();
+    const { user, isLoggedIn, loading: authLoading } = useAuth();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [status, setStatus] = useState(null);
@@ -29,6 +29,7 @@ export default function MembershipPage() {
 
     // Ambil data membership & wallet
     useEffect(() => {
+        if (authLoading) return;
         if (!isLoggedIn) {
             router.push("/members/detail");
             return;
@@ -63,7 +64,7 @@ export default function MembershipPage() {
         };
 
         fetchData();
-    }, [isLoggedIn, router]);
+    }, [isLoggedIn, router, authLoading]);
 
     // Handle subscribe
     const handleSubscribe = async (e) => {

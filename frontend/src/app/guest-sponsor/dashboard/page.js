@@ -11,12 +11,13 @@ import QRCode from "qrcode";
 
 export default function GuestSponsorDashboard() {
     const router = useRouter();
-    const { user, isLoggedIn, logout } = useAuth();
+    const { user, isLoggedIn, logout, loading: authLoading } = useAuth();
     const [attendance, setAttendance] = useState([]);
     const [loading, setLoading] = useState(true);
     const [qrImage, setQrImage] = useState(null);
 
     useEffect(() => {
+        if (authLoading) return;
         if (!isLoggedIn || user?.role !== "guest_sponsor") {
             router.push("/guest-sponsor/login");
             return;
@@ -51,7 +52,7 @@ export default function GuestSponsorDashboard() {
         };
 
         fetchData();
-    }, [isLoggedIn, user, router, logout]);
+    }, [isLoggedIn, user, router, logout, authLoading]);
 
     const handleLogout = () => {
         logout();

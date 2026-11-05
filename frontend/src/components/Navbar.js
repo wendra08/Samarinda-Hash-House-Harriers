@@ -243,7 +243,9 @@ export default function Navbar() {
                 {/* 🔥 TOMBOL AUTH - DESKTOP */}
                 <div className="hidden md:flex items-center gap-3">
                     <ThemeToggle />
-                    {isMounted && isUserLoggedIn ? (
+                    {!isMounted ? (
+                        <div className="w-48 h-10 opacity-0 pointer-events-none" />
+                    ) : isUserLoggedIn ? (
                         <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -549,7 +551,9 @@ export default function Navbar() {
 
                     {/* 🔥 TOMBOL AUTH MOBILE */}
                     <li className="flex flex-col gap-3 pt-2 border-t border-gray-200">
-                        {isMounted && isUserLoggedIn ? (
+                        {!isMounted ? (
+                            <div className="h-10 opacity-0 pointer-events-none" />
+                        ) : isUserLoggedIn ? (
                             // ✅ LOGGED IN - MOBILE
                             <>
                                 {isGuestSponsor ? (
