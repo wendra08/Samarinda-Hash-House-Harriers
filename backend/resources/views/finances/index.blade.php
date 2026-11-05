@@ -14,8 +14,9 @@
     <form method="GET" action="{{ route('admin.finances.index') }}" class="flex items-center gap-2">
         <label for="year" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun:</label>
         <select id="year" name="year" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 pl-3 pr-8 text-sm font-semibold text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+            <option value="all" @selected($year === 'all')>Semua Tahun</option>
             @foreach($availableYears as $y)
-                <option value="{{ $y }}" @selected($y == $year)>{{ $y }}</option>
+                <option value="{{ $y }}" @selected((string)$y === (string)$year)>Tahun {{ $y }}</option>
             @endforeach
         </select>
     </form>
@@ -109,7 +110,7 @@
         <div class="stat-card">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan ({{ $year }})</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan ({{ $year === 'all' ? 'Semua Tahun' : $year }})</p>
                     <p class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
                         Rp {{ number_format($summary['total_sh3_inflow'], 0, ',', '.') }}
                     </p>
@@ -130,7 +131,7 @@
         <div class="stat-card">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengeluaran ({{ $year }})</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengeluaran ({{ $year === 'all' ? 'Semua Tahun' : $year }})</p>
                     <p class="mt-2 text-2xl font-extrabold tracking-tight text-rose-700">
                         Rp {{ number_format($summary['total_sh3_expense'], 0, ',', '.') }}
                     </p>
@@ -154,7 +155,7 @@
         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                 <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800">Rincian Sumber Pemasukan SH3</h4>
-                <span class="text-xs font-medium text-slate-500">Tahun {{ $year }}</span>
+                <span class="text-xs font-medium text-slate-500">{{ $year === 'all' ? 'Semua Tahun' : 'Tahun ' . $year }}</span>
             </div>
             <div class="mt-4 divide-y divide-slate-100">
                 <div class="flex items-center justify-between py-3">
@@ -278,7 +279,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="text-sm text-slate-500 py-4 text-center">Belum ada pengeluaran yang dicatat di tahun {{ $year }}.</p>
+                    <p class="text-sm text-slate-500 py-4 text-center">Belum ada pengeluaran yang dicatat {{ $year === 'all' ? 'secara keseluruhan' : 'di tahun ' . $year }}.</p>
                 @endforelse
             </div>
         </div>
@@ -347,7 +348,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-400">
-                                Belum ada catatan buku kas untuk tahun {{ $year }}.
+                                Belum ada catatan buku kas {{ $year === 'all' ? 'keseluruhan' : 'untuk tahun ' . $year }}.
                             </td>
                         </tr>
                     @endforelse

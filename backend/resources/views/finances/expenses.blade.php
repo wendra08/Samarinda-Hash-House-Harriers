@@ -25,7 +25,7 @@
     {{-- Header Banner & Trigger Form --}}
     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h4 class="text-base font-bold text-slate-900">Total Pengeluaran Tahun {{ $year }}</h4>
+            <h4 class="text-base font-bold text-slate-900">Total Pengeluaran {{ $year === 'all' ? '(Semua Tahun)' : 'Tahun ' . $year }}</h4>
             <p class="text-2xl font-extrabold text-rose-700 mt-1">
                 Rp {{ number_format($totalExpensesYear, 0, ',', '.') }}
             </p>
@@ -113,13 +113,26 @@
                 <p class="text-xs text-slate-500">Daftar beban biaya dan kwitansi yang tercatat</p>
             </div>
 
-            <form method="GET" action="{{ route('admin.expenses.index') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('admin.expenses.index') }}" class="flex flex-wrap items-center gap-2">
+                {{-- Filter Tahun --}}
+                <select name="year" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-rose-600 focus:ring-rose-600">
+                    <option value="all" @selected($year === 'all')>Semua Tahun</option>
+                    @foreach($availableYears as $y)
+                        <option value="{{ $y }}" @selected((string)$year === (string)$y)>Tahun {{ $y }}</option>
+                    @endforeach
+                </select>
+
+                {{-- Filter Kategori --}}
                 <select name="category" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-rose-600 focus:ring-rose-600">
                     <option value="">Semua Kategori</option>
                     @foreach($categories as $key => $label)
                         <option value="{{ $key }}" @selected($category === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
+
+                @if($year !== 'all' || $category !== '')
+                    <a href="{{ route('admin.expenses.index', ['year' => 'all']) }}" class="btn btn-secondary btn-sm text-xs py-1.5">Reset</a>
+                @endif
             </form>
         </div>
 

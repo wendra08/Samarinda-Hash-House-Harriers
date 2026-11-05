@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\EventParticipant;
+use App\Models\Participant;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class FinanceMemberMonitor extends Component
+{
+    use WithPagination;
+
+    public string $search = '';
+    public string $membershipFilter = '';
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedMembershipFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        $this->membershipFilter = '';
+        $this->resetPage();
+    }
+
+    public function render()
+    {
+        $query = Participant::query()
+            ->with([
+                'membershipHistories' => fn ($q) => $q->latest('id'),
+                'eventParticipants' => fn ($q) => $q->where('wallet_deducted', '>', 0),
+            ])
+            ->where(function ($q) {
+                $q->where('membership_type', '!=', 'non_member')
+                  ->orWhere('wallet_balance', '>', 0)
+                  ->orWhereHas('membershipHistories');
+            });
+
+        $search = trim(mb_substr($this->search, 0, 100));
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhere('email', 'like', $like)
+                  ->orWhere('phone', 'like', $like)
+                  ->orWhere('hash_id', 'like', $like);
+            });
+        }
+
+        if ($this->membershipFilter !== '') {
+            $query->where('membership_type', $this->membershipFilter);
+        }
+
+        $participants = $query->orderByDesc('wallet_balance')
+            ->paginate(15);
+
+        // Calculate member deductions for each participant
+        $participants->getCollection()->transform(function (Participant $p) {
+            $p->total_event_deducted = (int) $p->eventParticipants->sum('wallet_deducted');
+            return $p;
+        });
+
+        $totalActiveMembers = Participant::where('is_active', true)
+            ->where('membership_type', '!=', 'none')
+            ->where('membership_type', '!=', 'non_member')
+            ->whereDate('membership_end_date', '>=', now())
+            ->count();
+
+        $totalFloatingWallet = (int) Participant::sum('wallet_balance');
+        $totalRealizedFromMembers = (int) EventParticipant::sum('wallet_deducted');
+
+        return view('livewire.finance-member-monitor', [
+            'participants' => $participants,
+            'totalActiveMembers' => $totalActiveMembers,
+            'totalFloatingWallet' => $totalFloatingWallet,
+            'totalRealizedFromMembers' => $totalRealizedFromMembers,
+        ]);
+    }
+}

@@ -24,18 +24,27 @@ class FinanceController extends Controller
      */
     public function index(Request $request)
     {
-        $year = $request->integer('year') ?: (int) date('Y');
-        $summary = $this->financeService->getDashboardSummary($year);
+        $yearInput = $request->input('year');
+        $isAllYears = ($yearInput === 'all');
+        $year = $isAllYears ? 'all' : ($request->integer('year') ?: (int) date('Y'));
 
-        $ledgers = Sh3FinanceLedger::with('creator')
-            ->whereYear('recorded_at', $year)
-            ->latest('recorded_at')
+        $summary = $this->financeService->getDashboardSummary($isAllYears ? null : (int) $year, $isAllYears);
+
+        $ledgerQuery = Sh3FinanceLedger::with('creator');
+        if (!$isAllYears) {
+            $ledgerQuery->whereYear('recorded_at', (int) $year);
+        }
+
+        $ledgers = $ledgerQuery->latest('recorded_at')
             ->paginate(15)
             ->withQueryString();
 
-        $availableYears = Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as year')
-            ->pluck('year')
-            ->push((int) date('Y'), 2026)
+        $currentYear = (int) date('Y');
+        $availableYears = Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')
+            ->pluck('yr')
+            ->merge(Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')->pluck('yr'))
+            ->push($currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026)
+            ->filter()
             ->unique()
             ->sortDesc()
             ->values();
@@ -44,53 +53,11 @@ class FinanceController extends Controller
     }
 
     /**
-     * Monitor Saldo & Kontribusi Member
+     * Monitor Saldo & Kontribusi Member (Livewire reactive component)
      */
-    public function members(Request $request)
+    public function members()
     {
-        $search = trim($request->string('search')->toString());
-
-        $query = Participant::query()
-            ->with([
-                'membershipHistories' => fn ($q) => $q->latest('id'),
-                'eventParticipants' => fn ($q) => $q->where('wallet_deducted', '>', 0),
-            ])
-            ->where(function ($q) {
-                $q->where('membership_type', '!=', 'non_member')
-                  ->orWhere('wallet_balance', '>', 0)
-                  ->orWhereHas('membershipHistories');
-            });
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('hash_id', 'like', "%{$search}%");
-            });
-        }
-
-        $participants = $query->orderByDesc('wallet_balance')
-            ->paginate(20)
-            ->withQueryString();
-
-        // Calculate member deductions for each participant
-        $participants->getCollection()->transform(function (Participant $p) {
-            $totalEventDeducted = (int) $p->eventParticipants->sum('wallet_deducted');
-            $p->total_event_deducted = $totalEventDeducted;
-            return $p;
-        });
-
-        $totalActiveMembers = Participant::where('is_active', true)
-            ->where('membership_type', '!=', 'none')
-            ->where('membership_type', '!=', 'non_member')
-            ->whereDate('membership_end_date', '>=', now())
-            ->count();
-
-        $totalFloatingWallet = (int) Participant::sum('wallet_balance');
-        $totalRealizedFromMembers = (int) EventParticipant::sum('wallet_deducted');
-
-        return view('finances.members', compact('participants', 'totalActiveMembers', 'totalFloatingWallet', 'totalRealizedFromMembers', 'search'));
+        return view('finances.members');
     }
 
     /**
@@ -99,10 +66,15 @@ class FinanceController extends Controller
     public function expenses(Request $request)
     {
         $category = $request->string('category')->toString();
-        $year = $request->integer('year') ?: (int) date('Y');
+        $yearInput = $request->input('year');
+        $isAllYears = ($yearInput === 'all');
+        $year = $isAllYears ? 'all' : ($request->integer('year') ?: (int) date('Y'));
 
-        $query = Sh3Expense::with(['recorder', 'event'])
-            ->whereYear('expense_date', $year);
+        $query = Sh3Expense::with(['recorder', 'event']);
+
+        if (!$isAllYears) {
+            $query->whereYear('expense_date', (int) $year);
+        }
 
         if ($category !== '') {
             $query->where('category', $category);
@@ -112,12 +84,26 @@ class FinanceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $events = Event::latest('start_date')->limit(30)->get(['id', 'title']);
+        $events = Event::latest('start_date')->limit(50)->get(['id', 'title']);
         $categories = Sh3Expense::CATEGORIES;
 
-        $totalExpensesYear = (int) Sh3Expense::whereYear('expense_date', $year)->sum('amount');
+        $totalQuery = Sh3Expense::query();
+        if (!$isAllYears) {
+            $totalQuery->whereYear('expense_date', (int) $year);
+        }
+        $totalExpensesYear = (int) $totalQuery->sum('amount');
 
-        return view('finances.expenses', compact('expenses', 'events', 'categories', 'year', 'category', 'totalExpensesYear'));
+        $currentYear = (int) date('Y');
+        $availableYears = Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')
+            ->pluck('yr')
+            ->merge(Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')->pluck('yr'))
+            ->push($currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        return view('finances.expenses', compact('expenses', 'events', 'categories', 'year', 'category', 'totalExpensesYear', 'availableYears'));
     }
 
     /**

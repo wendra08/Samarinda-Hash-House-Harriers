@@ -60,12 +60,16 @@ class FinanceService
     /**
      * Get overall financial metrics for Admin Finance Dashboard.
      */
-    public function getDashboardSummary(?int $year = null): array
+    public function getDashboardSummary(?int $year = null, bool $allYears = false): array
     {
-        $year ??= (int) date('Y');
+        if (!$allYears && $year === null) {
+            $year = (int) date('Y');
+        }
 
-        $ledgerQuery = Sh3FinanceLedger::query()
-            ->whereYear('recorded_at', $year);
+        $ledgerQuery = Sh3FinanceLedger::query();
+        if (!$allYears && $year !== null) {
+            $ledgerQuery->whereYear('recorded_at', $year);
+        }
 
         // 1. Total Member Wallet (Dana titipan yang masih mengendap di seluruh member)
         $totalMemberWalletBalance = (int) Participant::sum('wallet_balance');
@@ -97,15 +101,19 @@ class FinanceService
         $totalPhysicalBankEstimate = $sh3AvailableBalance + $totalMemberWalletBalance;
 
         // 6. Pengeluaran per Kategori
-        $expensesByCategory = Sh3Expense::query()
-            ->whereYear('expense_date', $year)
+        $expenseQuery = Sh3Expense::query();
+        if (!$allYears && $year !== null) {
+            $expenseQuery->whereYear('expense_date', $year);
+        }
+        $expensesByCategory = $expenseQuery
             ->selectRaw('category, SUM(amount) as total')
             ->groupBy('category')
             ->pluck('total', 'category')
             ->all();
 
         return [
-            'year' => $year,
+            'year' => $allYears ? 'all' : $year,
+            'is_all_years' => $allYears,
             'total_member_wallet_balance' => $totalMemberWalletBalance,
             'sh3_available_balance' => $sh3AvailableBalance,
             'total_sh3_inflow' => $totalSh3Inflow,
