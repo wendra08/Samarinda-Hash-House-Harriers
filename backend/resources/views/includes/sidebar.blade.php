@@ -16,7 +16,7 @@
     </a>
 
     {{-- Navigation (shared with mobile) --}}
-    @include('includes.sidebar-nav')
+    @include('includes.sidebar-nav', ['navId' => 'desktop'])
 
     {{-- User --}}
     <div class="shrink-0 border-t border-slate-200/80 p-4">
@@ -50,7 +50,7 @@
         </div>
 
         {{-- Navigation (shared with desktop) --}}
-        @include('includes.sidebar-nav')
+        @include('includes.sidebar-nav', ['navId' => 'mobile'])
 
         {{-- Mobile user --}}
         <div class="shrink-0 border-t border-slate-200/80 p-4">

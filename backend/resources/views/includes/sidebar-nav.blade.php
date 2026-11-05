@@ -17,6 +17,7 @@
 <nav class="custom-scroll flex-1 space-y-4 overflow-y-auto px-3 py-5" aria-label="Navigasi utama"
      x-data="{
          storageKey: @js($storageKey),
+         scrollKey: 'sh3-sidebar-scroll-' + @js($navId ?? 'desktop'),
          openSections: [],
          init() {
              const raw = localStorage.getItem(this.storageKey);
@@ -35,6 +36,29 @@
                      this.openSections.push(active);
                  }
              }
+
+             this.restoreScroll();
+             window.addEventListener('beforeunload', () => this.saveScroll());
+         },
+         restoreScroll() {
+             const doScroll = () => {
+                 const saved = sessionStorage.getItem(this.scrollKey);
+                 if (saved !== null && !isNaN(parseInt(saved, 10))) {
+                     this.$el.scrollTop = parseInt(saved, 10);
+                 } else {
+                     const active = this.$el.querySelector('.sidebar-link-active');
+                     if (active) {
+                         active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                     }
+                 }
+             };
+
+             doScroll();
+             this.$nextTick(doScroll);
+             setTimeout(doScroll, 80);
+         },
+         saveScroll() {
+             sessionStorage.setItem(this.scrollKey, this.$el.scrollTop);
          },
          toggle(section) {
              if (this.openSections.includes(section)) {
@@ -43,12 +67,14 @@
                  this.openSections.push(section);
              }
              localStorage.setItem(this.storageKey, JSON.stringify(this.openSections));
+             this.$nextTick(() => this.saveScroll());
          },
          isOpen(section) {
              return this.openSections.includes(section);
          }
      }"
-     x-init="init()">
+     x-init="init()"
+     @scroll.passive="saveScroll()">
     @foreach ($menus as $menuGroup)
         <div class="space-y-1">
             @if ($menuGroup['collapsible'] ?? true)
@@ -84,6 +110,7 @@
                  class="space-y-1">
                 @foreach ($menuGroup['items'] as $item)
                     <a href="{{ route($item['route']) }}"
+                       @click="saveScroll()"
                        class="sidebar-link {{ $sidebarService->isActive($item['active']) ? 'sidebar-link-active' : 'sidebar-link-inactive' }}">
                         {!! $item['icon'] !!}
                         <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
