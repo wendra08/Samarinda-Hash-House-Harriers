@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\EventParticipant;
-use App\Models\Participant;
 use App\Models\Sh3Expense;
 use App\Models\Sh3FinanceLedger;
 use App\Services\FileService;
 use App\Services\FinanceService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class FinanceController extends Controller
 {
@@ -43,7 +42,7 @@ class FinanceController extends Controller
         $availableYears = Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')
             ->pluck('yr')
             ->merge(Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')->pluck('yr'))
-            ->push($currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026)
+            ->merge([$currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026])
             ->filter()
             ->unique()
             ->sortDesc()
@@ -97,7 +96,7 @@ class FinanceController extends Controller
         $availableYears = Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')
             ->pluck('yr')
             ->merge(Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')->pluck('yr'))
-            ->push($currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026)
+            ->merge([$currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026])
             ->filter()
             ->unique()
             ->sortDesc()
@@ -124,7 +123,8 @@ class FinanceController extends Controller
             $data['receipt_proof'] = $this->fileService->upload($request->file('receipt_proof'), 'expenses');
         }
 
-        $this->financeService->recordExpense($data, auth()->id());
+        $userId = (int) ($request->user()?->id ?? Auth::id());
+        $this->financeService->recordExpense($data, $userId);
 
         return redirect()->route('admin.expenses.index')
             ->with('success', 'Pengeluaran operasional berhasil dicatat ke buku kas SH3.');
