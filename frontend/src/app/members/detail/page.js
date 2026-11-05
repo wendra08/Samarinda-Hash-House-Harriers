@@ -11,6 +11,7 @@ import { RevealSection } from "@/src/components/RevealSection";
 import { useState, useEffect } from "react";
 import { profileService } from "@/src/services/profileService";
 import { eventService } from "@/src/services/eventService";
+import { membershipService } from "@/src/services/membershipService";
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { dateConverted, formatRupiah } from "@/src/lib/utils";
@@ -63,6 +64,7 @@ export default function DetailMember() {
   const [avatar, setAvatar] = useState(null);
   const [isMember, setIsMember] = useState(false);
   const [myEvents, setMyEvents] = useState([]);
+  const [walletData, setWalletData] = useState(null);
 
   // State untuk QR Code Member
   const [memberQRCode, setMemberQRCode] = useState(null);
@@ -222,12 +224,17 @@ export default function DetailMember() {
     fetchProfile();
   }, [isLoggedIn, user]);
 
-  // Ambil Riwayat Event
+  // Ambil Riwayat Event & Data E-Wallet
   useEffect(() => {
     if (userData) {
       eventService
         .getMyEvents()
         .then((res) => setMyEvents(res.data.data))
+        .catch(() => {});
+
+      membershipService
+        .getWallet()
+        .then((res) => setWalletData(res.data?.data || null))
         .catch(() => {});
     }
   }, [userData]);
@@ -400,6 +407,26 @@ export default function DetailMember() {
     };
     return colors[type] || "text-gray-600 bg-gray-50";
   };
+
+  const walletEvents = (walletData?.event_histories || []).filter(
+    (ev) => (ev.wallet_deducted || 0) > 0
+  ).length > 0
+    ? (walletData?.event_histories || []).filter((ev) => (ev.wallet_deducted || 0) > 0)
+    : (myEvents || [])
+        .filter((ev) => (ev.order?.wallet_deducted || 0) > 0)
+        .map((ev) => ({
+          id: ev.order?.id,
+          event_id: ev.id,
+          event_title: ev.title,
+          event_date: ev.start_date,
+          base_price: ev.price || 0,
+          discount_amount: ev.order?.discount_amount || 0,
+          wallet_deducted: ev.order?.wallet_deducted || 0,
+          cash_paid: ev.order?.amount || 0,
+          payment_status: ev.order?.status,
+        }));
+
+  const totalWalletUsed = walletData?.total_used ?? walletEvents.reduce((acc, curr) => acc + (curr.wallet_deducted || 0), 0);
 
   return (
     <Container className="flex flex-col w-full">
@@ -688,6 +715,88 @@ export default function DetailMember() {
             </RevealSection>
           )}
 
+          {/* ====== RIWAYAT PENGGUNAAN SALDO E-WALLET ====== */}
+          {isMounted && userData && isMember && (
+            <RevealSection direction="up">
+              <div className="flex flex-col gap-4 bg-primary-light border-2 border-neutral-normal p-6 md:p-8 my-4 rounded-xl shadow-sm">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b-2 border-neutral-normal pb-4">
+                  <div>
+                    <h2 className="text-2xl md:text-3xl font-bold font-young text-neutral-normal flex items-center gap-2">
+                      <span>💳</span> Riwayat Penggunaan E-Wallet
+                    </h2>
+                    <p className="text-xs md:text-sm text-neutral-dark mt-1">
+                      Event yang Anda ikuti menggunakan saldo e-wallet membership
+                    </p>
+                  </div>
+                  <div className="bg-white px-4 py-2.5 rounded-lg border border-neutral-light flex items-center gap-4 self-stretch md:self-auto justify-between shadow-xs">
+                    <div>
+                      <div className="text-[10px] font-bold text-neutral-dark uppercase tracking-wider">Sisa Saldo E-Wallet</div>
+                      <div className="text-xl font-extrabold text-secondary-dark">
+                        Rp {formatRupiah(walletData?.wallet_balance ?? userData.wallet_balance ?? 0)}
+                      </div>
+                    </div>
+                    <div className="border-l border-neutral-light pl-3">
+                      <div className="text-[10px] font-bold text-neutral-dark uppercase tracking-wider">Total Terpakai</div>
+                      <div className="text-sm font-bold text-emerald-700">
+                        Rp {formatRupiah(totalWalletUsed)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {walletEvents.length > 0 ? (
+                  <div className="divide-y divide-neutral-light/70">
+                    {walletEvents.map((item, idx) => (
+                      <div key={idx} className="py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                        <div className="flex flex-col gap-1">
+                          <div className="font-bold text-lg text-neutral-normal flex items-center gap-2">
+                            <span>{item.event_title || item.title}</span>
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                              Terpotong E-Wallet
+                            </span>
+                          </div>
+                          <div className="text-xs text-neutral-dark flex flex-wrap gap-x-4 gap-y-1">
+                            <span>📅 {dateConverted(item.event_date || item.start_date)}</span>
+                            <span>💵 Harga Normal: Rp {formatRupiah(item.base_price || item.price || 0)}</span>
+                            {item.discount_amount > 0 && (
+                              <span className="text-emerald-700 font-semibold">
+                                🏷️ Diskon: Rp {formatRupiah(item.discount_amount)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-2">
+                          <div className="text-right">
+                            <div className="text-base font-extrabold text-emerald-700">
+                              - Rp {formatRupiah(item.wallet_deducted)}
+                            </div>
+                            <div className="text-[11px] text-neutral-dark">
+                              {item.cash_paid > 0
+                                ? `+ Rp ${formatRupiah(item.cash_paid)} Tunai`
+                                : "100% Ditutup E-Wallet"}
+                            </div>
+                          </div>
+
+                          <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-secondary-bg text-white">
+                            Lunas
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-6 px-4 bg-white/70 rounded-lg border border-dashed border-neutral-light">
+                    <p className="text-base font-bold text-neutral-normal">Belum Ada Penggunaan Saldo E-Wallet</p>
+                    <p className="text-xs md:text-sm text-neutral-dark mt-1 max-w-md mx-auto">
+                      Saldo e-wallet membership Anda sebesar <strong>Rp {formatRupiah(userData.wallet_balance || 0)}</strong> masih utuh dan akan otomatis memotong biaya pendaftaran saat mendaftar event mingguan SH3 berikutnya.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </RevealSection>
+          )}
+
           {/* ====== RIWAYAT EVENT ====== */}
 
 
@@ -711,6 +820,16 @@ export default function DetailMember() {
                         <div className="text-sm text-neutral-dark">
                           {event.location}
                         </div>
+                        {event.order?.wallet_deducted > 0 && (
+                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md mt-1 w-fit">
+                            <span>💳 Terpotong E-Wallet: Rp {formatRupiah(event.order.wallet_deducted)}</span>
+                            {event.order.discount_amount > 0 && (
+                              <span className="text-emerald-600 font-normal">
+                                (Hemat Rp {formatRupiah(event.order.discount_amount)})
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <span

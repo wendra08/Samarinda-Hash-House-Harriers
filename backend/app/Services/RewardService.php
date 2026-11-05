@@ -60,7 +60,9 @@ class RewardService
 
     public function awardPayment(Payment $payment): void
     {
-        if ($payment->status !== 'confirmed' || ! in_array($payment->payment_type, ['event_registration', 'membership', 'merchandise'], true)) {
+        // Pembelian membership tidak mendapatkan poin.
+        // Poin HANYA didapat ketika mengikuti event (event_registration) dan menjadi sponsor.
+        if ($payment->status !== 'confirmed' || $payment->payment_type !== 'event_registration') {
             return;
         }
         $p = Participant::lockForUpdate()->find($payment->participant_id);
@@ -74,7 +76,37 @@ class RewardService
         [$points,$delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $payment->amount * 100), $rate);
         $this->credit($p, ['amount' => $points, 'source_type' => 'payment_reward', 'source_id' => $payment->id,
             'reward_category' => 'member', 'eligible_amount' => $payment->amount, 'point_rate' => $rate, 'remainder_delta' => $delta,
-            'adjusted_by' => $payment->confirmed_by, 'note' => 'Pembayaran '.$payment->invoice_number]);
+            'adjusted_by' => $payment->confirmed_by, 'note' => 'Pembayaran event '.$payment->invoice_number]);
+    }
+
+    /**
+     * Award points for event participation paid via e-wallet deduction.
+     */
+    public function awardEventParticipation(\App\Models\EventParticipant $ep, int $amount): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+        $p = Participant::lockForUpdate()->find($ep->participant_id);
+        if (! $p || ! $this->isMember($p)) {
+            return;
+        }
+        if (PointTransaction::where('source_type', 'event_participation')->where('source_id', $ep->id)->exists()) {
+            return;
+        }
+        $rate = $this->settings()->rupiah_per_point;
+        [$points, $delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $amount * 100), $rate);
+        $this->credit($p, [
+            'amount' => $points,
+            'source_type' => 'event_participation',
+            'source_id' => $ep->id,
+            'reward_category' => 'member',
+            'eligible_amount' => $amount,
+            'point_rate' => $rate,
+            'remainder_delta' => $delta,
+            'adjusted_by' => null,
+            'note' => 'Keikutsertaan Event ' . ($ep->event?->title ?? '#' . $ep->event_id),
+        ]);
     }
 
     public function reversePayment(Payment $payment, int $actor): void

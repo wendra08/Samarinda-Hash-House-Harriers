@@ -20,6 +20,7 @@
         this.$wire.navigate(query);
     }
 }" x-on:click="follow($event)" x-on:submit="filter($event)">
+    @if(!in_array($module, ['membership-plans', 'rewards', 'sponsor-contributions'], true))
     <div class="card mb-5 p-4" role="search" aria-label="Pencarian daftar">
         <label for="admin-list-search-{{ $module }}" class="mb-2 block text-sm font-semibold">Cari di daftar ini</label>
         <div class="flex flex-wrap items-center gap-3">
@@ -32,6 +33,7 @@
         <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Hasil diperbarui otomatis sesuai pencarian dan filter yang dipilih.</p>
         <p wire:loading.delay role="status" class="mt-2 text-sm text-blue-600 dark:text-blue-400">Memuat hasil...</p>
     </div>
+    @endif
     <div id="admin-list-results-{{ $module }}" wire:loading.class="opacity-50" aria-live="polite">
         {!! $html !!}
     </div>

@@ -114,6 +114,7 @@ class EventService
 
             if ($walletDeducted > 0) {
                 $walletService->deductForEvent($event, $participant, $registration, $walletDeducted);
+                app(\App\Services\RewardService::class)->awardEventParticipation($registration, $walletDeducted);
             }
 
             $this->qrCodeService->generate($registration);

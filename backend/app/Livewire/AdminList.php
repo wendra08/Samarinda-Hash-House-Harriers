@@ -13,6 +13,7 @@ use Livewire\Component;
 class AdminList extends Component
 {
     public const MODULES = ['users', 'participants', 'major-registrations', 'memberships', 'membership-plans', 'events', 'galleries', 'gallery-albums', 'categories', 'organization', 'sponsors', 'merchandise', 'payments', 'rewards', 'sponsor-applications', 'sponsor-contributions', 'notifications', 'attendance.by-event', 'attendance.report'];
+    public const NO_SEARCH_MODULES = ['membership-plans', 'rewards', 'sponsor-contributions'];
 
     #[Locked]
     public string $module;
@@ -56,8 +57,10 @@ class AdminList extends Component
                 $this->filters[$key] = mb_substr((string) $query[$key], 0, 100);
             }
         }
-        if (isset($query['search']) && is_scalar($query['search'])) {
+        if (!in_array($this->module, self::NO_SEARCH_MODULES, true) && isset($query['search']) && is_scalar($query['search'])) {
             $this->search = mb_substr((string) $query['search'], 0, 100);
+        } else {
+            $this->search = '';
         }
     }
 

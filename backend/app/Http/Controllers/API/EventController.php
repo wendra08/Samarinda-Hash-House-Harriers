@@ -223,6 +223,8 @@ class EventController extends Controller
                     'status' => $this->orderStatus($ep),
                     'registration_type' => $ep->registration_type,
                     'amount' => $ep->amount,
+                    'wallet_deducted' => (int) ($ep->wallet_deducted ?? 0),
+                    'discount_amount' => (int) ($ep->discount_amount ?? 0),
                     'hash_number' => $ep->hash_number,
                     'community' => $ep->community,
                     'run_category' => $ep->run_category_name,
