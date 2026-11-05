@@ -19,17 +19,21 @@ export default function useSearchMembers() {
     }
 
     async function handleSearch(e) {
-        e.preventDefault();
+        if (e && typeof e.preventDefault === "function") {
+            e.preventDefault();
+        }
         
-        if (!username || !password) {
+        const trimmedUser = (username || "").trim();
+        if (!trimmedUser || !password) {
             Swal.fire({ 
                 icon: "warning", 
-                title: "Isi username dan password dulu!" 
+                title: "Harap Lengkapi Data",
+                text: "Silakan masukkan username dan password terlebih dahulu." 
             });
             return;
         }
 
-        const user = await login(username, password);
+        const user = await login(trimmedUser, password);
         
         if (user) {
             setUserData(user);
@@ -37,7 +41,7 @@ export default function useSearchMembers() {
             Swal.fire({
                 icon: "success",
                 title: "Login Berhasil!",
-                html: `<p>Selamat datang, <strong>${user.name}</strong>!</p>`,
+                html: `<p>Selamat datang kembali, <strong>${user.name}</strong>!</p>`,
                 timer: 2000,
                 showConfirmButton: false,
             });
@@ -53,7 +57,7 @@ export default function useSearchMembers() {
 
     return {
         loading,
-        searchId: username,      // ← username
+        searchId: username,
         setSearchId: setUsername,
         password,
         handlePasswordChange,

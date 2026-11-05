@@ -8,7 +8,11 @@ import MemberRewards from "@/src/components/MemberRewards";
 import Container from "@/src/components/Container";
 import ImageUpload from "@/src/components/ImageUpload";
 import { RevealSection } from "@/src/components/RevealSection";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
+
+const subscribeMounted = () => () => {};
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
 import { profileService } from "@/src/services/profileService";
 import { eventService } from "@/src/services/eventService";
 import { membershipService } from "@/src/services/membershipService";
@@ -45,7 +49,7 @@ const jerseySizeOptions = [
 
 export default function DetailMember() {
   const { user, logout, isLoggedIn } = useAuth();
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(subscribeMounted, getMountedSnapshot, getMountedServerSnapshot);
   const {
     loading,
     searchId,
@@ -86,9 +90,7 @@ export default function DetailMember() {
     jersey_size: "",
   });
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+
 
   // Generate QR Code Member (HashID|Nama)
   useEffect(() => {
@@ -140,6 +142,7 @@ export default function DetailMember() {
   useEffect(() => {
     if (user) {
       setUserData(user);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormData({
         name: user.name ?? "",
         email: user.email ?? "",
@@ -535,73 +538,106 @@ export default function DetailMember() {
             </RevealSection>
           ) : (
             <RevealSection direction="up">
-              <div className="flex items-center justify-center w-full mt-8">
-                <h1 className="text-4xl font-bold m-2 font-young mt-24">
-                  Kamu sudah jadi Member?
-                </h1>
-              </div>
-              <div className="flex flex-col justify-center items-center gap-4 w-full max-w-md mx-auto">
-                <InputType
-                  label="Username"
-                  id="username"
-                  type="text"
-                  name="username"
-                  placeholder="john_doe"
-                  required
-                  className="flex flex-col gap-2 w-full"
-                  value={searchId}
-                  onChange={handleChange}
-                />
+              <div className="flex flex-col items-center justify-center w-full min-h-[calc(100vh-160px)] pt-32 pb-16 px-4">
+                <div className="w-full max-w-md bg-primary-light border-2 border-neutral-normal rounded-lg shadow-lg p-8 sm:p-10 transition-all">
+                  <div className="text-center mb-6">
+                    <h1 className="text-3xl font-bold font-young text-primary-darker">
+                      Login Akun
+                    </h1>
+                    <p className="text-sm text-neutral-dark mt-2">
+                      Masuk dengan username dan password akun Anda
+                    </p>
+                  </div>
 
-                <div className="flex flex-col gap-2 w-full">
-                  <label className="font-medium text-xl">
-                    Password <span className="text-red-500 ml-0.5">*</span>
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={handlePasswordChange}
-                      placeholder="••••••••"
-                      required
-                      className="outline-2 p-3 bg-white outline-tertiary-normal rounded-md w-full pr-12"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none z-10"
-                    >
-                      {showPassword ? (
-                        <EyeSlashIcon className="w-5 h-5" />
-                      ) : (
-                        <EyeIcon className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex md:flex-row flex-col gap-2">
-                  <div className="text-red-500">
-                    Jika lupa password, klik tombol dikanan ini!
-                  </div>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="inline-flex items-center gap-2 px-4 py-2 border-2 border-red-500 hover:bg-red-600 hover:text-white rounded-md transition-colors text-sm text-center font-bold"
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSearch(e);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSearch(e);
+                      }
+                    }}
+                    className="flex flex-col gap-4"
                   >
-                    Reset Password
-                  </Link>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="username" className="font-semibold text-sm text-neutral-dark">
+                        Username <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        required
+                        autoFocus
+                        value={searchId}
+                        onChange={handleChange}
+                        placeholder="Masukkan username"
+                        className="p-3 bg-white border-2 border-neutral-normal rounded-md text-neutral-dark focus:border-secondary-bg focus:outline-none transition w-full"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="password" className="font-semibold text-sm text-neutral-dark">
+                          Password <span className="text-red-500">*</span>
+                        </label>
+                        <Link
+                          href="/auth/forgot-password"
+                          className="text-xs font-bold text-secondary-bg hover:underline"
+                        >
+                          Lupa Password?
+                        </Link>
+                      </div>
+                      <div className="relative w-full">
+                        <input
+                          id="password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          required
+                          value={password}
+                          onChange={handlePasswordChange}
+                          placeholder="••••••••"
+                          className="p-3 pr-11 bg-white border-2 border-neutral-normal rounded-md text-neutral-dark focus:border-secondary-bg focus:outline-none transition w-full"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-normal hover:text-neutral-dark focus:outline-none cursor-pointer"
+                          aria-label="Toggle password"
+                        >
+                          {showPassword ? (
+                            <EyeSlashIcon className="w-5 h-5" />
+                          ) : (
+                            <EyeIcon className="w-5 h-5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="mt-2 w-full flex justify-center items-center py-3.5 px-6 rounded-md bg-secondary-bg hover:bg-secondary-bg-hover active:bg-secondary-bg-active text-white font-young font-bold text-xl cursor-pointer shadow-md transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {loading ? "Memproses..." : "Login"}
+                    </button>
+                  </form>
+
+                  <div className="mt-6 pt-5 border-t-2 border-neutral-normal text-center">
+                    <p className="text-sm text-neutral-dark">
+                      Belum punya akun?{" "}
+                      <Link
+                        href="/members/register"
+                        className="font-bold text-secondary-bg underline hover:text-secondary-bg-hover ml-1"
+                      >
+                        Daftar Akun di sini
+                      </Link>
+                    </p>
+                  </div>
                 </div>
-                <button
-                  className={`flex justify-center items-center p-8 rounded-md w-full ${
-                    loading ? "bg-neutral-bg-active" : "bg-secondary-bg"
-                  } hover:bg-secondary-bg-hover active:bg-secondary-bg-active h-16 font-bold text-xl text-white md:text-3xl`}
-                  type="button"
-                  disabled={loading}
-                  onClick={handleSearch}
-                >
-                  {loading ? "Mencari..." : "Login"}
-                </button>
               </div>
             </RevealSection>
           )}
