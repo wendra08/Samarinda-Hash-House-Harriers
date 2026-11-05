@@ -146,7 +146,7 @@ class EventController extends Controller
                 'payment_type' => 'event_registration',
                 'paymentable_type' => EventParticipant::class,
                 'paymentable_id' => $registration->id,
-                'amount' => $event->price,
+                'amount' => $registration->amount,
                 'payment_method' => $validated['payment_method'] ?? 'transfer',
                 'payment_proof' => $paymentProof,
                 'status' => 'pending',
@@ -162,6 +162,36 @@ class EventController extends Controller
             'data' => $this->registrationPayload($registration->fresh('payment')),
             'message' => 'Pendaftaran berhasil',
         ]);
+    }
+
+    public function checkoutPreview(int $eventId): JsonResponse
+    {
+        $event = $this->eventRepository->findById($eventId);
+        $participant = auth()->user()?->participants()->first();
+
+        if (! $participant) {
+            $basePrice = (int) round((float) $event->price);
+            return response()->json([
+                'data' => [
+                    'base_price' => $basePrice,
+                    'discount_percentage' => 0,
+                    'discount_amount' => 0,
+                    'final_price' => $basePrice,
+                    'available_wallet' => 0,
+                    'wallet_deducted' => 0,
+                    'cash_due' => $basePrice,
+                    'is_fully_paid_by_wallet' => ($basePrice === 0),
+                    'is_member' => false,
+                    'membership_type' => null,
+                ],
+            ]);
+        }
+
+        $calc = app(\App\Services\MemberWalletService::class)->calculateEventCheckout($event, $participant);
+        $calc['is_member'] = $participant->isMembershipActive();
+        $calc['membership_type'] = $participant->membership_type;
+
+        return response()->json(['data' => $calc]);
     }
 
     public function myEvents(): JsonResponse

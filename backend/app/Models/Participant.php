@@ -27,7 +27,13 @@ class Participant extends Model
             'is_active' => 'boolean',
             'total_events_participated' => 'integer',
             'point_balance' => 'integer',
+            'wallet_balance' => 'integer',
         ];
+    }
+
+    public function walletTransactions()
+    {
+        return $this->hasMany(MembershipWalletTransaction::class);
     }
 
     public function user()

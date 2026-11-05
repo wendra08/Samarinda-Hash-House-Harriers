@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\GalleryAlbumController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\MembershipController;
@@ -84,6 +85,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('major-registrations.index')->middleware(RoleMiddleware::class.':admin_full_access,admin_member,organizer,bendahara');
 
         Route::middleware([RoleMiddleware::class.':admin_full_access,admin_member,bendahara'])->group(function () {
+            Route::get('/finances/members', [FinanceController::class, 'members'])->name('finances.members');
             Route::get('/memberships', [MembershipController::class, 'index'])->name('memberships.index');
             Route::get('/memberships/create', [MembershipController::class, 'create'])->name('memberships.create');
             Route::post('/memberships', [MembershipController::class, 'store'])->name('memberships.store');
@@ -115,6 +117,11 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::middleware([RoleMiddleware::class.':admin_full_access,bendahara'])->group(function () {
+            Route::get('/finances', [FinanceController::class, 'index'])->name('finances.index');
+            Route::get('/finances/expenses', [FinanceController::class, 'expenses'])->name('expenses.index');
+            Route::post('/finances/expenses', [FinanceController::class, 'storeExpense'])->name('expenses.store');
+            Route::delete('/finances/expenses/{id}', [FinanceController::class, 'destroyExpense'])->name('expenses.destroy');
+
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('/payments/{id}', [PaymentController::class, 'show'])->name('payments.show');
             Route::put('/payments/{id}/confirm', [PaymentController::class, 'confirm'])->name('payments.confirm');

@@ -14,6 +14,8 @@ class EventParticipant extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'wallet_deducted' => 'integer',
+            'discount_amount' => 'integer',
             'is_attended' => 'boolean',
             'is_membership_free' => 'boolean',
             'check_in_at' => 'datetime',

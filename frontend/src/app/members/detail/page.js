@@ -13,7 +13,7 @@ import { profileService } from "@/src/services/profileService";
 import { eventService } from "@/src/services/eventService";
 import Link from "next/link";
 import Swal from "sweetalert2";
-import { dateConverted } from "@/src/lib/utils";
+import { dateConverted, formatRupiah } from "@/src/lib/utils";
 import BatikOverlay from "@/src/components/BatikOverlay";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
@@ -182,6 +182,7 @@ export default function DetailMember() {
           emergency_phone: participant.emergency_phone,
           medical_conditions: participant.medical_conditions,
           membership_type: participant.membership_type,
+        wallet_balance: participant.wallet_balance || 0,
           membership_start_date: participant.membership_start_date,
           membership_end_date: participant.membership_end_date,
           is_active: participant.is_active,
@@ -289,6 +290,7 @@ export default function DetailMember() {
         emergency_phone: participant.emergency_phone,
         medical_conditions: participant.medical_conditions,
         membership_type: participant.membership_type,
+        wallet_balance: participant.wallet_balance || 0,
         membership_start_date: participant.membership_start_date,
         membership_end_date: participant.membership_end_date,
         is_active: participant.is_active,
@@ -644,6 +646,14 @@ export default function DetailMember() {
                         </span>
                         <span className="font-bold text-red-500">
                           {dateConverted(userData.membership_end_date)}
+                        </span>
+                      </div>
+                      <div className="md:col-span-2 pt-2 border-t border-neutral-light flex items-center justify-between">
+                        <span className="font-semibold text-neutral-dark">
+                          Saldo E-Wallet Membership:
+                        </span>
+                        <span className="font-bold text-base text-secondary-dark">
+                          Rp {formatRupiah(userData.wallet_balance || 0)}
                         </span>
                       </div>
                     </>

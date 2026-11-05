@@ -97,6 +97,14 @@ return [
                 ],
 
                 [
+                    'label' => 'Monitor Saldo Member',
+                    'route' => 'admin.finances.members',
+                    'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3"/></svg>',
+                    'roles' => ['admin_full_access', 'admin_member', 'bendahara'],
+                    'active' => ['admin.finances.members'],
+                ],
+
+                [
                     'label' => 'Paket Membership',
                     'route' => 'admin.membership-plans.index',
                     'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></svg>',
@@ -117,6 +125,22 @@ return [
         [
             'section' => 'Keuangan & Sponsor',
             'items' => [
+                [
+                    'label' => 'Dashboard Keuangan',
+                    'route' => 'admin.finances.index',
+                    'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>',
+                    'roles' => ['admin_full_access', 'bendahara'],
+                    'active' => ['admin.finances.index'],
+                ],
+
+                [
+                    'label' => 'Pengeluaran',
+                    'route' => 'admin.expenses.index',
+                    'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v8.25m0-8.25h19.5m0 0v8.25M21.75 6a.75.75 0 0 1-.75-.75V4.5m0 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 4.5m18.75 0V6m-19.5 0H3m18.75 0h.75M12 9v6m-2.25-2.25 2.25 2.25 2.25-2.25"/></svg>',
+                    'roles' => ['admin_full_access', 'bendahara'],
+                    'active' => ['admin.expenses.*'],
+                ],
+
                 [
                     'label' => 'Pembayaran',
                     'route' => 'admin.payments.index',

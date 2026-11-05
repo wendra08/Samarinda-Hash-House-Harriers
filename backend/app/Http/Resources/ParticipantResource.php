@@ -29,6 +29,7 @@ class ParticipantResource extends JsonResource
             'membership_plan_name' => $this->membershipPlan?->name,
             'membership_start_date' => $this->membership_start_date,
             'membership_end_date' => $this->membership_end_date,
+            'wallet_balance' => (int) $this->wallet_balance,
             'is_active' => $this->is_active,
             'total_events_participated' => $this->total_events_participated,
             'is_membership_active' => $this->isMembershipActive(),

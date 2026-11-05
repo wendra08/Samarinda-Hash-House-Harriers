@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/events/{eventId}/register', [EventController::class, 'register']);
+        Route::get('/events/{id}/checkout-preview', [EventController::class, 'checkoutPreview'])->whereNumber('id');
         Route::get('/my-events', [EventController::class, 'myEvents']);
 
         Route::middleware('role:admin_full_access,organizer')->group(function () {
@@ -95,6 +96,7 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::get('/membership', [MembershipController::class, 'show']);
+        Route::get('/membership/wallet', [MembershipController::class, 'wallet']);
         Route::get('/membership/history', [MembershipController::class, 'history']);
         Route::get('/membership/plans', [MembershipController::class, 'plans']);
         Route::post('/membership/subscribe', [MembershipController::class, 'subscribe']);

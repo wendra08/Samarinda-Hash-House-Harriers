@@ -52,6 +52,26 @@ class PaymentService
             if ($payment->paymentable) {
                 $payment->paymentable->markAsPaid();
             }
+            if ($payment->payment_type === 'event_registration') {
+                app(\App\Services\FinanceService::class)->recordInflow(
+                    'event_payment',
+                    (int) $payment->amount,
+                    $payment->invoice_number,
+                    "Pembayaran event invoice {$payment->invoice_number} oleh {$payment->participant?->name}",
+                    $payment->id,
+                    $confirmedByUserId
+                );
+            } elseif ($payment->payment_type === 'merchandise') {
+                app(\App\Services\FinanceService::class)->recordInflow(
+                    'merchandise_sale',
+                    (int) $payment->amount,
+                    $payment->invoice_number,
+                    "Pembelian merchandise invoice {$payment->invoice_number} oleh {$payment->participant?->name}",
+                    $payment->id,
+                    $confirmedByUserId
+                );
+            }
+
             $this->rewards->awardPayment($payment);
         }, 3);
 

@@ -24,6 +24,7 @@ class MembershipHistory extends Model
     {
         return [
             'price' => 'decimal:2',
+            'wallet_balance' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
             'normal_end_date' => 'date',
@@ -68,6 +69,8 @@ class MembershipHistory extends Model
             'membership_start_date' => $this->start_date,
             'membership_end_date' => $this->end_date,
         ]);
+
+        app(\App\Services\MemberWalletService::class)->creditFromMembership($this);
     }
 
     public function isActive(): bool

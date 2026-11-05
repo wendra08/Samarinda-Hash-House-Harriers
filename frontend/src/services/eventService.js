@@ -28,10 +28,24 @@ export const eventService = {
     getMyEvents: () => api.get("/my-events"),
 
     /**
-     * POST /events/{id}/register - Daftar event (auth)
-     * ✅ Tidak perlu body, cukup token
+     * GET /events/{id}/checkout-preview - Detail diskon & wallet checkout (auth)
      */
-    registerEvent: (eventId) => api.post(`/events/${eventId}/register`),
+    getCheckoutPreview: (eventId) => api.get(`/events/${eventId}/checkout-preview`),
+
+    /**
+     * POST /events/{id}/register - Daftar event (auth)
+     * Mendukung data opsional (payment_method, payment_proof) jika ada sisa bayar
+     */
+    registerEvent: (eventId, data = null) => {
+        if (data instanceof FormData) {
+            return api.post(`/events/${eventId}/register`, data, {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            });
+        }
+        return api.post(`/events/${eventId}/register`, data || {});
+    },
 
     /**
      * POST /events/{id}/cancel - Batalkan event (admin)

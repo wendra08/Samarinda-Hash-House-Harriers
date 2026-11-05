@@ -63,6 +63,13 @@ class EventService
             $registrationType = 'paid';
             $amount = $event->price;
 
+            $walletService = app(MemberWalletService::class);
+            $checkout = $walletService->calculateEventCheckout($event, $participant);
+
+            $amount = $checkout['cash_due'];
+            $walletDeducted = $checkout['wallet_deducted'];
+            $discountAmount = $checkout['discount_amount'];
+
             $eligibility = $this->membershipService->checkEligibility($participant);
 
             if ($event->is_free_for_members && ($eligibility['is_eligible'] ?? false)) {
@@ -81,6 +88,8 @@ class EventService
                 $registration->update([
                     'registration_type' => $registrationType,
                     'amount' => $amount,
+                    'wallet_deducted' => $walletDeducted,
+                    'discount_amount' => $discountAmount,
                     'payment_status' => $status,
                     'is_membership_free' => $isMembershipFree,
                     'payment_id' => $paymentId,
@@ -95,10 +104,16 @@ class EventService
                     'participant_id' => $participant->id,
                     'registration_type' => $registrationType,
                     'amount' => $amount,
+                    'wallet_deducted' => $walletDeducted,
+                    'discount_amount' => $discountAmount,
                     'payment_status' => $status,
                     'is_membership_free' => $isMembershipFree,
                     'payment_id' => $paymentId,
                 ]);
+            }
+
+            if ($walletDeducted > 0) {
+                $walletService->deductForEvent($event, $participant, $registration, $walletDeducted);
             }
 
             $this->qrCodeService->generate($registration);

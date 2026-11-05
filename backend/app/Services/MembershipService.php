@@ -113,6 +113,8 @@ class MembershipService
                 "Membership {$plan?->name} telah aktif hingga {$history->end_date->format('d M Y')}."
             );
 
+            app(MemberWalletService::class)->creditFromMembership($history);
+
             return $history;
         });
     }
@@ -191,6 +193,8 @@ class MembershipService
                 'membership_activated',
                 "Membership {$plan?->name} diaktifkan hingga {$history->end_date->format('d M Y')}."
             );
+
+            app(MemberWalletService::class)->creditFromMembership($history);
         });
     }
 
@@ -242,6 +246,8 @@ class MembershipService
 
         foreach ($expired as $history) {
             $history->update(['status' => MembershipHistory::STATUS_EXPIRED]);
+
+            app(MemberWalletService::class)->expireHistory($history);
 
             try {
                 $this->notificationService->notifyParticipant(

@@ -12,13 +12,14 @@ import { formatRupiah, dateConverted } from "@/src/lib/utils";
 import ImageUpload from "@/src/components/ImageUpload";
 import SelectInput from "@/src/components/SelectInput";
 import Link from "next/link";
-import { StarIcon } from "@heroicons/react/24/solid"; // 🔥 Import icon
+import { StarIcon } from "@heroicons/react/24/solid";
 
 export default function MembershipPage() {
     const { user, isLoggedIn } = useAuth();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [status, setStatus] = useState(null);
+    const [walletData, setWalletData] = useState(null);
     const [history, setHistory] = useState([]);
     const [plans, setPlans] = useState([]);
     const [selectedPlan, setSelectedPlan] = useState("");
@@ -26,7 +27,7 @@ export default function MembershipPage() {
     const [paymentProof, setPaymentProof] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
-    // Ambil data membership
+    // Ambil data membership & wallet
     useEffect(() => {
         if (!isLoggedIn) {
             router.push("/members/detail");
@@ -36,10 +37,11 @@ export default function MembershipPage() {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const [statusRes, historyRes, plansRes] = await Promise.all([
+                const [statusRes, historyRes, plansRes, walletRes] = await Promise.all([
                     membershipService.getStatus(),
                     membershipService.getHistory(),
                     membershipService.getPlans(),
+                    membershipService.getWallet().catch(() => ({ data: { data: null } })),
                 ]);
 
                 const plansData = plansRes.data?.data || [];
@@ -47,6 +49,7 @@ export default function MembershipPage() {
                 
                 setStatus(statusRes.data?.data || null);
                 setHistory(historyRes.data?.data || []);
+                setWalletData(walletRes.data?.data || null);
             } catch (err) {
                 setPlans([]);
                 Swal.fire({
@@ -124,7 +127,7 @@ export default function MembershipPage() {
                         formData.append("payment_proof", paymentProof);
                     }
                 } else {
-                    console.warn("⚠️ Unexpected paymentProof type:", typeof paymentProof);
+                    console.warn("Unexpected paymentProof type:", typeof paymentProof);
                 }
             }
 
@@ -139,7 +142,6 @@ export default function MembershipPage() {
                 window.location.reload();
             });
         } catch (err) {
-            
             const errorData = err.response?.data;
             let errorMessage = "Terjadi kesalahan";
             
@@ -229,6 +231,8 @@ export default function MembershipPage() {
 
     const isMemberActive = status?.is_membership_active || false;
     const membershipType = status?.membership_type || "none";
+    const currentWalletBalance = walletData?.wallet_balance ?? status?.wallet_balance ?? 0;
+    const eventHistory = walletData?.event_history || [];
 
     return (
         <Container className="flex flex-col w-full">
@@ -243,47 +247,68 @@ export default function MembershipPage() {
                                 Membership
                             </h1>
                             <p className="text-neutral-dark mt-2 text-center">
-                                Kelola membership kamu di SH3 Running Club
+                                Kelola membership & saldo e-wallet kamu di SH3 Running Club
                             </p>
                         </div>
                     </RevealSection>
 
-                    {/* Status Membership */}
+                    {/* Status Membership & Saldo E-Wallet */}
                     <RevealSection direction="up">
-                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-lg p-6 md:p-8 shadow-lg mb-6">
+                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
                             <h2 className="text-2xl font-bold font-young mb-4">Status Membership</h2>
                             
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <span className="font-semibold">Status: </span>
-                                    <span className={`font-bold ${isMemberActive ? "text-green-600" : "text-red-500"}`}>
+                                    <span className="font-semibold text-neutral-dark">Status: </span>
+                                    <span className={`font-bold ${isMemberActive ? "text-emerald-700" : "text-rose-600"}`}>
                                         {isMemberActive ? "Aktif" : "Tidak Aktif"}
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="font-semibold">Tipe: </span>
-                                    <span>{membershipType !== "none" ? membershipType : "-"}</span>
+                                    <span className="font-semibold text-neutral-dark">Tipe: </span>
+                                    <span className="font-bold text-primary-darker">
+                                        {membershipType === "tahunan" ? "1 Tahun (Diskon 10%)" :
+                                         membershipType === "setengah_tahun" ? "6 Bulan (Diskon 5%)" :
+                                         membershipType !== "none" ? membershipType : "Non Member"}
+                                    </span>
                                 </div>
                                 {isMemberActive && (
                                     <>
                                         <div>
-                                            <span className="font-semibold">Mulai: </span>
-                                            <span>{status?.membership_start_date ? dateConverted(status.membership_start_date) : "-"}</span>
+                                            <span className="font-semibold text-neutral-dark">Mulai: </span>
+                                            <span className="text-slate-700">{status?.membership_start_date ? dateConverted(status.membership_start_date) : "-"}</span>
                                         </div>
                                         <div>
-                                            <span className="font-semibold">Berakhir: </span>
-                                            <span className="text-red-500 font-bold">
+                                            <span className="font-semibold text-neutral-dark">Berakhir: </span>
+                                            <span className="text-rose-600 font-bold">
                                                 {status?.membership_end_date ? dateConverted(status.membership_end_date) : "-"}
                                             </span>
                                         </div>
                                     </>
+                                )}
+
+                                {/* Saldo E-Wallet Card */}
+                                {isMemberActive && (
+                                    <div className="md:col-span-2 mt-2 pt-4 border-t border-neutral-normal/30 flex flex-col sm:flex-row sm:items-center justify-between bg-amber-50/80 p-4 rounded-xl border border-amber-200 gap-3">
+                                        <div>
+                                            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                                                Saldo E-Wallet Membership
+                                            </span>
+                                            <p className="text-2xl font-extrabold text-amber-900 mt-0.5">
+                                                Rp {formatRupiah(currentWalletBalance)}
+                                            </p>
+                                            <p className="text-xs text-amber-800/80 mt-1">
+                                                Otomatis dipotong saat mendaftar event mingguan dengan diskon membership. Saldo Anda tidak hangus saat tutup buku selama masa membership masih aktif.
+                                            </p>
+                                        </div>
+                                    </div>
                                 )}
                             </div>
 
                             {isMemberActive && (
                                 <button
                                     onClick={handleCancel}
-                                    className="mt-4 px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-bold rounded-md transition-colors"
+                                    className="mt-5 px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-lg transition-colors"
                                 >
                                     Batalkan Membership
                                 </button>
@@ -291,16 +316,76 @@ export default function MembershipPage() {
                         </div>
                     </RevealSection>
 
-                    {/* Daftar Plan */}
+                    {/* Riwayat Event & Pemotongan Saldo Member */}
+                    {eventHistory.length > 0 && (
+                        <RevealSection direction="up">
+                            <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
+                                <h2 className="text-2xl font-bold font-young mb-1">Riwayat Event & Pemotongan Saldo</h2>
+                                <p className="text-xs text-neutral-dark mb-4">
+                                    Catatan event mingguan yang kamu ikuti dengan pemotongan saldo membership
+                                </p>
+
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-left">
+                                        <thead>
+                                            <tr className="bg-primary-light-active text-xs">
+                                                <th className="px-4 py-2.5 font-bold">Nama Event</th>
+                                                <th className="px-4 py-2.5 font-bold">Tanggal</th>
+                                                <th className="px-4 py-2.5 font-bold text-right">Biaya Normal</th>
+                                                <th className="px-4 py-2.5 font-bold text-right">Potong Saldo</th>
+                                                <th className="px-4 py-2.5 font-bold text-right">Bayar Tunai</th>
+                                                <th className="px-4 py-2.5 font-bold text-center">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-light text-xs">
+                                            {eventHistory.map((ev) => (
+                                                <tr key={ev.id} className="hover:bg-primary-light/60">
+                                                    <td className="px-4 py-2.5 font-semibold text-primary-darker">{ev.event_title}</td>
+                                                    <td className="px-4 py-2.5 text-neutral-dark">{ev.event_date ? dateConverted(ev.event_date) : "-"}</td>
+                                                    <td className="px-4 py-2.5 text-right font-medium">Rp {formatRupiah(ev.base_price)}</td>
+                                                    <td className="px-4 py-2.5 text-right font-bold text-emerald-700">
+                                                        {ev.wallet_deducted > 0 ? `-Rp ${formatRupiah(ev.wallet_deducted)}` : "-"}
+                                                    </td>
+                                                    <td className="px-4 py-2.5 text-right text-neutral-dark">
+                                                        {ev.cash_paid > 0 ? `Rp ${formatRupiah(ev.cash_paid)}` : "Lunas (Saldo)"}
+                                                    </td>
+                                                    <td className="px-4 py-2.5 text-center">
+                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
+                                                            {ev.payment_status}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr className="bg-amber-50/90 border-t-2 border-amber-300">
+                                                <td colSpan={3} className="px-4 py-3 text-sm font-bold text-amber-950">
+                                                    Sisa Saldo Membership:
+                                                </td>
+                                                <td colSpan={3} className="px-4 py-3 text-right text-base font-extrabold text-amber-900">
+                                                    Rp {formatRupiah(currentWalletBalance)}
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </RevealSection>
+                    )}
+
+                    {/* Daftar Paket Membership */}
                     <RevealSection direction="up">
-                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-lg p-6 md:p-8 shadow-lg mb-6">
-                            <h2 className="text-2xl font-bold font-young mb-4">Paket Membership</h2>
+                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
+                            <h2 className="text-2xl font-bold font-young mb-2">Beli / Perpanjang Membership</h2>
+                            <p className="text-xs text-neutral-dark mb-4">
+                                Nikmati diskon pendaftaran event mingguan (10% untuk 1 Tahun / 5% untuk 6 Bulan) dan saldo e-wallet otomatis senilai harga paket.
+                            </p>
                             
                             {!plans || plans.length === 0 ? (
                                 <p className="text-neutral-dark">Belum ada paket membership tersedia.</p>
                             ) : (
                                 <form onSubmit={handleSubscribe} className="flex flex-col gap-4">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {plans.map((plan, index) => {
                                             const planKey = plan.key || plan.type || String(plan.id || index);
                                             const isSelected = selectedPlan === planKey || selectedPlan === plan.id;
@@ -308,7 +393,7 @@ export default function MembershipPage() {
                                             return (
                                                 <label
                                                     key={planKey}
-                                                    className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
+                                                    className={`border-2 rounded-xl p-4 cursor-pointer transition-all ${
                                                         isSelected
                                                             ? "border-secondary-bg bg-secondary-bg/10 ring-2 ring-secondary-bg"
                                                             : "border-neutral-normal hover:border-secondary-bg/50 hover:bg-primary-light/50"
@@ -327,19 +412,21 @@ export default function MembershipPage() {
                                                             className="mt-1 w-4 h-4 accent-secondary-bg cursor-pointer"
                                                         />
                                                         <div className="flex-1">
-                                                            <h3 className="font-bold text-lg">{plan.name || "Paket"}</h3>
-                                                            <p className="text-sm text-neutral-dark">{plan.description || "-"}</p>
-                                                            <p className="text-xl font-bold text-secondary-bg mt-2">
+                                                            <div className="flex items-center justify-between">
+                                                                <h3 className="font-bold text-base text-primary-darker">{plan.name || "Paket"}</h3>
+                                                                {plan.discount_percentage > 0 && (
+                                                                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">
+                                                                        Diskon {plan.discount_percentage}%
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-neutral-dark mt-1">{plan.description || "-"}</p>
+                                                            <p className="text-xl font-extrabold text-secondary-bg mt-2">
                                                                 Rp {formatRupiah(plan.price || 0)}
                                                             </p>
-                                                            <p className="text-xs text-neutral-dark">
-                                                                Durasi: {plan.duration || 0} {plan.duration_unit || "bulan"}
+                                                            <p className="text-[11px] text-neutral-dark/80 mt-0.5">
+                                                                Masa Aktif: {plan.duration || 0} {plan.duration_unit || "bulan"} &bull; E-Wallet: Rp {formatRupiah(plan.price || 0)}
                                                             </p>
-                                                            {plan.discount_percentage > 0 && (
-                                                                <span className="inline-block mt-1 px-2 py-0.5 bg-green-100 text-green-700 text-xs font-bold rounded-full">
-                                                                    Diskon {plan.discount_percentage}%
-                                                                </span>
-                                                            )}
                                                         </div>
                                                     </div>
                                                 </label>
@@ -348,7 +435,7 @@ export default function MembershipPage() {
                                     </div>
 
                                     {selectedPlan && (
-                                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-700 text-sm">
+                                        <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800 text-xs">
                                             Paket terpilih: <span className="font-bold">
                                                 {plans.find(p => (p.key || p.type || String(p.id)) === selectedPlan)?.name || selectedPlan}
                                             </span>
@@ -361,8 +448,8 @@ export default function MembershipPage() {
                                         label="Metode Pembayaran"
                                         placehold="Pilih metode pembayaran..."
                                         options={[
-                                            { value: "transfer", label: "Transfer Bank" },
-                                            { value: "qris", label: "QRIS" },
+                                            { value: "transfer", label: "Transfer Bank Mandiri" },
+                                            { value: "qris", label: "QRIS SH3" },
                                             { value: "cash", label: "Tunai" },
                                         ]}
                                         value={paymentMethod}
@@ -372,63 +459,65 @@ export default function MembershipPage() {
 
                                     <ImageUpload
                                         id="payment_proof"
-                                        label="Upload Bukti Pembayaran"
+                                        label="Upload Bukti Pembayaran (Maks 5MB)"
                                         onChange={handleFileChange}
                                     />
 
                                     <button
                                         type="submit"
                                         disabled={submitting || !selectedPlan}
-                                        className={`py-3 rounded-md font-bold text-white transition ${
+                                        className={`py-3 rounded-xl font-bold text-white transition ${
                                             submitting || !selectedPlan
                                                 ? "bg-neutral-normal cursor-not-allowed"
-                                                : "bg-secondary-bg hover:bg-secondary-bg-hover"
+                                                : "bg-secondary-bg hover:bg-secondary-bg-hover cursor-pointer"
                                         }`}
                                     >
-                                        {submitting ? "Memproses..." : "Subscribe Membership"}
+                                        {submitting ? "Memproses..." : "Konfirmasi Pembelian Membership"}
                                     </button>
                                 </form>
                             )}
                         </div>
                     </RevealSection>
 
-                    {/* Riwayat Membership */}
+                    {/* Riwayat Langganan Membership */}
                     <RevealSection direction="up">
-                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-lg p-6 md:p-8 shadow-lg">
-                            <h2 className="text-2xl font-bold font-young mb-4">Riwayat Membership</h2>
+                        <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg">
+                            <h2 className="text-2xl font-bold font-young mb-4">Riwayat Langganan Membership</h2>
                             
                             {history.length === 0 ? (
-                                <p className="text-neutral-dark">Belum ada riwayat membership.</p>
+                                <p className="text-neutral-dark text-sm">Belum ada riwayat pembelian membership.</p>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse">
+                                    <table className="w-full border-collapse text-left">
                                         <thead>
-                                            <tr className="bg-primary-light-active">
-                                                <th className="px-4 py-2 text-left text-sm font-bold">Tipe</th>
-                                                <th className="px-4 py-2 text-left text-sm font-bold">Status</th>
-                                                <th className="px-4 py-2 text-left text-sm font-bold">Mulai</th>
-                                                <th className="px-4 py-2 text-left text-sm font-bold">Berakhir</th>
-                                                <th className="px-4 py-2 text-left text-sm font-bold">Harga</th>
+                                            <tr className="bg-primary-light-active text-xs">
+                                                <th className="px-4 py-2 font-bold">Tipe</th>
+                                                <th className="px-4 py-2 font-bold">Status</th>
+                                                <th className="px-4 py-2 font-bold">Mulai</th>
+                                                <th className="px-4 py-2 font-bold">Berakhir</th>
+                                                <th className="px-4 py-2 font-bold text-right">Harga</th>
                                             </tr>
                                         </thead>
-                                        <tbody>
+                                        <tbody className="divide-y divide-neutral-light text-xs">
                                             {history.map((item) => (
-                                                <tr key={item.id} className="border-b border-neutral-light">
-                                                    <td className="px-4 py-2 text-sm">{item.membership_type}</td>
-                                                    <td className="px-4 py-2 text-sm">
-                                                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                                                            item.status === "active" ? "bg-green-100 text-green-700" :
-                                                            item.status === "pending" ? "bg-yellow-100 text-yellow-700" :
-                                                            item.status === "expired" ? "bg-gray-100 text-gray-700" :
-                                                            item.status === "cancelled" ? "bg-red-100 text-red-700" :
-                                                            "bg-gray-100 text-gray-700"
+                                                <tr key={item.id} className="hover:bg-primary-light/50">
+                                                    <td className="px-4 py-2.5 font-semibold text-primary-darker">
+                                                        {item.membership_type === 'tahunan' ? 'Tahunan' :
+                                                         item.membership_type === 'setengah_tahun' ? '6 Bulan' : item.membership_type}
+                                                    </td>
+                                                    <td className="px-4 py-2.5">
+                                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                                            item.status === "active" ? "bg-emerald-100 text-emerald-800" :
+                                                            item.status === "pending" ? "bg-amber-100 text-amber-800" :
+                                                            item.status === "expired" ? "bg-slate-100 text-slate-700" :
+                                                            "bg-rose-100 text-rose-800"
                                                         }`}>
                                                             {item.status}
                                                         </span>
                                                     </td>
-                                                    <td className="px-4 py-2 text-sm">{dateConverted(item.start_date)}</td>
-                                                    <td className="px-4 py-2 text-sm">{dateConverted(item.end_date)}</td>
-                                                    <td className="px-4 py-2 text-sm font-bold">Rp {formatRupiah(item.price || 0)}</td>
+                                                    <td className="px-4 py-2.5 text-neutral-dark">{dateConverted(item.start_date)}</td>
+                                                    <td className="px-4 py-2.5 text-neutral-dark">{dateConverted(item.end_date)}</td>
+                                                    <td className="px-4 py-2.5 text-right font-bold text-primary-darker">Rp {formatRupiah(item.price || 0)}</td>
                                                 </tr>
                                             ))}
                                         </tbody>

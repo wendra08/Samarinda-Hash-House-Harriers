@@ -39,6 +39,11 @@ function getInitials(name) {
 
 function LeaderboardAvatar({ item, category, size = "md" }) {
     const [imgError, setImgError] = useState(false);
+
+    useEffect(() => {
+        setImgError(false);
+    }, [item?.id, item?.logo_url, item?.logo]);
+
     const logoSrc = !imgError ? getLogoUrl(item) : null;
 
     const sizeClasses = size === "lg" 
@@ -63,7 +68,7 @@ function LeaderboardAvatar({ item, category, size = "md" }) {
                 <div className={`${sizeClasses} rounded-full bg-white border-2 border-white/80 shadow-md flex items-center justify-center p-1.5 overflow-hidden shrink-0`}>
                     <img
                         src={logoSrc}
-                        alt={item.name}
+                        alt=""
                         className="w-full h-full object-contain"
                         onError={() => setImgError(true)}
                     />

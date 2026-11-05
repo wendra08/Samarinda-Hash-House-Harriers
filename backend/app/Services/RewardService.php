@@ -129,6 +129,17 @@ class RewardService
                     'adjusted_by' => $actor, 'note' => 'Sponsor '.$sponsor->name.' / '.$c->reference]);
             }
 
+            if (($data['kind'] ?? 'money') === 'money') {
+                app(\App\Services\FinanceService::class)->recordInflow(
+                    'sponsor_contribution',
+                    (int) round((float) $c->value),
+                    $c->reference,
+                    "Kontribusi sponsor uang tunai: {$sponsor->name} ({$c->reference})",
+                    $c->id,
+                    $actor
+                );
+            }
+
             return $c;
         }, 3);
     }

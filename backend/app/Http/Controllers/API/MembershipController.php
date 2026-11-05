@@ -97,6 +97,59 @@ class MembershipController extends Controller
         return response()->json(['message' => 'Membership dibatalkan.']);
     }
 
+    public function wallet(): JsonResponse
+    {
+        $participant = $this->currentParticipant();
+
+        if (! $participant) {
+            return response()->json(['message' => 'Profil peserta tidak ditemukan.'], 404);
+        }
+
+        $participant->load([
+            'membershipHistories' => fn ($q) => $q->latest('id'),
+            'eventParticipants' => fn ($q) => $q->with('event')->latest('id'),
+        ]);
+
+        $walletTransactions = \App\Models\MembershipWalletTransaction::where('participant_id', $participant->id)
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        $eventHistories = $participant->eventParticipants->map(function ($ep) {
+            return [
+                'id' => $ep->id,
+                'event_id' => $ep->event_id,
+                'event_title' => $ep->event?->title ?? 'Event',
+                'event_date' => $ep->event?->start_date,
+                'base_price' => (int) round((float) ($ep->event?->price ?? 0)),
+                'discount_amount' => (int) ($ep->discount_amount ?? 0),
+                'wallet_deducted' => (int) ($ep->wallet_deducted ?? 0),
+                'cash_paid' => (int) ($ep->amount ?? 0),
+                'payment_status' => $ep->payment_status,
+                'registered_at' => $ep->created_at?->toIso8601String(),
+            ];
+        });
+
+        $totalDeposited = (int) $walletTransactions->where('type', 'CREDIT')->sum('amount');
+        $totalUsed = (int) $walletTransactions->where('type', 'DEBIT')->sum('amount');
+
+        return response()->json([
+            'data' => [
+                'wallet_balance' => (int) $participant->wallet_balance,
+                'is_active_member' => $participant->isMembershipActive(),
+                'membership_type' => $participant->membership_type,
+                'membership_expires_at' => $participant->membership_expires_at?->toDateString(),
+                'summary' => [
+                    'total_deposited' => $totalDeposited,
+                    'total_used' => $totalUsed,
+                    'remaining_wallet' => (int) $participant->wallet_balance,
+                ],
+                'event_history' => $eventHistories,
+                'transactions' => $walletTransactions,
+            ],
+        ]);
+    }
+
     private function currentParticipant()
     {
         return auth()->user()?->participants()->first();
