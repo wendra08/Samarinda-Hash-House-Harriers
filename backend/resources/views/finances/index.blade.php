@@ -39,7 +39,7 @@
                 </svg>
             </div>
             <div class="flex-1">
-                <h3 class="text-base font-bold text-slate-800">Siklus Keuangan & E-Wallet Membership (Tutup Buku 31 Des 2026)</h3>
+                <h3 class="text-base font-bold text-slate-800">Siklus Keuangan & E-Wallet Membership (Tutup Buku Setiap 31 Desember Setiap Tahunnya)</h3>
                 <p class="mt-1 text-sm text-slate-600 leading-relaxed">
                     Uang pembelian membership secara fisik telah masuk ke rekening SH3, namun di sistem diakui sebagai <strong>dana titipan member</strong> (E-Wallet). Saldo baru terealisasi menjadi <strong>kas SH3</strong> ketika member mendaftar event (dipotong diskon 10%/5%) atau saat durasi membership berakhir dan masih tersisa saldo.
                 </p>
@@ -54,7 +54,7 @@
                     </span>
                     <span class="inline-flex items-center gap-1.5 text-amber-700">
                         <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                        Saldo sisa tetap berlaku saat tutup buku selama durasi membership masih aktif
+                        Saldo sisa tetap berlaku saat tutup buku 31 Desember setiap tahunnya selama durasi membership masih aktif
                     </span>
                 </div>
             </div>

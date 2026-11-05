@@ -10,6 +10,18 @@ class Sh3Expense extends Model
 {
     use HasFactory;
 
+    public const CATEGORIES = [
+        'operasional' => 'Operasional & Kesekretariatan',
+        'konsumsi' => 'Konsumsi & On-On',
+        'jalur_marking' => 'Pemasangan Kertas & Rute Trail',
+        'logistik' => 'Logistik & Perlengkapan',
+        'medis_p3k' => 'P3K & Tim Medis',
+        'merchandise' => 'Produksi Merchandise',
+        'hadiah_doorprize' => 'Hadiah & Doorprize Event',
+        'sewa' => 'Sewa Tempat / Kendaraan',
+        'lainnya' => 'Lain-lain',
+    ];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -32,14 +44,6 @@ class Sh3Expense extends Model
 
     public function categoryLabel(): string
     {
-        return match ($this->category) {
-            'konsumsi' => 'Konsumsi & Minuman',
-            'jalur_marking' => 'Jalur & Marking Trail',
-            'logistik' => 'Logistik & Perlengkapan',
-            'operasional' => 'Operasional Sekretariat',
-            'sewa' => 'Sewa Tempat / Kendaraan',
-            default => 'Lain-lain',
-        };
+        return self::CATEGORIES[$this->category] ?? 'Lain-lain';
     }
 }
-

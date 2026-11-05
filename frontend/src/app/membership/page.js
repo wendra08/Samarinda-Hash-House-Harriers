@@ -298,7 +298,7 @@ export default function MembershipPage() {
                                                 Rp {formatRupiah(currentWalletBalance)}
                                             </p>
                                             <p className="text-xs text-amber-800/80 mt-1">
-                                                Otomatis dipotong saat mendaftar event mingguan dengan diskon membership. Saldo Anda tidak hangus saat tutup buku selama masa membership masih aktif.
+                                                Otomatis dipotong saat mendaftar event mingguan dengan diskon membership. Saldo Anda tidak hangus saat tutup buku 31 Desember setiap tahunnya selama masa membership masih aktif.
                                             </p>
                                         </div>
                                     </div>

@@ -81,7 +81,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4 gap-3">
             <div>
                 <h4 class="text-base font-bold text-slate-900">Daftar Saldo & Penggunaan Dana Member</h4>
-                <p class="text-xs text-slate-500">Saldo e-wallet member tidak hangus pada tutup buku selama masa membership masih aktif</p>
+                <p class="text-xs text-slate-500">Saldo e-wallet member tidak hangus pada tutup buku 31 Desember setiap tahunnya selama masa membership masih aktif</p>
             </div>
 
             <form method="GET" action="{{ route('admin.finances.members') }}" class="flex items-center gap-2">
@@ -131,9 +131,9 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-6 py-3.5 text-xs">
-                                @if($member->membership_expires_at)
+                                @if($member->membership_end_date)
                                     <div class="{{ $isActive ? 'text-slate-700 font-medium' : 'text-rose-600' }}">
-                                        s/d {{ $member->membership_expires_at->format('d M Y') }}
+                                        s/d {{ $member->membership_end_date->format('d M Y') }}
                                     </div>
                                     <span class="text-[10px] {{ $isActive ? 'text-emerald-600' : 'text-rose-500' }}">
                                         {{ $isActive ? 'Aktif' : 'Sudah Berakhir' }}

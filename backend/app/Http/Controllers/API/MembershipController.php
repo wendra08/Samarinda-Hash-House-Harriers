@@ -138,7 +138,8 @@ class MembershipController extends Controller
                 'wallet_balance' => (int) $participant->wallet_balance,
                 'is_active_member' => $participant->isMembershipActive(),
                 'membership_type' => $participant->membership_type,
-                'membership_expires_at' => $participant->membership_expires_at?->toDateString(),
+                'membership_end_date' => $participant->membership_end_date?->toDateString(),
+                'membership_expires_at' => $participant->membership_end_date?->toDateString(),
                 'summary' => [
                     'total_deposited' => $totalDeposited,
                     'total_used' => $totalUsed,

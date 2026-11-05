@@ -66,7 +66,7 @@ class FinanceController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('hash_number', 'like', "%{$search}%");
+                  ->orWhere('hash_id', 'like', "%{$search}%");
             });
         }
 
@@ -81,8 +81,10 @@ class FinanceController extends Controller
             return $p;
         });
 
-        $totalActiveMembers = Participant::where('membership_type', '!=', 'non_member')
-            ->where('membership_expires_at', '>=', now())
+        $totalActiveMembers = Participant::where('is_active', true)
+            ->where('membership_type', '!=', 'none')
+            ->where('membership_type', '!=', 'non_member')
+            ->whereDate('membership_end_date', '>=', now())
             ->count();
 
         $totalFloatingWallet = (int) Participant::sum('wallet_balance');
