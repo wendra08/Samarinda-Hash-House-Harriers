@@ -62,6 +62,9 @@ class FinanceService
      */
     public function getDashboardSummary(?int $year = null, bool $allYears = false): array
     {
+        // Ensure weekly Sunday membership e-wallet deductions are up to date
+        app(MemberWalletService::class)->processWeeklySundayDeductions();
+
         if (!$allYears && $year === null) {
             $year = (int) date('Y');
         }
@@ -74,20 +77,25 @@ class FinanceService
         // 1. Total Member Wallet (Dana titipan yang masih mengendap di seluruh member)
         $totalMemberWalletBalance = (int) Participant::sum('wallet_balance');
 
-        // 2. Breakdown Uang Masuk ke SH3
+        // 2. Breakdown Uang Masuk ke SH3 (tanpa membership_forfeit)
         $inflows = (clone $ledgerQuery)
             ->where('type', 'IN')
+            ->whereIn('source_type', [
+                'membership_deduction',
+                'event_payment',
+                'sponsor_contribution',
+                'merchandise_sale',
+            ])
             ->selectRaw('source_type, SUM(amount) as total')
             ->groupBy('source_type')
             ->pluck('total', 'source_type');
 
         $membershipDeduction = (int) ($inflows['membership_deduction'] ?? 0);
-        $membershipForfeit = (int) ($inflows['membership_forfeit'] ?? 0);
         $eventPayment = (int) ($inflows['event_payment'] ?? 0);
         $sponsorContribution = (int) ($inflows['sponsor_contribution'] ?? 0);
         $merchandiseSale = (int) ($inflows['merchandise_sale'] ?? 0);
 
-        $totalSh3Inflow = $membershipDeduction + $membershipForfeit + $eventPayment + $sponsorContribution + $merchandiseSale;
+        $totalSh3Inflow = $membershipDeduction + $eventPayment + $sponsorContribution + $merchandiseSale;
 
         // 3. Pengeluaran SH3
         $totalSh3Expense = (int) (clone $ledgerQuery)
@@ -121,7 +129,6 @@ class FinanceService
             'total_physical_bank_estimate' => $totalPhysicalBankEstimate,
             'inflows' => [
                 'membership_deduction' => $membershipDeduction,
-                'membership_forfeit' => $membershipForfeit,
                 'event_payment' => $eventPayment,
                 'sponsor_contribution' => $sponsorContribution,
                 'merchandise_sale' => $merchandiseSale,

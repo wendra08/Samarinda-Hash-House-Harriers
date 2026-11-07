@@ -32,8 +32,7 @@ class MembershipPricingService
     }
 
     /**
-     * Period with the global year-end boundary.
-     * actual_end = min(normal_end, December 31 of the start year).
+     * Period calculation matching full plan duration (12 months / 6 months) without year-end truncation.
      *
      * @return array{start_date:string,normal_end_date:string,year_end_date:string,actual_end_date:string}
      */
@@ -48,13 +47,12 @@ class MembershipPricingService
             default  => $start->copy()->addMonths($plan->duration),
         };
 
-        $yearEnd = Carbon::create($start->year, 12, 31)->startOfDay();
-        $actualEnd = $normalEnd->lt($yearEnd) ? $normalEnd : $yearEnd;
+        $actualEnd = $normalEnd->copy();
 
         return [
             'start_date'      => $start->toDateString(),
             'normal_end_date' => $normalEnd->toDateString(),
-            'year_end_date'   => $yearEnd->toDateString(),
+            'year_end_date'   => $actualEnd->toDateString(),
             'actual_end_date' => $actualEnd->toDateString(),
         ];
     }

@@ -3,7 +3,9 @@
 namespace App\Livewire;
 
 use App\Models\EventParticipant;
+use App\Models\MembershipWalletTransaction;
 use App\Models\Participant;
+use App\Services\MemberWalletService;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -33,10 +35,13 @@ class FinanceMemberMonitor extends Component
 
     public function render()
     {
+        app(MemberWalletService::class)->processWeeklySundayDeductions();
+
         $query = Participant::query()
             ->with([
                 'membershipHistories' => fn ($q) => $q->latest('id'),
-                'eventParticipants' => fn ($q) => $q->where('wallet_deducted', '>', 0),
+                'eventParticipants',
+                'walletTransactions' => fn ($q) => $q->where('type', 'DEBIT'),
             ])
             ->where(function ($q) {
                 $q->where('membership_type', '!=', 'non_member')
@@ -64,7 +69,7 @@ class FinanceMemberMonitor extends Component
 
         // Calculate member deductions for each participant
         $participants->getCollection()->transform(function (Participant $p) {
-            $p->total_event_deducted = (int) $p->eventParticipants->sum('wallet_deducted');
+            $p->total_event_deducted = (int) $p->walletTransactions->sum('amount');
             return $p;
         });
 
@@ -75,7 +80,7 @@ class FinanceMemberMonitor extends Component
             ->count();
 
         $totalFloatingWallet = (int) Participant::sum('wallet_balance');
-        $totalRealizedFromMembers = (int) EventParticipant::sum('wallet_deducted');
+        $totalRealizedFromMembers = (int) MembershipWalletTransaction::where('type', 'DEBIT')->sum('amount');
 
         return view('livewire.finance-member-monitor', [
             'participants' => $participants,

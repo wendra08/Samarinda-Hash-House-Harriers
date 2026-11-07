@@ -80,33 +80,75 @@ class RewardService
     }
 
     /**
-     * Award points for event participation paid via e-wallet deduction.
+     * Award points for event participation via active membership.
+     * Uses the full base event price (at least 1 full point rate) so membership holders
+     * always receive points when registering for an event.
      */
     public function awardEventParticipation(\App\Models\EventParticipant $ep, int $amount): void
     {
-        if ($amount <= 0) {
-            return;
-        }
         $p = Participant::lockForUpdate()->find($ep->participant_id);
         if (! $p || ! $this->isMember($p)) {
             return;
         }
-        if (PointTransaction::where('source_type', 'event_participation')->where('source_id', $ep->id)->exists()) {
-            return;
-        }
+
         $rate = $this->settings()->rupiah_per_point;
-        [$points, $delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $amount * 100), $rate);
+        $eventBasePrice = (int) round((float) ($ep->event?->price ?? 0));
+        $eligibleAmount = max($amount, $eventBasePrice, $rate);
+
+        $existingTx = PointTransaction::where('source_type', 'event_participation')
+            ->where('source_id', $ep->id)
+            ->first();
+
+        if ($existingTx) {
+            if ((int) $existingTx->amount > 0) {
+                return;
+            }
+            // Repair previously recorded 0-point transaction caused by discounted wallet amount < rate
+            $this->undoRemainder('participant', $p->id, 'member', (int) $existingTx->remainder_delta);
+            $existingTx->delete();
+        }
+
+        [$points, $delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $eligibleAmount * 100), $rate);
         $this->credit($p, [
             'amount' => $points,
             'source_type' => 'event_participation',
             'source_id' => $ep->id,
             'reward_category' => 'member',
-            'eligible_amount' => $amount,
+            'eligible_amount' => $eligibleAmount,
             'point_rate' => $rate,
             'remainder_delta' => $delta,
             'adjusted_by' => null,
             'note' => 'Keikutsertaan Event ' . ($ep->event?->title ?? '#' . $ep->event_id),
         ]);
+    }
+
+    /**
+     * Ensure all confirmed membership event registrations have their points properly awarded.
+     */
+    public function syncMembershipEventPoints(): void
+    {
+        $registrations = \App\Models\EventParticipant::with('event')
+            ->where('payment_status', 'confirmed')
+            ->where(function ($q) {
+                $q->where('registration_type', 'membership')
+                  ->orWhere('is_membership_free', true)
+                  ->orWhere('wallet_deducted', '>', 0);
+            })
+            ->get();
+
+        foreach ($registrations as $ep) {
+            $hasValidTx = PointTransaction::where('source_type', 'event_participation')
+                ->where('source_id', $ep->id)
+                ->where('amount', '>', 0)
+                ->exists();
+
+            if (! $hasValidTx) {
+                DB::transaction(function () use ($ep) {
+                    $basePrice = max((int) round((float) ($ep->event?->price ?? 0)), 25000);
+                    $this->awardEventParticipation($ep, $basePrice);
+                });
+            }
+        }
     }
 
     public function reversePayment(Payment $payment, int $actor): void
@@ -230,6 +272,9 @@ class RewardService
 
     public function summary(Participant $p): array
     {
+        $this->syncMembershipEventPoints();
+        $p->refresh();
+
         $totals = PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])
             ->selectRaw('reward_category, SUM(amount) as total')->groupBy('reward_category')->pluck('total', 'reward_category');
         $tiers = collect($this->settings()->tiers)->sortBy('minimum');
@@ -245,6 +290,8 @@ class RewardService
 
     public function memberRanking()
     {
+        $this->syncMembershipEventPoints();
+
         return Participant::query()->whereHas('user', fn ($q) => $q->where('role', 'participant'))
             ->join('point_transactions as pt', 'pt.participant_id', '=', 'participants.id')->where('pt.reward_category', 'member')
             ->select('participants.id', 'participants.name', 'participants.hash_id', 'participants.tier_points')->selectRaw('SUM(pt.amount) as points, RANK() OVER (ORDER BY SUM(pt.amount) DESC) as `rank`')

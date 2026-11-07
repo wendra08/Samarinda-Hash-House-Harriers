@@ -61,18 +61,18 @@ class EventService
 
             $isMembershipFree = false;
             $registrationType = 'paid';
-            $amount = $event->price;
 
             $walletService = app(MemberWalletService::class);
+            $isMajorEvent = $walletService->isMajorEvent($event);
             $checkout = $walletService->calculateEventCheckout($event, $participant);
 
             $amount = $checkout['cash_due'];
-            $walletDeducted = $checkout['wallet_deducted'];
+            $walletDeducted = 0; // E-wallet is deducted automatically every Sunday, not per event registration
             $discountAmount = $checkout['discount_amount'];
 
             $eligibility = $this->membershipService->checkEligibility($participant);
 
-            if ($event->is_free_for_members && ($eligibility['is_eligible'] ?? false)) {
+            if (! $isMajorEvent && $event->is_free_for_members && ($eligibility['is_eligible'] ?? false)) {
                 $registrationType = 'membership';
                 $amount = 0;
                 $isMembershipFree = true;
@@ -112,9 +112,9 @@ class EventService
                 ]);
             }
 
-            if ($walletDeducted > 0) {
-                $walletService->deductForEvent($event, $participant, $registration, $walletDeducted);
-                app(\App\Services\RewardService::class)->awardEventParticipation($registration, $walletDeducted);
+            if ($isMembershipFree || $registrationType === 'membership') {
+                $baseEventPrice = max((int) round((float) $event->price), 25000);
+                app(\App\Services\RewardService::class)->awardEventParticipation($registration, $baseEventPrice);
             }
 
             $this->qrCodeService->generate($registration);

@@ -217,6 +217,10 @@ class EventController extends Controller
                 'end_date' => $event->end_date,
                 'status' => $event->status,
                 'price' => $event->price,
+                'category' => $event->category ? [
+                    'id' => $event->category->id,
+                    'name' => $event->category->name,
+                ] : null,
                 'event_participant_id' => $ep->id,
                 'order' => [
                     'id' => $ep->id,

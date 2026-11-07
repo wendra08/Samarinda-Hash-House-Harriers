@@ -59,18 +59,26 @@ export default function RegisterEvent() {
   const router = useRouter();
 
   // Cek apakah user adalah member aktif & perhitungan checkout
-  const isMember = (user?.membership_type && user.membership_type !== "none") || checkout?.is_member;
-  const isFreeForMembers = event?.is_free_for_members === true;
+  const isMajorEvent =
+    String(event?.category?.name || "").toLowerCase() === "major events" ||
+    event?.is_free_for_members === false;
+  const isMember =
+    !isMajorEvent &&
+    ((user?.membership_type && user.membership_type !== "none") ||
+      checkout?.is_member);
+  const isFreeForMembers = !isMajorEvent && event?.is_free_for_members === true;
   const isEventFree =
     event?.price === 0 || event?.price === "0" || event?.price === null;
 
   const basePrice = checkout ? checkout.base_price : (Number(event?.price) || 0);
-  const discountAmount = checkout ? checkout.discount_amount : 0;
-  const discountPct = checkout ? checkout.discount_percentage : 0;
-  const walletDeducted = checkout ? checkout.wallet_deducted : 0;
-  const cashDue = checkout ? checkout.cash_due : (isEventFree || (isMember && isFreeForMembers) ? 0 : basePrice);
-  const isFullyPaidByWallet = checkout ? checkout.is_fully_paid_by_wallet : (cashDue === 0);
-  const availableWallet = checkout ? checkout.available_wallet : 0;
+  const cashDue = checkout
+    ? checkout.cash_due
+    : isEventFree || (isMember && isFreeForMembers)
+      ? 0
+      : basePrice;
+  const isFullyPaidByWallet = checkout
+    ? checkout.is_fully_paid_by_wallet
+    : cashDue === 0;
 
   // Fungsi generate QR dari string
   const generateQR = async (qrString) => {
@@ -247,9 +255,8 @@ export default function RegisterEvent() {
           ticket_code: qrString,
         });
 
-        const successText = (walletDeducted > 0)
-          ? `Biaya pendaftaran sebesar Rp ${formatRupiah(walletDeducted)} dipotong dari saldo e-wallet membership kamu (Diskon ${discountPct}%). Tiket QR kamu sudah aktif!`
-          : "Pendaftaran berhasil! Tiket dan QR Code kamu sudah aktif.";
+        const successText =
+          "Pendaftaran berhasil! Tiket dan QR Code kamu sudah aktif.";
 
         Swal.fire({
           icon: "success",
@@ -611,39 +618,6 @@ export default function RegisterEvent() {
                 )}
               </section>
 
-              {/* INFO POTONGAN E-WALLET / MEMBER GRATIS */}
-              {isMember && walletDeducted > 0 && isFullyPaidByWallet && (
-                <section className="rounded-2xl bg-emerald-50 border border-emerald-300 p-6 flex items-start gap-3.5 shadow-2xs">
-                  <SparklesIcon className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-base font-bold font-display text-emerald-900">
-                      Benefit Membership: Lunas dari Saldo E-Wallet!
-                    </h3>
-                    <p className="text-sm text-emerald-800/90 mt-1 text-pretty">
-                      Sebagai member aktif SH3, Anda mendapat diskon <strong>{discountPct}%</strong>. Biaya tiket sebesar <strong>Rp {formatRupiah(walletDeducted)}</strong> langsung dipotong dari saldo e-wallet Anda. Sisa saldo e-wallet: <strong>Rp {formatRupiah(Math.max(0, availableWallet - walletDeducted))}</strong>.
-                    </p>
-                    <p className="text-xs text-emerald-700 font-semibold mt-2">
-                      &bull; Anda tidak perlu transfer bank atau upload bukti transfer. Cukup klik tombol di sebelah kanan untuk langsung mendaftar.
-                    </p>
-                  </div>
-                </section>
-              )}
-
-              {/* INFO SPLIT PAYMENT E-WALLET */}
-              {isMember && walletDeducted > 0 && !isFullyPaidByWallet && cashDue > 0 && (
-                <section className="rounded-2xl bg-amber-50 border border-amber-300 p-6 flex items-start gap-3.5 shadow-2xs">
-                  <SparklesIcon className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-base font-bold font-display text-amber-900">
-                      Pembayaran Sebagian (Split Payment Saldo Member)
-                    </h3>
-                    <p className="text-sm text-amber-800/90 mt-1 text-pretty">
-                      Saldo e-wallet membership Anda sebesar <strong>Rp {formatRupiah(walletDeducted)}</strong> telah dipotong otomatis (setelah diskon member {discountPct}%). Anda hanya perlu membayar sisa tagihan sebesar <strong>Rp {formatRupiah(cashDue)}</strong> melalui transfer di bawah ini.
-                    </p>
-                  </div>
-                </section>
-              )}
-
               {/* PAYMENT PROCESS - HANYA DITAMPILKAN JIKA ADA SISA TAGIHAN (cashDue > 0) */}
               {!isPaid &&
                 !isPending &&
@@ -828,10 +802,6 @@ export default function RegisterEvent() {
                   <h2 className="text-lg font-bold font-display">
                     Rincian Pendaftaran
                   </h2>
-                  <p className="text-xs text-primary-light/70 mt-0.5">
-                    Penyelenggara:{" "}
-                    {event.creator?.name || "Samarinda Hash House Harriers"}
-                  </p>
                 </div>
 
                 <div className="p-6 flex flex-col gap-4">
@@ -871,32 +841,12 @@ export default function RegisterEvent() {
                       </dd>
                     </div>
 
-                    {discountAmount > 0 && (
-                      <div className="flex justify-between gap-4 text-emerald-700">
-                        <dt className="font-medium">Diskon Member ({discountPct}%)</dt>
-                        <dd className="font-bold lining-nums">
-                          -Rp {formatRupiah(discountAmount)}
-                        </dd>
-                      </div>
-                    )}
-
-                    {walletDeducted > 0 && (
-                      <div className="flex justify-between gap-4 text-amber-700">
-                        <dt className="font-medium">Potong Saldo E-Wallet</dt>
-                        <dd className="font-bold lining-nums">
-                          -Rp {formatRupiah(walletDeducted)}
-                        </dd>
-                      </div>
-                    )}
-
                     <div className="pt-3 border-t border-tertiary-light-active flex justify-between items-baseline gap-4">
                       <dt className="text-base font-bold text-primary-darker">
                         Total Bayar
                       </dt>
                       <dd className="text-2xl font-bold font-display text-secondary-dark lining-nums">
-                        {cashDue === 0
-                          ? (walletDeducted > 0 ? "LUNAS (Saldo Member)" : "GRATIS")
-                          : `Rp ${formatRupiah(cashDue)}`}
+                        {cashDue === 0 ? "GRATIS" : `Rp ${formatRupiah(cashDue)}`}
                       </dd>
                     </div>
                   </dl>
@@ -916,8 +866,8 @@ export default function RegisterEvent() {
                         {submitLoading
                           ? "Memproses..."
                           : isFullyPaidByWallet
-                            ? (walletDeducted > 0 ? "Daftar Event (Potong Saldo Membership)" : "Daftar Gratis")
-                            : (walletDeducted > 0 ? "Bayar Sisa Tagihan & Konfirmasi" : "Konfirmasi Pembayaran")}
+                            ? "Daftar Sekarang"
+                            : "Konfirmasi Pembayaran"}
                       </button>
                     )}
 

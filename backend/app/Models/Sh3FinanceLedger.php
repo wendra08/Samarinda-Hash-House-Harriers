@@ -11,9 +11,8 @@ class Sh3FinanceLedger extends Model
     use HasFactory;
 
     public const SOURCE_LABELS = [
-        'membership_deduction' => 'Potongan Saldo Member',
-        'membership_forfeit' => 'Hangus Masa Membership',
-        'event_payment' => 'Pembayaran Event',
+        'membership_deduction' => 'Pemasukkan Mingguan Membership',
+        'event_payment' => 'Pemasukkan Mingguan Member',
         'sponsor_contribution' => 'Sumbangan Sponsor',
         'merchandise_sale' => 'Penjualan Merchandise',
         'operational_expense' => 'Pengeluaran Operasional',

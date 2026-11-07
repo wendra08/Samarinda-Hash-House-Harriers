@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('events:update-status')->everyMinute();
         $schedule->command('membership:expire')->dailyAt('00:00');
+        $schedule->command('membership:deduct-weekly')->weeklyOn(0, '00:05');
         $schedule->command('membership:auto-renew')->dailyAt('01:00');
         $schedule->command('notifications:cleanup --days=30')->dailyAt('02:00');
     })

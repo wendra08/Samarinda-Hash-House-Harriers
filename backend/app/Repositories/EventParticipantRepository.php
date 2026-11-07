@@ -37,8 +37,9 @@ class EventParticipantRepository extends BaseRepository
     public function findEventsByParticipant(int $participantId)
     {
         return $this->model
-            ->with('event')
+            ->with(['event.category', 'payment'])
             ->where('participant_id', $participantId)
+            ->latest('id')
             ->get();
     }
 

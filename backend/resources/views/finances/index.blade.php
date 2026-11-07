@@ -31,7 +31,7 @@
 @section('content')
 <div class="space-y-6">
 
-    {{-- Highlight Banner Penjelasan Tutup Buku & Alokasi --}}
+    {{-- Highlight Banner Penjelasan Siklus Keuangan & E-Wallet Membership --}}
     <div class="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white p-5 shadow-sm">
         <div class="flex items-start gap-4">
             <div class="rounded-xl bg-emerald-600 p-2.5 text-white shadow-sm">
@@ -40,22 +40,22 @@
                 </svg>
             </div>
             <div class="flex-1">
-                <h3 class="text-base font-bold text-slate-800">Siklus Keuangan & E-Wallet Membership (Tutup Buku Setiap 31 Desember Setiap Tahunnya)</h3>
+                <h3 class="text-base font-bold text-slate-800">Siklus Keuangan & E-Wallet Membership</h3>
                 <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-                    Uang pembelian membership secara fisik telah masuk ke rekening SH3, namun di sistem diakui sebagai <strong>dana titipan member</strong> (E-Wallet). Saldo baru terealisasi menjadi <strong>kas SH3</strong> ketika member mendaftar event (dipotong diskon 10%/5%) atau saat durasi membership berakhir dan masih tersisa saldo.
+                    Uang pembelian membership masuk sebagai <strong>dana titipan membership</strong> (E-Wallet) sesuai durasi penuh paket (12 bulan atau 6 bulan). Saldo e-wallet dipotong otomatis <strong>setiap minggu pada hari Minggu</strong> menjadi <strong>Pemasukkan Mingguan Membership</strong> di kas SH3.
                 </p>
                 <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
                     <span class="inline-flex items-center gap-1.5 text-emerald-700">
                         <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                        Diskon Member 1 Tahun: 10%
+                        Membership 12 Bulan: Diskon 10% (Rp 22.500 / minggu)
                     </span>
                     <span class="inline-flex items-center gap-1.5 text-teal-700">
                         <span class="h-2 w-2 rounded-full bg-teal-500"></span>
-                        Diskon Member 6 Bulan: 5%
+                        Membership 6 Bulan: Diskon 5% (Rp 23.750 / minggu)
                     </span>
                     <span class="inline-flex items-center gap-1.5 text-amber-700">
                         <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                        Saldo sisa tetap berlaku saat tutup buku 31 Desember setiap tahunnya selama durasi membership masih aktif
+                        Khusus event mingguan (tidak berlaku untuk merchandise &amp; Major Event)
                     </span>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                 </div>
             </div>
             <div class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 flex justify-between items-center">
-                <span>Dari 5 sumber pemasukan</span>
+                <span>Dari 4 sumber pemasukan</span>
                 <span class="font-medium text-slate-700">Terealisasi</span>
             </div>
         </div>
@@ -166,8 +166,8 @@
                             </svg>
                         </span>
                         <div>
-                            <p class="text-sm font-semibold text-slate-800">Potongan Saldo Member (Event)</p>
-                            <p class="text-xs text-slate-500">Saldo e-wallet member terpotong saat ikut event</p>
+                            <p class="text-sm font-semibold text-slate-800">Pemasukkan Mingguan Membership</p>
+                            <p class="text-xs text-slate-500">Potongan otomatis saldo e-wallet membership setiap hari Minggu</p>
                         </div>
                     </div>
                     <span class="text-sm font-bold text-slate-900">
@@ -183,8 +183,8 @@
                             </svg>
                         </span>
                         <div>
-                            <p class="text-sm font-semibold text-slate-800">Pembayaran Event (Non-Member / Selisih)</p>
-                            <p class="text-xs text-slate-500">Tiket event non-member & pembayaran tunai selisih</p>
+                            <p class="text-sm font-semibold text-slate-800">Pemasukkan Mingguan Member</p>
+                            <p class="text-xs text-slate-500">Pembayaran pendaftaran event mingguan dari member</p>
                         </div>
                     </div>
                     <span class="text-sm font-bold text-slate-900">
@@ -223,23 +223,6 @@
                     </div>
                     <span class="text-sm font-bold text-slate-900">
                         Rp {{ number_format($summary['inflows']['merchandise_sale'], 0, ',', '.') }}
-                    </span>
-                </div>
-
-                <div class="flex items-center justify-between py-3">
-                    <div class="flex items-center gap-3">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
-                            </svg>
-                        </span>
-                        <div>
-                            <p class="text-sm font-semibold text-slate-800">Sisa Saldo Membership Hangus</p>
-                            <p class="text-xs text-slate-500">Saldo yang hangus setelah masa membership habis</p>
-                        </div>
-                    </div>
-                    <span class="text-sm font-bold text-slate-900">
-                        Rp {{ number_format($summary['inflows']['membership_forfeit'], 0, ',', '.') }}
                     </span>
                 </div>
             </div>

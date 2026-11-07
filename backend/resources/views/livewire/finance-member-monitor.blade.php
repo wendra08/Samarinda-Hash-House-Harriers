@@ -15,13 +15,13 @@
                     </svg>
                 </div>
             </div>
-            <p class="mt-3 text-xs text-slate-500">Dana titipan yang belum terpakai untuk pendaftaran event</p>
+            <p class="mt-3 text-xs text-slate-500">Dana titipan membership yang belum terpotong mingguan</p>
         </div>
 
         <div class="stat-card ring-1 ring-emerald-500/20 bg-gradient-to-b from-white to-emerald-50/20">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dana Member Masuk ke Kas SH3</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukkan Mingguan Membership</p>
                     <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700">
                         Rp {{ number_format($totalRealizedFromMembers, 0, ',', '.') }}
                     </p>
@@ -32,13 +32,13 @@
                     </svg>
                 </div>
             </div>
-            <p class="mt-3 text-xs text-slate-500">Total potongan saldo member yang telah terealisasi lewat event</p>
+            <p class="mt-3 text-xs text-slate-500">Total potongan mingguan e-wallet membership yang masuk ke kas SH3</p>
         </div>
 
         <div class="stat-card">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Member Aktif</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Membership Aktif</p>
                     <p class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
                         {{ $totalActiveMembers }} Member
                     </p>
@@ -49,7 +49,7 @@
                     </svg>
                 </div>
             </div>
-            <p class="mt-3 text-xs text-slate-500">Member dengan masa langganan aktif saat ini</p>
+            <p class="mt-3 text-xs text-slate-500">Member dengan masa langganan membership aktif saat ini</p>
         </div>
     </div>
 
@@ -57,8 +57,8 @@
     <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4 gap-3">
             <div>
-                <h4 class="text-base font-bold text-slate-900">Daftar Saldo & Penggunaan Dana Member</h4>
-                <p class="text-xs text-slate-500">Saldo e-wallet member tidak hangus pada tutup buku 31 Desember setiap tahunnya selama masa membership masih aktif</p>
+                <h4 class="text-base font-bold text-slate-900">Daftar Saldo &amp; Potongan Mingguan Membership</h4>
+                <p class="text-xs text-slate-500">Saldo e-wallet dipotong otomatis setiap hari Minggu selama masa berlaku membership (12 bulan / 6 bulan)</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">

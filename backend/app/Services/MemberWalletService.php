@@ -8,6 +8,7 @@ use App\Models\MembershipHistory;
 use App\Models\MembershipWalletTransaction;
 use App\Models\Participant;
 use App\Models\Sh3FinanceLedger;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MemberWalletService
@@ -48,7 +49,20 @@ class MemberWalletService
     }
 
     /**
-     * Calculate event checkout details for a participant (discount & wallet split).
+     * Determine whether an event is a Major Event (where membership e-wallet / free benefit cannot be used).
+     */
+    public function isMajorEvent(Event $event): bool
+    {
+        $event->loadMissing('category');
+        $categoryName = trim((string) ($event->category?->name ?? ''));
+
+        return strcasecmp($categoryName, 'Major Events') === 0 || ! $event->is_free_for_members;
+    }
+
+    /**
+     * Calculate event checkout details for a participant.
+     * E-Wallet membership is deducted automatically every Sunday and is ONLY valid for weekly events
+     * (cannot be used for Merchandise or Major Events).
      *
      * @return array{
      *   base_price: int,
@@ -65,137 +79,183 @@ class MemberWalletService
     {
         $basePrice = (int) round((float) $event->price);
         $isMember = $participant->isMembershipActive();
-        $planKey = $participant->membership_type;
+        $isMajor = $this->isMajorEvent($event);
 
-        $discountPercentage = 0;
-        if ($isMember) {
-            if ($planKey === 'tahunan') {
-                $discountPercentage = 10;
-            } elseif ($planKey === 'setengah_tahun') {
-                $discountPercentage = 5;
-            }
+        // E-wallet / Membership benefit cannot be used on Major Events
+        if ($isMajor || ! $isMember) {
+            return [
+                'base_price' => $basePrice,
+                'discount_percentage' => 0,
+                'discount_amount' => 0,
+                'final_price' => $basePrice,
+                'available_wallet' => 0,
+                'wallet_deducted' => 0,
+                'cash_due' => $basePrice,
+                'is_fully_paid_by_wallet' => ($basePrice === 0),
+            ];
         }
 
+        // Weekly event for active membership holder: covered by weekly Sunday membership deduction
+        $planKey = $participant->membership_type;
+        $discountPercentage = match ($planKey) {
+            'tahunan' => 10,
+            'setengah_tahun' => 5,
+            default => 0,
+        };
         $discountAmount = (int) round($basePrice * $discountPercentage / 100);
-        $finalPrice = max(0, $basePrice - $discountAmount);
-
-        $availableWallet = $isMember ? (int) $participant->wallet_balance : 0;
-        $walletDeducted = min($availableWallet, $finalPrice);
-        $cashDue = max(0, $finalPrice - $walletDeducted);
 
         return [
             'base_price' => $basePrice,
             'discount_percentage' => $discountPercentage,
             'discount_amount' => $discountAmount,
-            'final_price' => $finalPrice,
-            'available_wallet' => $availableWallet,
-            'wallet_deducted' => $walletDeducted,
-            'cash_due' => $cashDue,
-            'is_fully_paid_by_wallet' => ($finalPrice === 0 || $cashDue === 0),
+            'final_price' => 0,
+            'available_wallet' => (int) $participant->wallet_balance,
+            'wallet_deducted' => 0,
+            'cash_due' => 0,
+            'is_fully_paid_by_wallet' => true,
         ];
     }
 
     /**
-     * Process wallet deduction for event participation.
+     * Process automatic weekly Sunday deductions for all active memberships.
+     * Idempotent per (membership_history_id, Sunday date).
      */
-    public function deductForEvent(Event $event, Participant $participant, EventParticipant $registration, int $deductionAmount): ?MembershipWalletTransaction
+    public function processWeeklySundayDeductions(?Carbon $asOf = null): int
     {
-        if ($deductionAmount <= 0) {
-            return null;
+        $asOf = ($asOf ? $asOf->copy() : now())->endOfDay();
+
+        // First, restore any active membership history whose end_date was previously cut at Dec 31
+        $this->restoreTruncatedMembershipDurations();
+
+        $histories = MembershipHistory::query()
+            ->whereIn('status', [MembershipHistory::STATUS_ACTIVE, MembershipHistory::STATUS_EXPIRED])
+            ->where('wallet_balance', '>', 0)
+            ->orderBy('id')
+            ->get();
+
+        $processedCount = 0;
+
+        foreach ($histories as $history) {
+            if (! $history->start_date) {
+                continue;
+            }
+
+            $startDate = Carbon::parse($history->start_date)->startOfDay();
+            $endDate = $history->end_date
+                ? Carbon::parse($history->end_date)->endOfDay()
+                : $asOf->copy();
+
+            $upperBound = $endDate->lt($asOf) ? $endDate : $asOf;
+            if ($upperBound->lt($startDate)) {
+                continue;
+            }
+
+            // Find the first Sunday on or after $startDate
+            $cursor = $startDate->copy();
+            if (! $cursor->isSunday()) {
+                $cursor->next(Carbon::SUNDAY);
+            }
+
+            while ($cursor->lte($upperBound)) {
+                $sundayDateStr = $cursor->format('Ymd');
+                $reference = "WK-MBR-{$history->id}-{$sundayDateStr}";
+
+                $alreadyDeducted = Sh3FinanceLedger::where('reference', $reference)->exists();
+
+                if (! $alreadyDeducted) {
+                    $didDeduct = DB::transaction(function () use ($history, $cursor, $reference) {
+                        $h = MembershipHistory::lockForUpdate()->find($history->id);
+                        if (! $h || (int) $h->wallet_balance <= 0) {
+                            return false;
+                        }
+
+                        $p = Participant::lockForUpdate()->find($h->participant_id);
+                        if (! $p) {
+                            return false;
+                        }
+
+                        if (Sh3FinanceLedger::where('reference', $reference)->exists()) {
+                            return false;
+                        }
+
+                        $weeklyRate = (int) ($h->effective_event_price ?: ($h->membership_type === 'tahunan' ? 22500 : 23750));
+                        $deduction = min((int) $h->wallet_balance, $weeklyRate);
+
+                        if ($deduction <= 0) {
+                            return false;
+                        }
+
+                        $h->decrement('wallet_balance', $deduction);
+                        $participantDeduction = min((int) $p->wallet_balance, $deduction);
+                        if ($participantDeduction > 0) {
+                            $p->decrement('wallet_balance', $participantDeduction);
+                        }
+
+                        $recordedAt = $cursor->copy()->setTime(8, 0, 0);
+                        $formattedDate = $cursor->format('d M Y');
+
+                        MembershipWalletTransaction::create([
+                            'participant_id' => $p->id,
+                            'membership_history_id' => $h->id,
+                            'event_participant_id' => null,
+                            'type' => 'DEBIT',
+                            'amount' => $deduction,
+                            'balance_after' => (int) $p->fresh()->wallet_balance,
+                            'description' => "Potongan mingguan membership ({$h->planLabel()}) - Minggu, {$formattedDate}",
+                        ]);
+
+                        Sh3FinanceLedger::create([
+                            'type' => 'IN',
+                            'source_type' => 'membership_deduction',
+                            'source_id' => $h->id,
+                            'amount' => $deduction,
+                            'reference' => $reference,
+                            'description' => "Pemasukkan mingguan membership {$p->name} ({$h->planLabel()}) - {$formattedDate}",
+                            'recorded_at' => $recordedAt,
+                        ]);
+
+                        return true;
+                    }, 3);
+
+                    if ($didDeduct) {
+                        $processedCount++;
+                    }
+                }
+
+                // Stop early if history balance reached 0
+                if ((int) $history->fresh()->wallet_balance <= 0) {
+                    break;
+                }
+
+                $cursor->addWeek();
+            }
         }
 
-        return DB::transaction(function () use ($event, $participant, $registration, $deductionAmount) {
-            $p = Participant::lockForUpdate()->findOrFail($participant->id);
-
-            // Cap deduction to current wallet balance
-            $actualDeduction = min((int) $p->wallet_balance, $deductionAmount);
-            if ($actualDeduction <= 0) {
-                return null;
-            }
-
-            $activeHistory = $p->membershipHistories()
-                ->where('status', MembershipHistory::STATUS_ACTIVE)
-                ->where('end_date', '>=', now())
-                ->latest('id')
-                ->lockForUpdate()
-                ->first();
-
-            if ($activeHistory && $activeHistory->wallet_balance > 0) {
-                $historyDeduction = min((int) $activeHistory->wallet_balance, $actualDeduction);
-                $activeHistory->decrement('wallet_balance', $historyDeduction);
-            }
-
-            $p->decrement('wallet_balance', $actualDeduction);
-
-            $walletTx = MembershipWalletTransaction::create([
-                'participant_id' => $p->id,
-                'membership_history_id' => $activeHistory?->id,
-                'event_participant_id' => $registration->id,
-                'type' => 'DEBIT',
-                'amount' => $actualDeduction,
-                'balance_after' => (int) $p->fresh()->wallet_balance,
-                'description' => "Potongan saldo event: {$event->title}",
-            ]);
-
-            // Realize into SH3 Cash Ledger
-            Sh3FinanceLedger::create([
-                'type' => 'IN',
-                'source_type' => 'membership_deduction',
-                'source_id' => $registration->id,
-                'amount' => $actualDeduction,
-                'reference' => "EVT-REG-{$registration->id}",
-                'description' => "Potongan saldo membership {$p->name} untuk event {$event->title}",
-                'recorded_at' => now(),
-            ]);
-
-            return $walletTx;
-        }, 3);
+        return $processedCount;
     }
 
     /**
-     * Forfeit remaining wallet balance when membership duration expires.
-     * (HANYA ketika masa membership sudah habis tapi masih ada saldonya).
+     * Restore any MembershipHistory and Participant end_date that was truncated to Dec 31
+     * instead of its full 12-month / 6-month normal_end_date.
      */
-    public function expireHistory(MembershipHistory $history): ?MembershipWalletTransaction
+    public function restoreTruncatedMembershipDurations(): void
     {
-        return DB::transaction(function () use ($history) {
-            $h = MembershipHistory::lockForUpdate()->findOrFail($history->id);
-            $forfeitAmount = (int) $h->wallet_balance;
+        $truncated = MembershipHistory::query()
+            ->where('status', MembershipHistory::STATUS_ACTIVE)
+            ->whereNotNull('normal_end_date')
+            ->whereColumn('end_date', '<', 'normal_end_date')
+            ->get();
 
-            if ($forfeitAmount <= 0) {
-                return null;
-            }
-
-            $p = Participant::lockForUpdate()->findOrFail($h->participant_id);
-            $actualForfeit = min((int) $p->wallet_balance, $forfeitAmount);
-
-            $h->update(['wallet_balance' => 0]);
-            if ($actualForfeit > 0) {
-                $p->decrement('wallet_balance', $actualForfeit);
-            }
-
-            $tx = MembershipWalletTransaction::create([
-                'participant_id' => $p->id,
-                'membership_history_id' => $h->id,
-                'type' => 'FORFEIT',
-                'amount' => $actualForfeit,
-                'balance_after' => (int) $p->fresh()->wallet_balance,
-                'description' => "Saldo membership hangus karena masa aktif berakhir ({$h->planLabel()})",
+        foreach ($truncated as $history) {
+            $history->update([
+                'end_date' => $history->normal_end_date,
             ]);
 
-            // Realize into SH3 Cash Ledger
-            Sh3FinanceLedger::create([
-                'type' => 'IN',
-                'source_type' => 'membership_forfeit',
-                'source_id' => $h->id,
-                'amount' => $actualForfeit,
-                'reference' => "MBR-EXP-{$h->id}",
-                'description' => "Sisa saldo membership hangus dari {$p->name} ({$h->planLabel()})",
-                'recorded_at' => now(),
-            ]);
-
-            return $tx;
-        }, 3);
+            if ($history->participant) {
+                $history->participant->update([
+                    'membership_end_date' => $history->normal_end_date,
+                ]);
+            }
+        }
     }
 }
-

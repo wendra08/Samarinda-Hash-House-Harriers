@@ -247,8 +247,6 @@ class MembershipService
         foreach ($expired as $history) {
             $history->update(['status' => MembershipHistory::STATUS_EXPIRED]);
 
-            app(MemberWalletService::class)->expireHistory($history);
-
             try {
                 $this->notificationService->notifyParticipant(
                     $history->participant,

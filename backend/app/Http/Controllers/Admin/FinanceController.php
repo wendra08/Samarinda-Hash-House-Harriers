@@ -29,7 +29,8 @@ class FinanceController extends Controller
 
         $summary = $this->financeService->getDashboardSummary($isAllYears ? null : (int) $year, $isAllYears);
 
-        $ledgerQuery = Sh3FinanceLedger::with('creator');
+        $ledgerQuery = Sh3FinanceLedger::with('creator')
+            ->where('source_type', '!=', 'membership_forfeit');
         if (!$isAllYears) {
             $ledgerQuery->whereYear('recorded_at', (int) $year);
         }

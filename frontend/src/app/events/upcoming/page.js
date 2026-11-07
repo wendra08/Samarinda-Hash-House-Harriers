@@ -645,10 +645,10 @@ export default function UpcomingEvents() {
                     </div>
                   )}
 
-                  {/* Registration Window & Organizer */}
-                  <dl className="space-y-2.5 text-xs border-y border-tertiary-light-active/70 py-4">
-                    {event.registration_start_date &&
-                      event.registration_end_date && (
+                  {/* Registration Window */}
+                  {event.registration_start_date &&
+                    event.registration_end_date && (
+                      <dl className="space-y-2.5 text-xs border-y border-tertiary-light-active/70 py-4">
                         <div className="flex justify-between gap-3">
                           <dt className="text-neutral-dark/65">
                             Batas Pendaftaran
@@ -663,14 +663,8 @@ export default function UpcomingEvents() {
                             })}
                           </dd>
                         </div>
-                      )}
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-neutral-dark/65">Penyelenggara</dt>
-                      <dd className="font-semibold text-primary-darker text-right">
-                        {event.creator?.name || "Samarinda Hash House Harriers"}
-                      </dd>
-                    </div>
-                  </dl>
+                      </dl>
+                    )}
 
                   {/* Member Reward Callout */}
                   {isLoggedIn && isMember && (
