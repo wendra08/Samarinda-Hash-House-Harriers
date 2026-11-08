@@ -9,10 +9,6 @@ import Container from "@/src/components/Container";
 import ImageUpload from "@/src/components/ImageUpload";
 import { RevealSection } from "@/src/components/RevealSection";
 import { useState, useEffect, useSyncExternalStore } from "react";
-
-const subscribeMounted = () => () => {};
-const getMountedSnapshot = () => true;
-const getMountedServerSnapshot = () => false;
 import { profileService } from "@/src/services/profileService";
 import { eventService } from "@/src/services/eventService";
 import Link from "next/link";
@@ -24,6 +20,10 @@ import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { PencilIcon } from "@heroicons/react/24/outline";
 import QRCode from 'qrcode';
 import { StarIcon } from "@heroicons/react/24/solid";
+
+const subscribeMounted = () => () => {};
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
 
 const genderOptions = [
   { value: "male", label: "Laki-laki" },
