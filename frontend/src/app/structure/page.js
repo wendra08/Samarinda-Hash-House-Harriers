@@ -27,12 +27,28 @@ export default function About() {
                 key={i}
                 className="flex flex-col items-center bg-primary-light border-2 border-neutral-normal p-4 min-w-40 max-w-48 text-center"
               >
+                {holder.photo || holder.avatar ? (
+                  <img
+                    src={holder.photo || holder.avatar}
+                    alt={holder.name}
+                    className="w-12 h-12 rounded-full object-cover border-2 border-neutral-normal mb-2"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-secondary-bg flex items-center justify-center text-white font-bold text-sm mb-2">
+                    {holder.name?.charAt(0).toUpperCase() || "?"}
+                  </div>
+                )}
                 <div className="font-bold font-young text-sm text-neutral-normal leading-tight">
                   {node.position_name}
                 </div>
                 <div className="text-xs text-neutral-dark mt-1 font-medium">
                   {holder.name}
                 </div>
+                {holder.role_description && (
+                  <div className="text-[11px] text-neutral-dark/80 mt-1 italic">
+                    {holder.role_description}
+                  </div>
+                )}
                 {holder.period_text && (
                   <div className="text-xs text-neutral-dark mt-1 opacity-60">
                     {holder.period_text}

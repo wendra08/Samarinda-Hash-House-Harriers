@@ -18,7 +18,7 @@
             <strong>Rp{{ number_format($settings->rupiah_per_point, 0, ',', '.') }} = 1 poin</strong>. Sisa nominal rupiah diakumulasi terpisah untuk transaksi member dan sponsor. Saldo belanja digabung. Ranking sepanjang waktu memakai perolehan bersih, bukan saldo setelah belanja. Tier memakai pencapaian poin tertinggi.
         </p>
         <p class="text-xs text-slate-500">
-            Pembayaran event (termasuk major event), membership, dan uang tunai pembelian merchandise yang dikonfirmasi menghasilkan poin member. Kontribusi sponsor dapat dicatat terpisah melalui menu <a href="{{ route('admin.sponsor-contributions.index') }}" class="font-semibold text-primary-700 hover:underline">Kontribusi Sponsor</a>.
+            Keikutsertaan event mingguan &amp; pembayaran major event yang dikonfirmasi menghasilkan poin member (membership dan merchandise tidak menghasilkan poin). Kontribusi sponsor dapat dicatat terpisah melalui menu <a href="{{ route('admin.sponsor-contributions.index') }}" class="font-semibold text-primary-700 hover:underline">Kontribusi Sponsor</a>.
         </p>
 
         @if(auth()->user()->role === 'admin_full_access')

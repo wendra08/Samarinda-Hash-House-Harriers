@@ -17,7 +17,14 @@ class PaymentController extends Controller
 
     public function store(PaymentRequest $request): JsonResponse
     {
-        $payment = $this->paymentService->createPayment($request->validated());
+        $data = $request->validated();
+        $user = auth()->user();
+        if ($user->role === 'participant') {
+            $participant = $user->participants()->firstOrFail();
+            $data['participant_id'] = $participant->id;
+        }
+
+        $payment = $this->paymentService->createPayment($data);
 
         return response()->json(['data' => $payment, 'message' => 'Pembayaran berhasil dibuat'], 201);
     }
@@ -25,6 +32,17 @@ class PaymentController extends Controller
     public function show(int $id): JsonResponse
     {
         $payment = $this->paymentRepository->findById($id, ['participant']);
+        if (! $payment) {
+            abort(404, 'Pembayaran tidak ditemukan.');
+        }
+
+        $user = auth()->user();
+        if ($user->role === 'participant') {
+            $userParticipantIds = $user->participants()->pluck('id')->all();
+            if (! in_array($payment->participant_id, $userParticipantIds, true)) {
+                abort(403, 'Akses tidak diizinkan.');
+            }
+        }
 
         return response()->json(['data' => $payment]);
     }

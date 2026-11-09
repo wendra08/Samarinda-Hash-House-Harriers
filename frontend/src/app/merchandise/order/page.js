@@ -31,14 +31,20 @@ export default function MerchandiseOrderPage() {
     const [selectedSize, setSelectedSize] = useState("")
     const [submitLoading, setSubmitLoading] = useState(false)
     const [orderResult, setOrderResult] = useState(null)
-    const [userData, setUserData] = useState(null)
+    const [userData, setUserData] = useState(() => {
+        if (typeof window !== "undefined") {
+            const user = localStorage.getItem("user")
+            return user ? JSON.parse(user) : null
+        }
+        return null
+    })
     const [paymentFile, setPaymentFile] = useState(null)
     const [paymentMethod, setPaymentMethod] = useState("")
     const [confirmOrder, setConfirmedOrder] = useState(null)
 
-    const [eventId, setEventId] = useState(null)
-    const [eventPrice, setEventPrice] = useState(null)
-    const [discountPercentage, setDiscountPercentage] = useState(null)
+    const [eventId] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("event_id") : null)
+    const [eventPrice] = useState(() => typeof window !== "undefined" ? Number(new URLSearchParams(window.location.search).get("event_price")) || null : null)
+    const [discountPercentage] = useState(() => typeof window !== "undefined" ? Number(new URLSearchParams(window.location.search).get("discount_percentage")) || null : null)
 
     const router = useRouter()
 
@@ -58,23 +64,12 @@ export default function MerchandiseOrderPage() {
 
         const params = new URLSearchParams(window.location.search)
         const id = params.get("id")
-        const eId = params.get("event_id")
-        const ePrice = params.get("event_price")
-        const eDiscount = params.get("discount_percentage")
-
         if (!id) return
-
-        if (eId) setEventId(eId)
-        if (ePrice) setEventPrice(Number(ePrice))
-        if (eDiscount) setDiscountPercentage(Number(eDiscount))
 
         merchandiseService.getById(id)
             .then(res => setItem(res.data.data))
             .catch(err => console.error(err))
-
-        const user = localStorage.getItem("user")
-        if (user) setUserData(JSON.parse(user))
-    }, [])
+    }, [router])
 
     const activePrice = item?.price ?? 0
     const pointsNeeded = usePoints ? Number(item?.points_required || 0) * qty : 0
@@ -137,8 +132,6 @@ export default function MerchandiseOrderPage() {
             Swal.fire({ icon: "warning", title: "Pilih metode pembayaran dulu!" })
             return
         }
-
-        setSubmitLoading(true)
 
         setSubmitLoading(true)
 
@@ -433,13 +426,14 @@ export default function MerchandiseOrderPage() {
                                 <InvoiceMerch
                                     name={userData.name}
                                     email={userData.email}
-                                    hash_id={userData.id || userData.hash_id}
+                                    hash_id={userData.hash_id || userData.id}
                                     invoice_id={orderResult.invoice_number}
                                     merch_name={item.name}
                                     merch_price={formatRupiah(activePrice)}
                                     merch_qty={qty}
                                     merch_size={selectedSize}
                                     total_price={formatRupiah(totalPrice)}
+                                    points_used={usePoints ? Number(item.points_required || 0) * qty : 0}
                                 />
                             </div>
                         </RevealSection>

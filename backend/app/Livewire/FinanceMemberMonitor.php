@@ -44,9 +44,9 @@ class FinanceMemberMonitor extends Component
                 'walletTransactions' => fn ($q) => $q->where('type', 'DEBIT'),
             ])
             ->where(function ($q) {
-                $q->where('membership_type', '!=', 'non_member')
+                $q->whereNotIn('membership_type', ['none', 'non_member'])
                   ->orWhere('wallet_balance', '>', 0)
-                  ->orWhereHas('membershipHistories');
+                  ->orWhereHas('membershipHistories', fn ($h) => $h->whereIn('status', ['active', 'pending']));
             });
 
         $search = trim(mb_substr($this->search, 0, 100));

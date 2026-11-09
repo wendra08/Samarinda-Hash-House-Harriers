@@ -24,7 +24,7 @@
             <tbody>
                 @forelse($members as $member)
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $members->firstItem() + $loop->index }}</td>
                     <td class="font-medium text-gray-900 dark:text-gray-100">{{ $member->name }}</td>
                     <td>{{ $member->position }}</td>
                     <td>{{ $member->sort_order }}</td>

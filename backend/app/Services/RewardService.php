@@ -199,6 +199,38 @@ class RewardService
             'adjusted_by' => $actor, 'note' => 'Koreksi pembayaran '.$payment->invoice_number]);
         $this->undoRemainder('participant', $p->id, 'member', $earn->remainder_delta);
         $this->balance($p, -$earn->amount);
+        $earned = (int) PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])->sum('amount');
+        $p->update(['tier_points' => max(0, $earned)]);
+    }
+
+    public function reverseEventParticipation(\App\Models\EventParticipant $ep): void
+    {
+        $tx = PointTransaction::where('source_type', 'event_participation')
+            ->where('source_id', $ep->id)
+            ->first();
+
+        if (! $tx || (int) $tx->amount <= 0) {
+            return;
+        }
+
+        $p = Participant::lockForUpdate()->find($ep->participant_id);
+        if (! $p) {
+            return;
+        }
+
+        $this->undoRemainder('participant', $p->id, 'member', (int) $tx->remainder_delta);
+        PointTransaction::create([
+            'participant_id' => $p->id,
+            'type' => 'ADJUSTMENT',
+            'amount' => -$tx->amount,
+            'reward_category' => 'member',
+            'source_type' => 'event_participation_void',
+            'source_id' => $ep->id,
+            'note' => 'Pembatalan keikutsertaan event #' . $ep->event_id,
+        ]);
+        $this->balance($p, -$tx->amount);
+        $earned = (int) PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])->sum('amount');
+        $p->update(['tier_points' => max(0, $earned)]);
     }
 
     public function contribution(array $data, int $actor): SponsorContribution
@@ -267,7 +299,12 @@ class RewardService
                     'reward_category' => 'sponsor', 'source_type' => 'sponsor_contribution_void', 'source_id' => $c->id,
                     'adjusted_by' => $actor, 'note' => $reason]);
                 $this->balance($p, -$c->member_points);
+                $earned = (int) PointTransaction::where('participant_id', $p->id)->whereIn('reward_category', ['member', 'sponsor'])->sum('amount');
+                $p->update(['tier_points' => max(0, $earned)]);
             }
+            \App\Models\Sh3FinanceLedger::where('source_type', 'sponsor_contribution')
+                ->where('source_id', $c->id)
+                ->delete();
             $c->update(['voided_at' => now(), 'voided_by' => $actor, 'void_reason' => $reason]);
             if (\App\Models\SponsorApplication::where('sponsor_contribution_id',$c->id)->exists()) {
                 $remaining=SponsorContribution::where('sponsor_id',$c->sponsor_id)->where('event_id',$c->event_id)->whereNull('voided_at')->sum('value');

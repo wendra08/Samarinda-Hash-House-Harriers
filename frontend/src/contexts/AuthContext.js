@@ -213,6 +213,25 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    useEffect(() => {
+        const handleAuthLogout = () => {
+            logout();
+        };
+        const handleUserUpdated = (e) => {
+            if (e.detail?.user) {
+                setUser(e.detail.user);
+            }
+        };
+
+        window.addEventListener('auth:logout', handleAuthLogout);
+        window.addEventListener('user-updated', handleUserUpdated);
+
+        return () => {
+            window.removeEventListener('auth:logout', handleAuthLogout);
+            window.removeEventListener('user-updated', handleUserUpdated);
+        };
+    }, []);
+
     return (
         <AuthContext.Provider value={{
             user,

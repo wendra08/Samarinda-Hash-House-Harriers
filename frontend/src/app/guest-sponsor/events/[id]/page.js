@@ -29,13 +29,12 @@ export default function GuestSponsorEventDetail({ params }) {
             return;
         }
 
-        if (!id) {
-            setError("Event tidak ditemukan");
-            setLoading(false);
-            return;
-        }
-
         const fetchEvent = async () => {
+            if (!id) {
+                setError("Event tidak ditemukan");
+                setLoading(false);
+                return;
+            }
             try {
                 const response = await guestSponsorService.getEventDetail(id);
                 setEvent(response.data?.data);

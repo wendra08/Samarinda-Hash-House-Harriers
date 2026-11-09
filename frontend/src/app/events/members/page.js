@@ -312,9 +312,9 @@ export default function EventMembers() {
                             className="sticky start-0 bg-[#fffdf8] group-hover:bg-primary-light/35 px-5 py-3.5 text-left text-sm font-semibold text-primary-darker border-b border-tertiary-light-active/60 @max-[640px]:static @max-[640px]:block @max-[640px]:bg-tertiary-light/70 @max-[640px]:px-4 @max-[640px]:py-3"
                           >
                             <div className="flex items-center gap-3">
-                              {participant.avatar ? (
+                              {participant.avatar || participant.photo ? (
                                 <img
-                                  src={participant.avatar}
+                                  src={participant.avatar || participant.photo}
                                   alt=""
                                   className="w-9 h-9 rounded-full object-cover border border-primary-normal/30 shrink-0"
                                 />
@@ -342,10 +342,10 @@ export default function EventMembers() {
                           <td className="px-4 py-3.5 text-sm border-b border-tertiary-light-active/60 @max-[640px]:flex @max-[640px]:justify-between @max-[640px]:items-center @max-[640px]:px-4 @max-[640px]:py-2 @max-[640px]:before:content-[var(--label-status)_':_'] @max-[640px]:before:font-semibold @max-[640px]:before:text-neutral-dark/65">
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${getPaymentBadge(
-                                item.payment_status
+                                item.payment_status || item.status
                               )}`}
                             >
-                              {getPaymentLabel(item.payment_status)}
+                              {getPaymentLabel(item.payment_status || item.status)}
                             </span>
                           </td>
 

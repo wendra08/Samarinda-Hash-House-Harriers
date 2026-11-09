@@ -55,7 +55,7 @@ function ImageCard({ img, className }) {
   // 🔥 LOGIC LINK berdasarkan status
   let link = "#";
   if (img.event_id) {
-    if (img.status === "ongoing" || img.status === "upcoming") {
+    if (img.status === "ongoing" || img.status === "upcoming" || img.status === "publish") {
       link = `/events/upcoming?id=${img.event_id}`;
     } else {
       link = `/events/finished?id=${img.event_id}`;
@@ -88,13 +88,13 @@ function ImageCard({ img, className }) {
       {img.status && img.event_id && (
         <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white ${
           img.status === "ongoing" ? "bg-green-500" :
-          img.status === "upcoming" ? "bg-blue-500" :
+          (img.status === "upcoming" || img.status === "publish") ? "bg-blue-500" :
           img.status === "completed" ? "bg-purple-500" :
           img.status === "cancelled" ? "bg-red-500" :
           "bg-gray-500"
         }`}>
           {img.status === "ongoing" ? "Berlangsung" :
-           img.status === "upcoming" ? "Akan Datang" :
+           (img.status === "upcoming" || img.status === "publish") ? "Akan Datang" :
            img.status === "completed" ? "Selesai" :
            img.status === "cancelled" ? "Dibatalkan" :
            img.status}

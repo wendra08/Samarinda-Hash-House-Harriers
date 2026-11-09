@@ -23,7 +23,7 @@ class AuthenticatedSessionController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $user = Auth::user();
 
-            if ($user->role === 'guest_sponsor') {
+            if ($user->role === 'guest_sponsor' || $user->role === 'participant') {
                 Auth::logout();
 
                 $request->session()->invalidate();
@@ -31,6 +31,17 @@ class AuthenticatedSessionController extends Controller
 
                 return back()->withErrors([
                     'email' => 'Akun ini tidak memiliki akses ke panel admin.',
+                ])->onlyInput('email');
+            }
+
+            if (! $user->is_active) {
+                Auth::logout();
+
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors([
+                    'email' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
                 ])->onlyInput('email');
             }
 

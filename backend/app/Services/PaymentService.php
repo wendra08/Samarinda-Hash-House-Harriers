@@ -50,7 +50,11 @@ class PaymentService
             ]);
 
             if ($payment->paymentable) {
-                $payment->paymentable->markAsPaid();
+                if ($payment->paymentable instanceof \App\Models\MembershipHistory) {
+                    app(\App\Services\MembershipService::class)->activate($payment->paymentable);
+                } else {
+                    $payment->paymentable->markAsPaid();
+                }
             }
             if ($payment->payment_type === 'event_registration') {
                 app(\App\Services\FinanceService::class)->recordInflow(
@@ -160,16 +164,29 @@ class PaymentService
             return; // idempotent no-op
         }
 
+        if ($payment->payment_type === 'membership_subscription') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'payment' => 'Pembayaran membership tidak dapat direfund.',
+            ]);
+        }
+
         DB::transaction(function () use ($payment, $refundedByUserId) {
             $payment = Payment::lockForUpdate()->findOrFail($payment->id);
             if ($payment->status === 'refunded') return;
             if ($payment->status !== 'confirmed') throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Hanya pembayaran terkonfirmasi yang dapat direfund.']);
+            if ($payment->payment_type === 'membership_subscription') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran membership tidak dapat direfund.']);
+            }
             $this->rewards->reversePayment($payment, $refundedByUserId);
             $payment->update([
                 'status' => 'refunded',
                 'refunded_by' => $refundedByUserId,
                 'refunded_at' => now(),
             ]);
+
+            \App\Models\Sh3FinanceLedger::where('source_id', $payment->id)
+                ->whereIn('source_type', ['event_payment', 'merchandise_sale'])
+                ->delete();
 
             $paymentable = $payment->paymentable;
             if ($paymentable instanceof \App\Models\MerchandiseOrder) {

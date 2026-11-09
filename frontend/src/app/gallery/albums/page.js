@@ -12,20 +12,21 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Pagination from "@/src/components/Pagination";
 
 const ITEMS_PER_PAGE = 6;
-const MAX_PAGES = 2;
 
 export default function GalleryAlbums() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const currentPage = parseInt(searchParams.get("page") || "1", 10);
     
-    const [allAlbums, setAllAlbums] = useState([]); // 🔥 Simpan semua album
+    const [allAlbums, setAllAlbums] = useState([]); // Simpan semua album
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    // 🔥 Handle page change
+    const totalPages = Math.max(1, Math.ceil(allAlbums.length / ITEMS_PER_PAGE));
+
+    // Handle page change
     const handlePageChange = (page) => {
-        if (page >= 1 && page <= MAX_PAGES) {
+        if (page >= 1 && page <= totalPages) {
             router.push(`/gallery/albums?page=${page}`);
         }
     };
@@ -60,9 +61,7 @@ export default function GalleryAlbums() {
         return allAlbums.slice(start, end);
     }, [allAlbums, currentPage]);
 
-    // 🔥 Total item dibatasi maksimal 12 (2 halaman × 6)
-    const totalItems = Math.min(allAlbums.length, 12);
-    const totalPages = Math.min(Math.ceil(allAlbums.length / ITEMS_PER_PAGE), MAX_PAGES);
+    const totalItems = allAlbums.length;
 
     if (loading) {
         return (

@@ -82,16 +82,18 @@ class MembershipService
 
     public function grant(Participant $participant, string $type, ?int $durationMonths = null): MembershipHistory
     {
-        return DB::transaction(function () use ($participant, $type) {
+        return DB::transaction(function () use ($participant, $type, $durationMonths) {
             $this->cancelActiveHistories($participant);
 
             $plan = $this->findPlan($type);
             $breakdown = $plan ? $this->pricingService->calculatePrice($plan) : null;
+            $startDate = $breakdown['start_date'] ?? now()->toDateString();
+            $endDate = $durationMonths ? now()->addMonthsNoOverflow($durationMonths)->toDateString() : ($breakdown['actual_end_date'] ?? now()->toDateString());
 
             $history = $participant->membershipHistories()->create([
                 'membership_type' => $type,
-                'start_date' => $breakdown['start_date'] ?? now()->toDateString(),
-                'end_date' => $breakdown['actual_end_date'] ?? now()->toDateString(),
+                'start_date' => $startDate,
+                'end_date' => $endDate,
                 'normal_end_date' => $breakdown['normal_end_date'] ?? null,
                 'eligible_event_count' => $breakdown['eligible_event_count'] ?? null,
                 'base_event_price' => $breakdown['base_event_price'] ?? null,
@@ -201,12 +203,31 @@ class MembershipService
     public function cancelMembership(Participant $participant, string $reason = 'manual'): void
     {
         DB::transaction(function () use ($participant, $reason) {
-            $this->cancelActiveHistories($participant);
+            $activeHistories = $participant->membershipHistories()
+                ->where('status', MembershipHistory::STATUS_ACTIVE)
+                ->get();
+
+            foreach ($activeHistories as $history) {
+                $history->update(['status' => MembershipHistory::STATUS_CANCELLED]);
+                if ($history->wallet_balance > 0) {
+                    \App\Models\MembershipWalletTransaction::create([
+                        'membership_history_id' => $history->id,
+                        'participant_id' => $participant->id,
+                        'transaction_type' => 'DEBIT',
+                        'amount' => $history->wallet_balance,
+                        'balance_after' => 0,
+                        'description' => "Pembatalan membership: {$reason} (saldo dinolkan)",
+                        'actor_id' => auth()->id(),
+                    ]);
+                    $history->update(['wallet_balance' => 0]);
+                }
+            }
 
             $participant->update([
                 'membership_type' => 'none',
                 'membership_start_date' => null,
                 'membership_end_date' => null,
+                'wallet_balance' => 0,
             ]);
 
             $this->notificationService->notifyParticipant(
@@ -219,7 +240,40 @@ class MembershipService
 
     public function cancelHistory(MembershipHistory $history, string $reason = 'manual'): void
     {
-        $history->update(['status' => MembershipHistory::STATUS_CANCELLED]);
+        DB::transaction(function () use ($history, $reason) {
+            $history->update(['status' => MembershipHistory::STATUS_CANCELLED]);
+
+            $participant = $history->participant;
+            if ($participant) {
+                $hasOtherActive = $participant->membershipHistories()
+                    ->where('status', MembershipHistory::STATUS_ACTIVE)
+                    ->where('id', '!=', $history->id)
+                    ->where('end_date', '>=', now())
+                    ->exists();
+
+                if (! $hasOtherActive) {
+                    $participant->update([
+                        'membership_type' => 'none',
+                        'membership_start_date' => null,
+                        'membership_end_date' => null,
+                        'wallet_balance' => 0,
+                    ]);
+                }
+
+                if ($history->wallet_balance > 0) {
+                    \App\Models\MembershipWalletTransaction::create([
+                        'membership_history_id' => $history->id,
+                        'participant_id' => $participant->id,
+                        'transaction_type' => 'DEBIT',
+                        'amount' => $history->wallet_balance,
+                        'balance_after' => 0,
+                        'description' => "Pembatalan riwayat membership: {$reason} (saldo dinolkan)",
+                        'actor_id' => auth()->id(),
+                    ]);
+                    $history->update(['wallet_balance' => 0]);
+                }
+            }
+        });
     }
 
     public function checkEligibility(Participant $participant): array
@@ -246,6 +300,20 @@ class MembershipService
 
         foreach ($expired as $history) {
             $history->update(['status' => MembershipHistory::STATUS_EXPIRED]);
+
+            $p = $history->participant;
+            if ($p) {
+                $hasActive = $p->membershipHistories()
+                    ->where('status', MembershipHistory::STATUS_ACTIVE)
+                    ->where('end_date', '>=', now())
+                    ->exists();
+                if (! $hasActive) {
+                    $p->update([
+                        'membership_type' => 'none',
+                        'wallet_balance' => 0,
+                    ]);
+                }
+            }
 
             try {
                 $this->notificationService->notifyParticipant(

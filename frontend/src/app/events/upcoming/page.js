@@ -173,18 +173,39 @@ export default function UpcomingEvents() {
       setShowQR(!showQR);
       return;
     }
+    if (myOrder) {
+      setQrLoading(true);
+      try {
+        const success = await setQRFromData(myOrder);
+        if (success) {
+          setShowQR(true);
+          return;
+        }
+      } finally {
+        setQrLoading(false);
+      }
+    }
     setQrLoading(true);
     try {
-      const res = await eventService.book(event.id);
-      const data = res.data.data;
-      const success = await setQRFromData(data);
-      if (success) setShowQR(true);
-    } catch (err) {
-      const errorData = err.response?.data?.data;
-      if (errorData) {
-        const success = await setQRFromData(errorData);
+      const res = await eventService.getMyEvents();
+      const joined = res.data?.data?.find((e) => e.id === Number(event?.id));
+      if (joined?.order) {
+        setMyOrder(joined.order);
+        const success = await setQRFromData(joined.order);
         if (success) setShowQR(true);
+      } else {
+        Swal.fire({
+          icon: "info",
+          title: "Tiket Belum Tersedia",
+          text: "Tiket QR akan aktif setelah pendaftaran Anda diverifikasi.",
+        });
       }
+    } catch {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat Tiket",
+        text: "Tidak dapat mengambil data tiket. Silakan coba beberapa saat lagi.",
+      });
     } finally {
       setQrLoading(false);
     }

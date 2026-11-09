@@ -60,10 +60,8 @@ Route::prefix('v1')->group(function () {
     // Public Leaderboard API
     Route::get('/rewards/rankings', [RewardController::class, 'rankings']);
 
-    Route::post('/attendance/sync-up', [AttendanceController::class, 'syncUp']);
-    Route::get('/attendance/sync-down', [AttendanceController::class, 'syncDown']);
-
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
         Route::post('/events/{eventId}/register', [EventController::class, 'register']);
         Route::get('/events/{id}/checkout-preview', [EventController::class, 'checkoutPreview'])->whereNumber('id');
         Route::get('/my-events', [EventController::class, 'myEvents']);
@@ -104,9 +102,14 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);
         Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut']);
-        Route::post('/attendance/scan', [AttendanceController::class, 'scan']);
-        Route::get('/attendance/report', [AttendanceController::class, 'report']);
-        Route::get('/attendance/{eventId}', [AttendanceController::class, 'byEvent']);
+
+        Route::middleware('role:admin_full_access,admin_laman,organizer')->group(function () {
+            Route::post('/attendance/scan', [AttendanceController::class, 'scan']);
+            Route::get('/attendance/report', [AttendanceController::class, 'report']);
+            Route::get('/attendance/{eventId}', [AttendanceController::class, 'byEvent'])->whereNumber('eventId');
+            Route::post('/attendance/sync-up', [AttendanceController::class, 'syncUp']);
+            Route::get('/attendance/sync-down', [AttendanceController::class, 'syncDown']);
+        });
 
         Route::post('/merchandise/order', [MerchandiseController::class, 'order']);
         Route::get('/merchandise/orders', [MerchandiseController::class, 'orders']);

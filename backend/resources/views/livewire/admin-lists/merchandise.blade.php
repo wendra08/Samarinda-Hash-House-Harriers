@@ -23,7 +23,7 @@
             <tbody>
                 @forelse($merchandise as $item)
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $merchandise->firstItem() + $loop->index }}</td>
                     <td class="font-medium text-gray-900 dark:text-gray-100">{{ $item->name }}</td>
                     <td>Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                     <td>{{ $item->stock }}</td>

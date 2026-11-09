@@ -80,22 +80,12 @@ const tierInfo = {
 
 export default function SponsorsPage() {
     const [selectedYear, setSelectedYear] = useState("all");
-    const [availableYears, setAvailableYears] = useState([]);
     const { sponsors, loading } = useSponsor();
 
     // 🔥 Ambil tahun yang tersedia dari data sponsor
-    useEffect(() => {
-        if (sponsors) {
-            const allSponsors = Object.values(sponsors).flat().filter(s => s.is_active);
-            const years = [...new Set(allSponsors.map(s => s.year).filter(y => y !== null && y !== undefined && y !== ""))];
-            const sortedYears = years.sort((a, b) => b - a);
-            setAvailableYears(sortedYears);
-            
-            if (sortedYears.length > 0 && selectedYear === "all") {
-                setSelectedYear(sortedYears[0]);
-            }
-        }
-    }, [sponsors]);
+    const allSponsors = sponsors ? Object.values(sponsors).flat().filter(s => s.is_active) : [];
+    const years = [...new Set(allSponsors.map(s => s.year).filter(y => y !== null && y !== undefined && y !== ""))];
+    const availableYears = years.sort((a, b) => b - a);
 
     return (
         <Container className="flex flex-col gap-y-4 w-full">

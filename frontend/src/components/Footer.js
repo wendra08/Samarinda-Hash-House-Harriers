@@ -30,7 +30,7 @@ export default function Footer() {
                             </Link>
                         </li>
                         <li>
-                            <Link href="/members" className="hover:text-white">
+                            <Link href="/membership" className="hover:text-white">
                                 Member
                             </Link>
                         </li>
@@ -40,7 +40,7 @@ export default function Footer() {
                             </Link>
                         </li>
                         <li>
-                            <Link href="/event" className="hover:text-white">
+                            <Link href="/events" className="hover:text-white">
                                 Events
                             </Link>
                         </li>

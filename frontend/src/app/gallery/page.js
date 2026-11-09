@@ -9,11 +9,11 @@ import BatikOverlay from "@/src/components/BatikOverlay";
 import Link from "next/link";
 
 import AlbumCard from "@/src/components/AlbumCard";
+import GalleryCard from "@/src/components/GalleryCard";
 
 
 export default function Gallery() {
     const [allImages, setAllImages] = useState([]);
-    const [filteredImages, setFilteredImages] = useState([]);
     const [albums, setAlbums] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadingAlbums, setLoadingAlbums] = useState(true);
@@ -101,15 +101,10 @@ export default function Gallery() {
             .finally(() => setLoadingAlbums(false));
     }, []);
 
-    // 🔥 Filter berdasarkan status
-    useEffect(() => {
-        if (selectedStatus === "all") {
-            setFilteredImages(allImages);
-        } else {
-            const filtered = allImages.filter(img => img.status === selectedStatus);
-            setFilteredImages(filtered);
-        }
-    }, [selectedStatus, allImages]);
+    // Filter berdasarkan status
+    const filteredImages = selectedStatus === "all"
+        ? allImages
+        : allImages.filter(img => img.status === selectedStatus);
 
     const handleStatusChange = (e) => {
         setSelectedStatus(e.target.value);

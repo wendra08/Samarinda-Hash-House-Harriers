@@ -278,7 +278,7 @@ export default function Navbar() {
                                         />
                                     ) : (
                                         <span className="text-white font-bold text-lg">
-                                            ${name ? name.charAt(0).toUpperCase() : "?"}
+                                            {name ? name.charAt(0).toUpperCase() : "?"}
                                         </span>
                                     )}
                                 </div>

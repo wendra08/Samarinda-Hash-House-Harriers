@@ -11,8 +11,6 @@ import Pagination from "@/src/components/Pagination";
 
 export default function MerchandisePage() {
     const [items, setItems] = useState([]);
-    const [categories, setCategories] = useState([]);
-    const [selectedCategory, setSelectedCategory] = useState("");
     const [loading, setLoading] = useState(true);
 
     // Pagination state
@@ -20,31 +18,24 @@ export default function MerchandisePage() {
     const itemsPerPage = 8;
 
     useEffect(() => {
+        let active = true;
         merchandiseService
             .getAll()
-            .then((res) => setCategories(res.data.data))
-            .catch((err) => console.error(err));
-    }, []);
-
-    useEffect(() => {
-        setLoading(true);
-        const params = {};
-        if (selectedCategory) params.category = selectedCategory;
-
-        merchandiseService
-            .getAll(params)
             .then((res) => {
-                const data = res.data.data || [];
-                setItems(Array.isArray(data) ? data : []);
+                if (active) {
+                    const data = res.data?.data || [];
+                    setItems(Array.isArray(data) ? data : []);
+                }
             })
             .catch((err) => console.error(err))
-            .finally(() => setLoading(false));
-    }, [selectedCategory]);
+            .finally(() => {
+                if (active) setLoading(false);
+            });
 
-    // Reset ke halaman 1 saat filter berubah
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [selectedCategory]);
+        return () => {
+            active = false;
+        };
+    }, []);
 
     // Pagination logic
     const totalItems = items.length;

@@ -38,13 +38,9 @@ function getInitials(name) {
 }
 
 function LeaderboardAvatar({ item, category, size = "md" }) {
-    const [imgError, setImgError] = useState(false);
-
-    useEffect(() => {
-        setImgError(false);
-    }, [item?.id, item?.logo_url, item?.logo]);
-
-    const logoSrc = !imgError ? getLogoUrl(item) : null;
+    const [failedLogo, setFailedLogo] = useState(null);
+    const rawLogo = getLogoUrl(item);
+    const logoSrc = rawLogo && failedLogo !== rawLogo ? rawLogo : null;
 
     const sizeClasses = size === "lg" 
         ? "w-16 h-16 text-xl" 
@@ -70,7 +66,7 @@ function LeaderboardAvatar({ item, category, size = "md" }) {
                         src={logoSrc}
                         alt=""
                         className="w-full h-full object-contain"
-                        onError={() => setImgError(true)}
+                        onError={() => setFailedLogo(rawLogo)}
                     />
                 </div>
             );
@@ -97,24 +93,29 @@ export default function LeaderboardPage() {
     const [page, setPage] = useState(1);
     const [error, setError] = useState("");
 
-    const fetchRankings = async (cat, pg) => {
-        setLoading(true);
-        setError("");
-        try {
-            const res = await api.get("/rewards/rankings", {
-                params: { category: cat, page: pg },
-            });
-            setRanking(res.data);
-        } catch (err) {
-            console.error("Gagal memuat leaderboard:", err);
-            setError("Gagal memuat data leaderboard. Silakan periksa koneksi Anda dan coba lagi.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchRankings(category, page);
+        let active = true;
+        api.get("/rewards/rankings", {
+            params: { category, page },
+        })
+            .then((res) => {
+                if (active) {
+                    setRanking(res.data);
+                    setError("");
+                    setLoading(false);
+                }
+            })
+            .catch((err) => {
+                if (active) {
+                    console.error("Gagal memuat leaderboard:", err);
+                    setError("Gagal memuat data leaderboard. Silakan periksa koneksi Anda dan coba lagi.");
+                    setLoading(false);
+                }
+            });
+
+        return () => {
+            active = false;
+        };
     }, [category, page]);
 
     const handleCategoryChange = (newCat) => {

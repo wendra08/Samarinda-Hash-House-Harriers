@@ -58,12 +58,13 @@ function SponsorCard({ sponsor }) {
 export function SponsorList({ selectedYear = "all" }) {
     const { sponsors, loading, error } = useSponsor();
     const [currentPage, setCurrentPage] = useState(1);
+    const [prevYear, setPrevYear] = useState(selectedYear);
     const itemsPerPage = 12;
 
-    // 🔥 Reset ke halaman 1 saat filter berubah (menggunakan useEffect)
-    useEffect(() => {
+    if (prevYear !== selectedYear) {
+        setPrevYear(selectedYear);
         setCurrentPage(1);
-    }, [selectedYear]);
+    }
 
     if (loading) return <p className="min-h-screen text-center text-2xl p-16">Loading ....</p>;
     if (error) return <p className="min-h-screen text-center text-2xl p-16">Gagal Memuat Sponsor</p>;

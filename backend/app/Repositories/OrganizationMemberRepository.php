@@ -77,11 +77,19 @@ class OrganizationMemberRepository extends BaseRepository
         ];
     }
 
-    public function tree()
+    public function tree(?int $year = null)
     {
-        $members = $this->model->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
+        $query = $this->model->where('is_active', true)->with('participant');
+        if ($year) {
+            $query->where(function ($q) use ($year) {
+                $q->whereYear('period_start', '<=', $year)
+                  ->where(function ($sq) use ($year) {
+                      $sq->whereNull('period_end')->orWhereYear('period_end', '>=', $year);
+                  });
+            });
+        }
+
+        $members = $query->orderBy('sort_order')->get();
 
         $grouped = $members->groupBy('parent_id');
 
@@ -94,6 +102,15 @@ class OrganizationMemberRepository extends BaseRepository
                     'position' => $member->position,
                     'level' => $member->level,
                     'sort_order' => $member->sort_order,
+                    'photo' => \App\Helpers\ImageHelper::getUrl($member->avatar),
+                    'avatar' => \App\Helpers\ImageHelper::getUrl($member->avatar),
+                    'role_description' => $member->role_description ?? $member->position,
+                    'holder' => $member->name,
+                    'participant' => $member->participant ? [
+                        'id' => $member->participant->id,
+                        'name' => $member->participant->name,
+                        'photo' => \App\Helpers\ImageHelper::getUrl($member->participant->photo),
+                    ] : null,
                     'period_start' => $member->period_start?->toDateString(),
                     'period_end' => $member->period_end?->toDateString(),
                     'children' => $build($member->id),

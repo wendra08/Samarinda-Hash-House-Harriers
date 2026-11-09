@@ -51,12 +51,12 @@ export default function About() {
 
   // 🔥 Ambil data dari API
   useEffect(() => {
-    setLoading(true);
     organisationService
       .getAll()
       .then((res) => {
         const data = res.data?.data || [];
         setOrganizationData(data);
+        setCurrentPage(1);
         setError(null);
       })
       .catch((err) => {
@@ -65,11 +65,6 @@ export default function About() {
       })
       .finally(() => setLoading(false));
   }, []);
-
-  // 🔥 Reset ke halaman 1 saat data berubah
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [organizationData]);
 
   // 🔥 Pagination logic
   const totalItems = organizationData.length;

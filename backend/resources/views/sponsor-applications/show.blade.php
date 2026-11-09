@@ -21,7 +21,7 @@
 <p>1. Admin Sponsor memeriksa identitas, logo, dan tier acara.</p>
 <p>2. Bendahara memeriksa penerimaan serta nilai uang/barang. Sponsor dan poin aktif setelah tahap ini selesai.</p>
 @if($application->sponsor_reviewed_at)
-<p class="my-4"><strong>Tahap 1 selesai:</strong> {{ $application->sponsorReviewer?->name ?? 'Petugas' }} ? {{ $application->sponsor_reviewed_at->format('d/m/Y H:i') }}<br>Tier: {{ $application->tier }}<br>Data sponsor: {{ $application->sponsor?->name ?? "Sponsor baru dari pengajuan" }}<br>{{ $application->sponsor_review_note }}</p>
+<p class="my-4"><strong>Tahap 1 selesai:</strong> {{ $application->sponsorReviewer?->name ?? 'Petugas' }} &bull; {{ $application->sponsor_reviewed_at->format('d/m/Y H:i') }}<br>Tier: {{ $application->tier }}<br>Data sponsor: {{ $application->sponsor?->name ?? "Sponsor baru dari pengajuan" }}<br>{{ $application->sponsor_review_note }}</p>
 @endif
 @if($application->status==='pending' && $canSponsor)
 <form method="POST" action="{{ route('admin.sponsor-applications.review',$application->id) }}">@csrf
@@ -31,7 +31,7 @@
 <label class="form-label">Catatan tinjauan untuk member dan Bendahara<textarea class="form-textarea" name="review_note" maxlength="2000">{{ old('review_note') }}</textarea></label>
 <button class="btn btn-primary mt-4">Setujui tahap 1 & teruskan ke Bendahara</button></form>
 @elseif($application->status==='pending_finance' && $canFinance)
-<h3 class="card-header-title">Tahap 2 ? Verifikasi Bendahara</h3>
+<h3 class="card-header-title">Tahap 2 &mdash; Verifikasi Bendahara</h3>
 <form method="POST" action="{{ route('admin.sponsor-applications.approve',$application->id) }}">@csrf
 <label class="form-label">Nilai kontribusi terverifikasi (Rp)<input class="form-input" type="number" name="verified_value" min="1" max="1000000000" required value="{{ old('verified_value',$application->proposed_value) }}"></label>
 <p class="form-hint">Untuk barang, tetapkan nilai rupiahnya. Poin memakai kurs saat verifikasi akhir. Tier dan data sponsor mengikuti hasil tahap 1.</p>

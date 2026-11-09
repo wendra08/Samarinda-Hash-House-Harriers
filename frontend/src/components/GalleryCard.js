@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function GalleryCard({ image }) {
     let link = null;
     if (image.event_id) {
-        if (image.status === "ongoing" || image.status === "upcoming") {
+        if (image.status === "ongoing" || image.status === "upcoming" || image.status === "publish") {
             link = `/events/upcoming?id=${image.event_id}`;
         } else {
             link = `/events/finished?id=${image.event_id}`;
@@ -28,7 +28,8 @@ export default function GalleryCard({ image }) {
                     alt={image.title}
                     className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={(e) => {
-                        e.target.src = "/images/placeholder-image.jpg";
+                        e.target.onerror = null;
+                        e.target.src = "/assets/images/placeholder.png";
                     }}
                 />
                 

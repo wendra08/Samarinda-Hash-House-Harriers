@@ -152,6 +152,8 @@ class EventService
                 ]);
             }
 
+            app(\App\Services\RewardService::class)->reverseEventParticipation($registration);
+
             $registration->delete();
             $participant->decrement('total_events_participated');
         });

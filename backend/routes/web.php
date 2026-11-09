@@ -129,7 +129,7 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/payments/{id}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
         });
 
-        Route::middleware([RoleMiddleware::class.':admin_full_access,admin_laman'])->group(function () {
+        Route::middleware([RoleMiddleware::class.':admin_full_access,admin_laman,admin_member,organizer'])->group(function () {
             Route::get('/attendance/event/{eventId}', [AttendanceController::class, 'byEvent'])->name('attendance.by-event');
             Route::get('/attendance/report', [AttendanceController::class, 'report'])->name('attendance.report');
             Route::get('/attendance/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');

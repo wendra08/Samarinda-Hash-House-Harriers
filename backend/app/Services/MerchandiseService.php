@@ -68,20 +68,21 @@ class MerchandiseService
             if ($points) $this->rewards->redeem($order, $points);
             $merchandise->decrement('stock', $quantity);
 
+            $paymentStatus = $cashAmount == 0 ? 'confirmed' : 'pending';
             $payment = $this->paymentService->createPayment([
                 'participant_id' => $data['participant_id'],
                 'payment_type' => 'merchandise',
                 'paymentable_type' => MerchandiseOrder::class,
                 'paymentable_id' => $order->id,
                 'amount' => $order->total_price,
-                'payment_method' => $data['payment_method'] ?? 'transfer',
+                'payment_method' => $data['payment_method'] ?? ($cashAmount == 0 ? 'points' : 'transfer'),
                 'payment_proof' => $data['payment_proof'] ?? null,
-                'status' => 'pending',
+                'status' => $paymentStatus,
+                'paid_at' => $cashAmount == 0 ? now() : null,
             ]);
 
             $order->update(['payment_id' => $payment->id]);
             if ($cashAmount == 0) {
-                $payment->update(['status'=>'confirmed','paid_at'=>now()]);
                 $order->markAsPaid();
             }
 

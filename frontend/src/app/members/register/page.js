@@ -122,7 +122,10 @@ export default function RegisterPage() {
             const participant = user.participants?.[0] ?? {};
             const fullUser = {
                 ...user,
+                role: user.role || 'participant',
                 username: trimmedUser,
+                hash_id: participant.hash_id,
+                membership_type: participant.membership_type || 'none',
                 participant_id: participant.id,
                 phone: participant.phone,
                 gender: participant.gender,

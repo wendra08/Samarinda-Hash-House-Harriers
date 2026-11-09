@@ -239,10 +239,12 @@
                     $categoriesList = [
                         'operasional' => ['label' => 'Operasional & Kesekretariatan', 'color' => 'bg-slate-500'],
                         'konsumsi' => ['label' => 'Konsumsi & On-On', 'color' => 'bg-amber-500'],
-                        'rute_trail' => ['label' => 'Pemasangan Kertas & Rute Trail', 'color' => 'bg-emerald-500'],
+                        'jalur_marking' => ['label' => 'Pemasangan Kertas & Rute Trail', 'color' => 'bg-emerald-500'],
+                        'logistik' => ['label' => 'Logistik & Perlengkapan', 'color' => 'bg-cyan-500'],
                         'medis_p3k' => ['label' => 'P3K & Tim Medis', 'color' => 'bg-rose-500'],
                         'merchandise' => ['label' => 'Produksi Merchandise', 'color' => 'bg-purple-500'],
                         'hadiah_doorprize' => ['label' => 'Hadiah & Doorprize Event', 'color' => 'bg-blue-500'],
+                        'sewa' => ['label' => 'Sewa Tempat / Kendaraan', 'color' => 'bg-indigo-500'],
                         'lainnya' => ['label' => 'Lain-lain', 'color' => 'bg-gray-400'],
                     ];
                 @endphp

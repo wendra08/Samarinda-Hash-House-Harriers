@@ -85,7 +85,7 @@
             <tbody>
                 @forelse($histories as $h)
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $histories->firstItem() + $loop->index }}</td>
                     <td>
                         <p class="font-medium text-gray-900 dark:text-slate-100">{{ $h->participant->name ?? '-' }}</p>
                         <small class="text-gray-400 dark:text-slate-500">{{ $h->participant->email ?? '-' }}</small>
