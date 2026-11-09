@@ -14,27 +14,38 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="form-group">
                     <label class="form-label">Name</label>
-                    <input type="text" name="name" value="{{ old('name') }}" required class="form-input @error('name') error @enderror">
+                    <input type="text" name="name" value="{{ old('name') }}" required class="form-input @error('name') error @enderror" placeholder="Contoh: Minardi Soetomo">
                     @error('name') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Position</label>
-                    <input type="text" name="position" value="{{ old('position') }}" required class="form-input @error('position') error @enderror">
+                    <label class="form-label">Position (Jabatan)</label>
+                    <select name="position" required class="form-input form-select @error('position') error @enderror">
+                        <option value="">-- Pilih Jabatan --</option>
+                        @php
+                            $grouped = collect($positions ?? \App\Models\OrganizationMember::POSITIONS)->groupBy('category');
+                        @endphp
+                        @foreach($grouped as $category => $items)
+                            <optgroup label="{{ $category }}">
+                                @foreach($items as $item)
+                                    @php $posName = is_array($item) ? ($item['name'] ?? '') : $item; @endphp
+                                    <option value="{{ $posName }}" {{ old('position') === $posName ? 'selected' : '' }}>
+                                        {{ $posName }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    <p class="text-xs text-slate-400 mt-1">Urutan hierarki ditentukan otomatis oleh sistem berdasarkan jabatan.</p>
                     @error('position') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Sort Order</label>
-                    <input type="number" name="sort_order" value="{{ old('sort_order', 0) }}" class="form-input @error('sort_order') error @enderror">
-                    @error('sort_order') <p class="form-error">{{ $message }}</p> @enderror
-                </div>
-                <div class="form-group">
                     <label class="form-label">Period Start</label>
-                    <input type="date" name="period_start" value="{{ old('period_start') }}" class="form-input @error('period_start') error @enderror">
+                    <input type="date" name="period_start" value="{{ old('period_start', '2024-01-01') }}" class="form-input @error('period_start') error @enderror">
                     @error('period_start') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
                     <label class="form-label">Period End</label>
-                    <input type="date" name="period_end" value="{{ old('period_end') }}" class="form-input @error('period_end') error @enderror">
+                    <input type="date" name="period_end" value="{{ old('period_end', '2027-12-31') }}" class="form-input @error('period_end') error @enderror">
                     @error('period_end') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">

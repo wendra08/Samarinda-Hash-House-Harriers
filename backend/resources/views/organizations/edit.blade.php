@@ -18,14 +18,25 @@
                     @error('name') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Position</label>
-                    <input type="text" name="position" value="{{ old('position', $member->position) }}" required class="form-input @error('position') error @enderror">
+                    <label class="form-label">Position (Jabatan)</label>
+                    <select name="position" required class="form-input form-select @error('position') error @enderror">
+                        <option value="">-- Pilih Jabatan --</option>
+                        @php
+                            $grouped = collect($positions ?? \App\Models\OrganizationMember::POSITIONS)->groupBy('category');
+                        @endphp
+                        @foreach($grouped as $category => $items)
+                            <optgroup label="{{ $category }}">
+                                @foreach($items as $item)
+                                    @php $posName = is_array($item) ? ($item['name'] ?? '') : $item; @endphp
+                                    <option value="{{ $posName }}" {{ old('position', $member->position) === $posName ? 'selected' : '' }}>
+                                        {{ $posName }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    <p class="text-xs text-slate-400 mt-1">Urutan hierarki ditentukan otomatis oleh sistem berdasarkan jabatan.</p>
                     @error('position') <p class="form-error">{{ $message }}</p> @enderror
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Sort Order</label>
-                    <input type="number" name="sort_order" value="{{ old('sort_order', $member->sort_order) }}" class="form-input @error('sort_order') error @enderror">
-                    @error('sort_order') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
                     <label class="form-label">Period Start</label>

@@ -89,7 +89,7 @@ class OrganizationMemberRepository extends BaseRepository
             });
         }
 
-        $members = $query->orderBy('sort_order')->get();
+        $members = $query->orderBy('sort_order')->orderBy('id')->get();
 
         $grouped = $members->groupBy('parent_id');
 
@@ -100,12 +100,20 @@ class OrganizationMemberRepository extends BaseRepository
                     'parent_id' => $member->parent_id,
                     'name' => $member->name,
                     'position' => $member->position,
+                    'position_name' => $member->position,
                     'level' => $member->level,
                     'sort_order' => $member->sort_order,
                     'photo' => \App\Helpers\ImageHelper::getUrl($member->avatar),
                     'avatar' => \App\Helpers\ImageHelper::getUrl($member->avatar),
                     'role_description' => $member->role_description ?? $member->position,
                     'holder' => $member->name,
+                    'holders' => [[
+                        'name' => $member->name,
+                        'photo' => \App\Helpers\ImageHelper::getUrl($member->avatar),
+                        'avatar' => \App\Helpers\ImageHelper::getUrl($member->avatar),
+                        'role_description' => $member->role_description,
+                        'period_text' => ($member->period_start?->format('Y') ?? '') . ($member->period_end ? ' - ' . $member->period_end->format('Y') : ''),
+                    ]],
                     'participant' => $member->participant ? [
                         'id' => $member->participant->id,
                         'name' => $member->participant->name,
@@ -113,6 +121,7 @@ class OrganizationMemberRepository extends BaseRepository
                     ] : null,
                     'period_start' => $member->period_start?->toDateString(),
                     'period_end' => $member->period_end?->toDateString(),
+                    'period_text' => ($member->period_start?->format('Y') ?? '') . ($member->period_end ? ' - ' . $member->period_end->format('Y') : ''),
                     'children' => $build($member->id),
                 ])
                 ->values()

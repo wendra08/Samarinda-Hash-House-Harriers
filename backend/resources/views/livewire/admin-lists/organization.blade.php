@@ -15,7 +15,6 @@
                     <th>#</th>
                     <x-th-sort column="name">Name</x-th-sort>
                     <x-th-sort column="position">Position</x-th-sort>
-                    <x-th-sort column="sort_order">Order</x-th-sort>
                     <x-th-sort column="is_active">Active</x-th-sort>
                     <x-th-sort column="period_start">Period</x-th-sort>
                     <th>Aksi</th>
@@ -24,10 +23,9 @@
             <tbody>
                 @forelse($members as $member)
                 <tr>
-                    <td>{{ $members->firstItem() + $loop->index }}</td>
+                    <td>{{ method_exists($members, 'firstItem') ? ($members->firstItem() + $loop->index) : $loop->iteration }}</td>
                     <td class="font-medium text-gray-900 dark:text-gray-100">{{ $member->name }}</td>
                     <td>{{ $member->position }}</td>
-                    <td>{{ $member->sort_order }}</td>
                     <td>
                         @if($member->is_active)
                             <span class="badge badge-success">Yes</span>
@@ -54,7 +52,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7">
+                    <td colspan="6">
                         <div class="empty-state">
                             <svg class="empty-state-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
                             <p class="empty-state-title">Belum ada anggota</p>

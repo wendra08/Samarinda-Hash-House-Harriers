@@ -1,9 +1,6 @@
 "use client";
 import Container from "@/src/components/Container";
 import { RevealSection } from "@/src/components/RevealSection";
-import TotalStatistic from "@/src/components/TotalStatistics";
-import Image from "next/image";
-import StructureProfileCard from "@/src/components/StructureProfileCard";
 import BatikOverlay from "@/src/components/BatikOverlay";
 import { useState, useEffect } from "react";
 import { organisationService } from "@/src/services/organisationService";
@@ -17,31 +14,47 @@ export default function About() {
   function OrgNode({ node }) {
     const hasChildren = node.children && node.children.length > 0;
 
+    const positionName = node.position_name || node.position || "Jabatan";
+    const holders = (node.holders && node.holders.length > 0)
+      ? node.holders
+      : (node.name ? [{
+          name: node.name,
+          photo: node.photo || node.avatar,
+          avatar: node.avatar || node.photo,
+          role_description: node.role_description,
+          period_text: node.period_text || ''
+        }] : []);
+
+    // Jangan tampilkan node jika tidak ada pemegang jabatan di admin
+    if (holders.length === 0 && !hasChildren) {
+      return null;
+    }
+
     return (
       <div className="flex flex-col items-center">
-        {/* Card jabatan */}
-        <div className="flex flex-wrap justify-center gap-3">
-          {node.holders?.length > 0 ? (
-            node.holders.map((holder, i) => (
+        {/* Card jabatan - HANYA tampil jika ada data anggota dari admin */}
+        {holders.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-3">
+            {holders.map((holder, i) => (
               <div
                 key={i}
-                className="flex flex-col items-center bg-primary-light border-2 border-neutral-normal p-4 min-w-40 max-w-48 text-center"
+                className="flex flex-col items-center bg-primary-light border-2 border-neutral-normal p-4 min-w-44 max-w-52 text-center rounded-xl shadow-md transition-all hover:scale-105"
               >
                 {holder.photo || holder.avatar ? (
                   <img
                     src={holder.photo || holder.avatar}
                     alt={holder.name}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-neutral-normal mb-2"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-neutral-normal mb-2 shadow"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-secondary-bg flex items-center justify-center text-white font-bold text-sm mb-2">
+                  <div className="w-14 h-14 rounded-full bg-secondary-bg flex items-center justify-center text-white font-bold text-base mb-2 shadow-inner">
                     {holder.name?.charAt(0).toUpperCase() || "?"}
                   </div>
                 )}
                 <div className="font-bold font-young text-sm text-neutral-normal leading-tight">
-                  {node.position_name}
+                  {positionName}
                 </div>
-                <div className="text-xs text-neutral-dark mt-1 font-medium">
+                <div className="text-xs text-neutral-dark mt-1 font-semibold">
                   {holder.name}
                 </div>
                 {holder.role_description && (
@@ -50,21 +63,14 @@ export default function About() {
                   </div>
                 )}
                 {holder.period_text && (
-                  <div className="text-xs text-neutral-dark mt-1 opacity-60">
+                  <div className="text-[10px] text-neutral-dark mt-1 opacity-60 font-mono">
                     {holder.period_text}
                   </div>
                 )}
               </div>
-            ))
-          ) : (
-            <div className="flex flex-col items-center bg-primary-light border-2 border-neutral-normal p-4 min-w-40 max-w-48 text-center">
-              <div className="font-bold font-young text-sm text-neutral-normal">
-                {node.position_name}
-              </div>
-              <div className="text-xs text-neutral-dark mt-1 italic">Kosong</div>
-            </div>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Garis penghubung ke children */}
         {hasChildren && (
@@ -89,10 +95,52 @@ export default function About() {
   }
 
   function OrgTree({ nodes }) {
+    // Pisahkan Dewan Penasihat agar tampil rapi di atas/samping bagan
+    const penasihatList = nodes.filter(
+      (n) => n.position === "Penasihat" || n.name?.toLowerCase().includes("penasihat")
+    );
+    const mainNodes = nodes.filter(
+      (n) => n.position !== "Penasihat" && !n.name?.toLowerCase().includes("penasihat")
+    );
+
     return (
-      <div className="overflow-x-auto pb-8">
+      <div className="overflow-x-auto pb-8 w-full">
+        {/* Dewan Penasihat (Hanya tampil jika ada data di admin) */}
+        {penasihatList.length > 0 && (
+          <div className="mb-10 p-6 bg-primary-light/60 border-2 border-neutral-normal rounded-2xl max-w-4xl mx-auto shadow-sm">
+            <h3 className="text-xl font-bold font-young text-primary-darker text-center mb-4">
+              Dewan Penasihat
+            </h3>
+            <div className="flex flex-wrap justify-center gap-4">
+              {penasihatList.map((advisor, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 bg-white border border-neutral-normal/40 px-4 py-2.5 rounded-xl shadow-xs"
+                >
+                  {advisor.avatar || advisor.photo ? (
+                    <img
+                      src={advisor.avatar || advisor.photo}
+                      alt={advisor.name}
+                      className="w-10 h-10 rounded-full object-cover border border-neutral-normal"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-secondary-bg text-white font-bold flex items-center justify-center text-sm">
+                      {advisor.name?.charAt(0).toUpperCase() || "?"}
+                    </div>
+                  )}
+                  <div className="text-left">
+                    <p className="font-bold text-sm text-neutral-dark">{advisor.name}</p>
+                    <p className="text-xs text-neutral-normal font-medium">Penasihat</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Bagan Pohon Struktur Utama (Hash Master -> Wakil -> Ketua Seksi) */}
         <div className="flex flex-col items-center min-w-max mx-auto">
-          {nodes.map((node, i) => (
+          {mainNodes.map((node, i) => (
             <OrgNode key={i} node={node} />
           ))}
         </div>
@@ -113,7 +161,9 @@ export default function About() {
     organisationService
       .getTree(selectedYear)
       .then((res) => {
-        setTree(res.data.data.tree);
+        const payload = res.data?.data;
+        const treeData = Array.isArray(payload?.tree) ? payload.tree : (Array.isArray(payload) ? payload : []);
+        setTree(treeData);
       })
       .catch((err) => console.error("Error:", err)) // ← tambah ini
       .finally(() => setLoading(false));

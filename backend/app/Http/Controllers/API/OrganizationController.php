@@ -44,7 +44,11 @@ class OrganizationController extends Controller
         $cacheKey = $year ? "api:org:tree:{$year}" : 'api:org:tree';
         $data = Cache::remember($cacheKey, 3600, fn () => $this->organizationMemberRepository->tree($year));
 
-        return response()->json(['data' => $data]);
+        return response()->json([
+            'data' => [
+                'tree' => $data,
+            ],
+        ]);
     }
 
     public function years(): JsonResponse

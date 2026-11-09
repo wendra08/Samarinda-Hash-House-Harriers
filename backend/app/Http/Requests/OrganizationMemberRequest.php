@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\OrganizationMember;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class OrganizationMemberRequest extends FormRequest
 {
@@ -16,7 +18,7 @@ class OrganizationMemberRequest extends FormRequest
         return [
             'participant_id' => ['nullable', 'exists:participants,id'],
             'name' => ['required', 'string', 'max:255'],
-            'position' => ['required', 'string', 'max:255'],
+            'position' => ['required', 'string', 'max:255', Rule::in(OrganizationMember::getPositionsList())],
             'role_description' => ['nullable', 'string'],
             'avatar' => ['nullable', 'image', 'max:2048'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
