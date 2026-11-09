@@ -34,9 +34,23 @@
 
                 <div class="pt-2">
                     <label class="form-label font-medium text-slate-700 mb-2 block">Level Tier &amp; Minimal Poin</label>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         @foreach(old('tiers', $settings->tiers) as $i => $tier)
-                            <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-2">
+                            @php
+                                $tName = strtolower($tier['name'] ?? '');
+                                $badgeStyle = match(true) {
+                                    str_contains($tName, 'diamond') => 'bg-cyan-100 text-cyan-800 border-cyan-300',
+                                    str_contains($tName, 'platinum') => 'bg-slate-200 text-slate-800 border-slate-300',
+                                    str_contains($tName, 'gold') => 'bg-amber-100 text-amber-800 border-amber-300',
+                                    str_contains($tName, 'silver') => 'bg-slate-100 text-slate-700 border-slate-200',
+                                    default => 'bg-orange-100 text-orange-800 border-orange-300',
+                                };
+                            @endphp
+                            <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tier #{{ $i + 1 }}</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border {{ $badgeStyle }}">{{ $tier['name'] }}</span>
+                                </div>
                                 <div>
                                     <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Tier</label>
                                     <input class="form-input mt-1" name="tiers[{{ $i }}][name]" value="{{ $tier['name'] }}" required>

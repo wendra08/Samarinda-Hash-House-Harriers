@@ -16,7 +16,13 @@ return new class extends Migration
             $table->timestamps();
         });
         DB::table('reward_settings')->insert(['id' => 1, 'rupiah_per_point' => 25000,
-            'tiers' => json_encode([['name' => 'Bronze', 'minimum' => 0], ['name' => 'Silver', 'minimum' => 101], ['name' => 'Gold', 'minimum' => 201]]),
+            'tiers' => json_encode([
+                ['name' => 'Bronze', 'minimum' => 0],
+                ['name' => 'Silver', 'minimum' => 101],
+                ['name' => 'Gold', 'minimum' => 201],
+                ['name' => 'Platinum', 'minimum' => 301],
+                ['name' => 'Diamond', 'minimum' => 501],
+            ]),
             'created_at' => now(), 'updated_at' => now()]);
         Schema::table('participants', function (Blueprint $table) {
             $table->unsignedInteger('reward_debt')->default(0);

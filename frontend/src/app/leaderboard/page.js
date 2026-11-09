@@ -126,6 +126,22 @@ export default function LeaderboardPage() {
 
     const getTierBadge = (tierName) => {
         const t = (tierName || "bronze").toLowerCase();
+        if (t.includes("diamond")) {
+            return (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800 border border-cyan-300">
+                    <SparklesIcon className="w-3.5 h-3.5 text-cyan-600" />
+                    Diamond
+                </span>
+            );
+        }
+        if (t.includes("platinum")) {
+            return (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                    <SparklesIcon className="w-3.5 h-3.5 text-slate-600" />
+                    Platinum
+                </span>
+            );
+        }
         if (t.includes("gold")) {
             return (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
@@ -136,17 +152,9 @@ export default function LeaderboardPage() {
         }
         if (t.includes("silver")) {
             return (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
                     <SparklesIcon className="w-3.5 h-3.5 text-slate-500" />
                     Silver
-                </span>
-            );
-        }
-        if (t.includes("platinum")) {
-            return (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300">
-                    <SparklesIcon className="w-3.5 h-3.5 text-purple-600" />
-                    Platinum
                 </span>
             );
         }
@@ -492,7 +500,7 @@ export default function LeaderboardPage() {
                                     Bagaimana Poin Member Dihitung?
                                 </div>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Poin keanggotaan bertambah setiap kali Anda menyelesaikan pembayaran event, perpanjangan membership, serta keikutsertaan aktif dalam agenda lari SH3. Kumpulkan poin untuk menaikkan tier membership Anda!
+                                    Poin keanggotaan bertambah setiap kali Anda menyelesaikan pembayaran event, serta keikutsertaan aktif dalam agenda lari SH3. Kumpulkan poin untuk menaikkan tier membership Anda!
                                 </p>
                             </div>
 

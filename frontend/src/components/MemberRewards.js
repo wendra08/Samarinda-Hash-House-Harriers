@@ -65,16 +65,26 @@ export default function MemberRewards() {
     }
 
     const tierName = (data?.tier || 'Bronze').toLowerCase();
+    const isDiamond = tierName.includes('diamond');
+    const isPlatinum = tierName.includes('platinum');
     const isGold = tierName.includes('gold');
     const isSilver = tierName.includes('silver');
 
-    const cardGradient = isGold 
+    const cardGradient = isDiamond
+        ? 'from-cyan-600 via-sky-600 to-blue-900 text-white shadow-cyan-950/30'
+        : isPlatinum
+        ? 'from-slate-600 via-zinc-500 to-slate-800 text-white shadow-slate-900/25'
+        : isGold 
         ? 'from-amber-600 via-yellow-600 to-amber-800 text-white shadow-amber-900/20' 
         : isSilver 
         ? 'from-slate-700 via-zinc-700 to-slate-900 text-white shadow-slate-900/20' 
         : 'from-amber-800 via-amber-900 to-stone-900 text-amber-50 shadow-amber-950/20';
 
-    const progressFill = isGold
+    const progressFill = isDiamond
+        ? 'bg-gradient-to-r from-cyan-300 via-sky-200 to-white'
+        : isPlatinum
+        ? 'bg-gradient-to-r from-slate-200 via-zinc-100 to-slate-300'
+        : isGold
         ? 'bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-100'
         : isSilver
         ? 'bg-gradient-to-r from-slate-200 via-zinc-100 to-slate-300'
@@ -167,7 +177,7 @@ export default function MemberRewards() {
                                     </div>
 
                                     {/* Milestones / Checkpoints */}
-                                    <div className="grid grid-cols-3 pt-2 text-center">
+                                    <div className="grid grid-cols-5 gap-1 pt-2 text-center">
                                         {tiers.map((t, idx) => {
                                             const isAchieved = tierPoints >= t.minimum;
                                             const isCurrent = t.name.toLowerCase() === tierName;
@@ -176,15 +186,15 @@ export default function MemberRewards() {
                                                 <div key={t.name} className="flex flex-col items-center gap-1">
                                                     <div className="flex items-center gap-1">
                                                         {isAchieved ? (
-                                                            <CheckCircleIcon className="h-4 w-4 text-emerald-300" />
+                                                            <CheckCircleIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-300" />
                                                         ) : (
-                                                            <div className="h-3.5 w-3.5 rounded-full border-2 border-white/40 bg-transparent" />
+                                                            <div className="h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full border-2 border-white/40 bg-transparent" />
                                                         )}
-                                                        <span className={`text-xs font-bold ${isCurrent ? 'text-white' : isAchieved ? 'text-white/90' : 'text-white/60'}`}>
+                                                        <span className={`text-[10px] sm:text-xs font-bold ${isCurrent ? 'text-white' : isAchieved ? 'text-white/90' : 'text-white/60'}`}>
                                                             {t.name}
                                                         </span>
                                                     </div>
-                                                    <span className="text-[11px] text-white/70">
+                                                    <span className="text-[9px] sm:text-[11px] text-white/70">
                                                         {t.minimum} Pts
                                                     </span>
                                                 </div>
@@ -230,7 +240,7 @@ export default function MemberRewards() {
                                 </div>
                             </div>
                             <p className="text-xs text-slate-600 mt-2">
-                                Dari pembayaran event &amp; registrasi. Sisa: Rp{Number(data.member_remainder).toLocaleString('id-ID')}
+                                Dari pembayaran event &amp; registrasi.
                             </p>
                         </div>
 
@@ -246,7 +256,7 @@ export default function MemberRewards() {
                                 </div>
                             </div>
                             <p className="text-xs text-slate-600 mt-2">
-                                Dari kontribusi sponsor kegiatan. Sisa: Rp{Number(data.sponsor_remainder).toLocaleString('id-ID')}
+                                Dari kontribusi sponsor kegiatan.
                             </p>
                         </div>
                     </div>

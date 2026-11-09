@@ -16,7 +16,40 @@ class RewardService
 {
     public function settings(): RewardSetting
     {
-        return RewardSetting::findOrFail(1);
+        $settings = RewardSetting::find(1);
+        if (! $settings) {
+            $settings = RewardSetting::create([
+                'id' => 1,
+                'rupiah_per_point' => 25000,
+                'tiers' => [
+                    ['name' => 'Bronze', 'minimum' => 0],
+                    ['name' => 'Silver', 'minimum' => 101],
+                    ['name' => 'Gold', 'minimum' => 201],
+                    ['name' => 'Platinum', 'minimum' => 301],
+                    ['name' => 'Diamond', 'minimum' => 501],
+                ],
+            ]);
+        }
+
+        $tiers = collect($settings->tiers ?? []);
+        if ($tiers->count() < 5) {
+            $defaultTiers = [
+                ['name' => 'Bronze', 'minimum' => 0],
+                ['name' => 'Silver', 'minimum' => 101],
+                ['name' => 'Gold', 'minimum' => 201],
+                ['name' => 'Platinum', 'minimum' => 301],
+                ['name' => 'Diamond', 'minimum' => 501],
+            ];
+            $merged = collect($defaultTiers)->map(function ($default) use ($tiers) {
+                $existing = $tiers->firstWhere('name', $default['name']);
+                return $existing ?: $default;
+            })->sortBy('minimum')->values()->all();
+
+            $settings->update(['tiers' => $merged]);
+            $settings->refresh();
+        }
+
+        return $settings;
     }
 
     public function isMember(Participant $p): bool
