@@ -40,7 +40,7 @@ class MerchandiseSeeder extends Seeder
             );
         }
 
-        $this->createOrders();
+        // $this->createOrders();
     }
 
     private function createOrders(): void
