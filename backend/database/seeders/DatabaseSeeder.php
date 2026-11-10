@@ -12,14 +12,13 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             MembershipPlanSeeder::class,
             CategorySeeder::class,
-            // ParticipantSeeder::class,
             Sh3ParticipantImportSeeder::class,
-            EventSeeder::class,
+            // EventSeeder::class,
             SponsorSeeder::class,
-            EventParticipantSeeder::class,
+            // EventParticipantSeeder::class,
             MerchandiseSeeder::class,
             OrganizationMemberSeeder::class,
-            GallerySeeder::class,
+            // GallerySeeder::class,
         ]);
     }
 }
