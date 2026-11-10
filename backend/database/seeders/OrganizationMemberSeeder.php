@@ -45,63 +45,11 @@ class OrganizationMemberSeeder extends Seeder
                 'parent_position' => 'Hash Master (Ketua Umum)',
             ],
 
-            // Bendahara
-            [
-                'name' => 'Mulyadi Widjojo',
-                'position' => 'Bendahara',
-                'role_description' => 'Bendahara I',
-                'parent_position' => 'Hash Master (Ketua Umum)',
-            ],
-            [
-                'name' => 'Natalia Rosalie',
-                'position' => 'Bendahara',
-                'role_description' => 'Bendahara II',
-                'parent_position' => 'Hash Master (Ketua Umum)',
-            ],
-
-            // Dewan Penasihat
-            [
-                'name' => 'Amin Setiawan',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-            [
-                'name' => 'Rudianto W',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-            [
-                'name' => 'Alexander',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-            [
-                'name' => 'H. Amin',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-            [
-                'name' => 'Johan Lim',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-            [
-                'name' => 'Ibu Bertine',
-                'position' => 'Penasihat',
-                'role_description' => 'Dewan Penasihat',
-                'parent_position' => null,
-            ],
-
             // Level 3: Ketua Seksi di bawah Vice Master
             [
                 'name' => 'Arifin Heng',
                 'position' => 'Ketua Seksi Hare',
-                'role_description' => 'Ketua Seksi Hare (Wakil: Wiwi / Didi Gunawan)',
+                'role_description' => 'Ketua Seksi Hare',
                 'parent_position' => 'Vice Master (Wakil Ketua I)',
             ],
             [
@@ -115,7 +63,7 @@ class OrganizationMemberSeeder extends Seeder
             [
                 'name' => 'Ko Asun',
                 'position' => 'Ketua Seksi Konsumsi',
-                'role_description' => 'Ketua Seksi Konsumsi (Minuman: Ko Asun, Makanan: Ibu Susi)',
+                'role_description' => 'Ketua Seksi Konsumsi',
                 'parent_position' => 'Joint Master I (Wakil Ketua II)',
             ],
             [
@@ -190,7 +138,7 @@ class OrganizationMemberSeeder extends Seeder
             ],
         ];
 
-        // Buat atau perbarui tiap posisi
+        // Sinkronkan atau perbarui tiap posisi
         foreach ($members as $data) {
             $sortOrder = OrganizationMember::getOrderForPosition($data['position']);
             $level = OrganizationMember::getLevelForPosition($data['position']);

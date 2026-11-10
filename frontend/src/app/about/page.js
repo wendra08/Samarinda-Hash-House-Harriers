@@ -4,7 +4,7 @@ import { RevealSection } from "@/src/components/RevealSection";
 import TotalStatistic from "@/src/components/TotalStatistics";
 import Image from "next/image";
 import BatikOverlay from "@/src/components/BatikOverlay";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { organisationService } from "@/src/services/organisationService";
 import { EyeIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import Pagination from "@/src/components/Pagination";
@@ -13,6 +13,7 @@ export default function About() {
   const [organizationData, setOrganizationData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const orgTableRef = useRef(null);
   
   // 🔥 Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -74,7 +75,9 @@ export default function About() {
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (orgTableRef.current) {
+      orgTableRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   // 🔥 Format period untuk display
@@ -339,7 +342,7 @@ export default function About() {
               {/* Tabel organisasi */}
               {!loading && !error && (
                 <>
-                  <div className="overflow-x-auto rounded-lg border border-neutral-normal">
+                  <div ref={orgTableRef} className="overflow-x-auto rounded-lg border border-neutral-normal scroll-mt-28">
                     <table className="w-full border-collapse bg-white">
                       <thead>
                         <tr className="bg-primary-light border-b-2 border-neutral-normal">

@@ -17,11 +17,12 @@ class OrganizationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $perPage = (int) $request->query('per_page', 100);
         $members = $this->organizationMemberRepository->search([
             'search' => $request->query('search'),
             'year' => $request->query('year'),
             'level' => $request->query('level'),
-        ]);
+        ], $perPage);
 
         return OrganizationMemberResource::collection($members)->response();
     }
