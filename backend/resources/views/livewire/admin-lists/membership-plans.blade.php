@@ -76,100 +76,101 @@
                 </template>
                 <input type="hidden" name="editing_id" :value="editingId ?? ''">
 
-                <div class="space-y-5">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="form-group">
-                            <label for="plan-key" class="form-label">Key (identifier)</label>
-                            <div class="relative">
-                                <input type="text" id="plan-key" name="key" x-model="form.key" @input="onKeyInput"
-                                    class="form-input !pr-20 @error('key') error @enderror"
-                                    placeholder="otomatis dari nama"
-                                    aria-label="Key plan"
-                                    required pattern="[a-z0-9_]+">
-                                <button type="button" @click="generateKey"
-                                    class="absolute inset-y-1 right-1 rounded-lg px-2.5 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10"
-                                    aria-label="Generate key dari nama">Generate</button>
-                            </div>
-                            @error('key') <p class="form-error">{{ $message }}</p> @enderror
-                            <p class="form-hint">Auto-generate dari nama. Contoh: <code>tahunan</code></p>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="plan-name" class="form-label">Nama Plan</label>
-                            <input type="text" id="plan-name" name="name" x-model="form.name" @input="onNameInput"
-                                class="form-input @error('name') error @enderror"
-                                placeholder="cth: Tahunan"
-                                aria-label="Nama plan"
-                                required>
-                            @error('name') <p class="form-error">{{ $message }}</p> @enderror
-                        </div>
+                <div class="space-y-4">
+                    {{-- 1. Nama Plan --}}
+                    <div class="form-group">
+                        <label for="plan-name" class="form-label">Nama Plan</label>
+                        <input type="text" id="plan-name" name="name" x-model="form.name" @input="onNameInput"
+                            class="form-input @error('name') error @enderror"
+                            placeholder="cth: Tahunan"
+                            aria-label="Nama plan"
+                            required>
+                        @error('name') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
+                    {{-- 2. Key (identifier) --}}
+                    <div class="form-group">
+                        <div class="flex items-center justify-between">
+                            <label for="plan-key" class="form-label">Key (identifier)</label>
+                            <button type="button" @click="generateKey" class="text-xs font-semibold text-primary-600 hover:underline">
+                                Generate dari nama
+                            </button>
+                        </div>
+                        <input type="text" id="plan-key" name="key" x-model="form.key" @input="onKeyInput"
+                            class="form-input font-mono text-sm @error('key') error @enderror"
+                            placeholder="cth: tahunan"
+                            aria-label="Key plan"
+                            required pattern="[a-z0-9_]+">
+                        @error('key') <p class="form-error">{{ $message }}</p> @enderror
+                        <p class="form-hint">Otomatis dari nama. Contoh: <code>tahunan</code></p>
+                    </div>
+
+                    {{-- 3. Harga per Event --}}
                     <div class="form-group">
                         <label for="plan-base" class="form-label">Harga per Event (Rupiah)</label>
-                        <div class="relative">
-                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-medium text-slate-400">Rp</span>
-                            <input type="text" id="plan-base" inputmode="numeric" name="base_event_price" x-model.number="form.base_event_price"
-                                class="form-input !pl-10"
-                                placeholder="cth: 25.000"
-                                aria-label="Harga per event dalam Rupiah"
-                                required>
-                        </div>
-                        @error('base_event_price') <p class="form-error">{{ $message }}</p> @enderror
+                        <input type="number" id="plan-base" name="base_event_price" x-model.number="form.base_event_price" @input="onCalculationInput"
+                            class="form-input @error('base_event_price') error @enderror"
+                            placeholder="cth: 25000">
                         <p class="form-hint">Harga dasar 1x pertemuan lari (Minggu).</p>
+                        @error('base_event_price') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="form-group">
-                        <label for="plan-price" class="form-label">Harga Paket (Final)</label>
-                        <div class="relative">
-                            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-medium text-slate-400">Rp</span>
-                            <input type="text" id="plan-price" inputmode="numeric" name="price" x-model.number="form.price"
-                                class="form-input !pl-10 @error('price') error @enderror"
-                                placeholder="cth: 1.500.000"
-                                aria-label="Harga final paket membership dalam Rupiah"
-                                required>
-                        </div>
-                        @error('price') <p class="form-error">{{ $message }}</p> @enderror
-                        <p class="form-hint">Harga yang dibayar peserta. Nilai ini disimpan apa adanya.</p>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {{-- 4. Diskon & Jumlah Event (2 Kolom Sejajar) --}}
+                    <div class="grid grid-cols-2 gap-4">
                         <div class="form-group">
                             <label for="plan-discount" class="form-label">Diskon (%)</label>
-                            <input type="number" id="plan-discount" name="discount_percentage" x-model.number="form.discount_percentage"
+                            <input type="number" id="plan-discount" name="discount_percentage" x-model.number="form.discount_percentage" @input="onCalculationInput"
                                 min="0" max="100"
-                                class="form-input"
-                                placeholder="0"
-                                aria-label="Persentase diskon"
-                                required>
+                                class="form-input @error('discount_percentage') error @enderror"
+                                placeholder="cth: 10">
                             @error('discount_percentage') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
+
                         <div class="form-group">
-                            <label for="plan-ref" class="form-label">Jumlah Event Referensi</label>
-                            <input type="number" id="plan-ref" name="reference_event_count" x-model.number="form.reference_event_count"
+                            <label for="plan-ref" class="form-label">Jumlah Event</label>
+                            <input type="number" id="plan-ref" name="reference_event_count" x-model.number="form.reference_event_count" @input="onCalculationInput"
                                 min="0"
-                                class="form-input"
-                                placeholder="0"
-                                aria-label="Jumlah event referensi"
-                                required>
+                                class="form-input @error('reference_event_count') error @enderror"
+                                placeholder="cth: 53">
                             @error('reference_event_count') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Referensi Kalkulasi (informasi)</label>
-                        <div class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-700/50 dark:text-slate-300">
-                            <span class="font-semibold text-slate-900 dark:text-white" x-text="pricePreview"></span>
-                            <p class="mt-0.5 text-xs text-slate-400">= (harga/event × (100 − diskon) ÷ 100) × jumlah event referensi. Hanya info, tidak menimpa Harga Paket.</p>
+                    {{-- 5. Boks Referensi Kalkulasi --}}
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700/60 dark:bg-slate-800/40">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Referensi Kalkulasi:</span>
+                            <span class="text-sm font-bold text-slate-900 dark:text-white" x-text="pricePreview">Rp 0</span>
                         </div>
+                        <p class="mt-1 text-[11px] text-slate-400">
+                            = (harga/event × (100 - diskon) ÷ 100) × jumlah event referensi.
+                            <template x-if="calculatedFinalPrice > 0">
+                                <span class="mt-1 block font-medium text-emerald-600 dark:text-emerald-400">
+                                    Efektif Rp <span x-text="effectiveEventPrice.toLocaleString('id-ID')"></span>/event
+                                    (<span x-text="form.reference_event_count || 0"></span> event)
+                                </span>
+                            </template>
+                        </p>
                     </div>
 
+                    {{-- 6. Harga Paket (Final) --}}
+                    <div class="form-group">
+                        <label for="plan-price" class="form-label">Harga Paket (Final)</label>
+                        <input type="number" id="plan-price" name="price" x-model.number="form.price"
+                            class="form-input font-medium @error('price') error @enderror"
+                            placeholder="cth: 1192500"
+                            required>
+                        <p class="form-hint">Harga yang dibayar peserta. Nilai ini otomatis mengikuti formula di atas, namun tetap dapat Anda ubah manual.</p>
+                        @error('price') <p class="form-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    {{-- 7. Durasi --}}
                     <div class="form-group">
                         <label for="plan-duration" class="form-label">Durasi</label>
-                        <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 shadow-sm transition-all duration-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-slate-600">
+                        <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 shadow-2xs transition-all duration-200 focus-within:border-primary-600 focus-within:ring-2 focus-within:ring-primary-600/20 dark:border-slate-600">
                             <input type="number" id="plan-duration" name="duration" x-model.number="form.duration"
                                 min="1" max="365" required
-                                class="w-full min-w-0 rounded-none border-0 bg-transparent px-4 py-2.5 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
+                                class="w-full min-w-0 rounded-none border-0 bg-transparent px-4 py-2.5 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:ring-0 dark:text-slate-100"
                                 placeholder="12"
                                 aria-label="Durasi plan">
                             <div class="relative flex items-center border-l border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-700/50">
@@ -187,6 +188,7 @@
                         @error('duration_unit') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
+                    {{-- 8. Deskripsi --}}
                     <div class="form-group">
                         <label for="plan-description" class="form-label">Deskripsi (opsional)</label>
                         <input type="text" id="plan-description" name="description" x-model="form.description"
@@ -196,7 +198,8 @@
                         @error('description') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {{-- 9. Urutan & Status --}}
+                    <div class="grid grid-cols-2 gap-4">
                         <div class="form-group">
                             <label for="plan-sort" class="form-label">Urutan</label>
                             <div class="flex items-stretch">
@@ -217,12 +220,12 @@
                                     </button>
                                 </div>
                             </div>
-                            <p class="form-hint">Angka kecil menentukan posisi di daftar.</p>
+                            <p class="form-hint">Posisi di daftar.</p>
                         </div>
 
                         <div class="form-group">
                             <span class="form-label">Status</span>
-                            <label class="flex cursor-pointer items-center pt-1">
+                            <label class="flex cursor-pointer items-center pt-2">
                                 <span class="toggle">
                                     <input type="checkbox" name="is_active" value="1" class="peer sr-only" x-model="form.is_active" aria-label="Status aktif plan">
                                     <span class="toggle-track"></span>
@@ -230,7 +233,7 @@
                                 </span>
                                 <span class="toggle-label" x-text="form.is_active ? 'Aktif' : 'Tidak Aktif'"></span>
                             </label>
-                            <p class="form-hint">Plan nonaktif tidak tampil pada daftar API.</p>
+                            <p class="form-hint">Tampil di publik.</p>
                         </div>
                     </div>
 
@@ -264,31 +267,22 @@
 
     {{-- ============ Kolom Kanan: Daftar Plan ============ --}}
     <div class="card min-w-0 lg:col-span-2">
-        <div class="card-header">
+        <div class="card-header flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 class="card-header-title">Daftar Plan</h3>
                 <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                     Total <span class="font-medium text-slate-600 dark:text-slate-300">{{ $plans->total() }}</span> plan membership
                 </p>
             </div>
-        </div>
-
-        <div class="border-b border-slate-100 px-5 py-4 sm:px-6 dark:border-slate-700/60">
-            <form method="GET" action="{{ route('admin.membership-plans.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <select name="status" class="form-select h-9 w-full !py-1.5 text-sm sm:w-44" aria-label="Filter status plan">
+            <form method="GET" action="{{ route('admin.membership-plans.index') }}" class="flex items-center gap-2">
+                <select name="status" onchange="this.form.submit()" class="form-select h-8 !py-1 pl-2.5 pr-8 text-xs font-medium text-slate-600 dark:text-slate-300 sm:w-36" aria-label="Filter status plan">
                     <option value="">Semua Status</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
                     <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Tidak Aktif</option>
                 </select>
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="btn btn-secondary btn-sm">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>
-                        Terapkan
-                    </button>
-                    @if(request('status'))
-                        <a href="{{ route('admin.membership-plans.index') }}" class="btn btn-ghost btn-sm">Reset</a>
-                    @endif
-                </div>
+                @if(request('status'))
+                    <a href="{{ route('admin.membership-plans.index') }}" class="btn btn-ghost btn-sm !h-8 !px-2 text-xs">Reset</a>
+                @endif
             </form>
         </div>
 
@@ -322,7 +316,21 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="!py-3.5 font-medium text-slate-900 dark:text-slate-100">{{ $plan->priceLabel() }}</td>
+                        <td class="!py-3.5">
+                            <div class="font-semibold text-slate-900 dark:text-slate-100">{{ $plan->priceLabel() }}</div>
+                            @if($plan->discount_percentage > 0)
+                                <div class="mt-0.5 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                    <span>Diskon {{ $plan->discount_percentage }}%</span>
+                                    @if($plan->reference_event_count)
+                                        <span class="opacity-75">({{ $plan->reference_event_count }} event)</span>
+                                    @endif
+                                </div>
+                            @elseif($plan->base_event_price)
+                                <div class="mt-0.5 text-[11px] text-slate-400">
+                                    @ Rp {{ number_format($plan->base_event_price, 0, ',', '.') }}/event
+                                </div>
+                            @endif
+                        </td>
                         <td class="!py-3.5 text-slate-600 dark:text-slate-300">
                             <span class="inline-flex items-center gap-1.5">
                                 <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>

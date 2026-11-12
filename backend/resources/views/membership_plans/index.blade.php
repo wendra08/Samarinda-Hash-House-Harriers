@@ -84,13 +84,37 @@
                 return this.destroyUrlTemplate.replace('__ID__', this.deleteId);
             },
 
-            get pricePreview() {
+            get calculatedFinalPrice() {
                 const base = Number(this.form.base_event_price) || 0;
                 const disc = Number(this.form.discount_percentage) || 0;
                 const ref = Number(this.form.reference_event_count) || 0;
-                const full = Math.round(base * (100 - disc) / 100) * ref;
+                return Math.round(base * (100 - disc) / 100) * ref;
+            },
+
+            get effectiveEventPrice() {
+                const base = Number(this.form.base_event_price) || 0;
+                const disc = Number(this.form.discount_percentage) || 0;
+                return Math.round(base * (100 - disc) / 100);
+            },
+
+            get pricePreview() {
+                const full = this.calculatedFinalPrice;
                 if (full === 0) return 'Rp 0';
                 return 'Rp ' + full.toLocaleString('id-ID');
+            },
+
+            onCalculationInput() {
+                const calculated = this.calculatedFinalPrice;
+                if (calculated > 0) {
+                    this.form.price = calculated;
+                }
+            },
+
+            applyCalculatedPrice() {
+                const calculated = this.calculatedFinalPrice;
+                if (calculated > 0) {
+                    this.form.price = calculated;
+                }
             },
 
             slugify(text) {
