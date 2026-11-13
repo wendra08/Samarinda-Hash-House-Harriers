@@ -106,16 +106,16 @@ export default function About() {
               priority
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-primary-text/20" />
+            <div className="absolute inset-0 bg-linear-to-b from-black/60 via-black/45 to-black/65" />
 
             <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
-              <span className="text-amber-400 font-bold text-xs md:text-sm uppercase tracking-[0.2em] mb-3">
+              <span className="text-amber-300 font-bold text-xs md:text-sm uppercase tracking-[0.2em] mb-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
                 Est. 1988 · Samarinda, East Kalimantan
               </span>
-              <h1 className="text-white font-young text-4xl sm:text-5xl md:text-7xl font-bold mb-4">
+              <h1 className="text-white font-young text-4xl sm:text-5xl md:text-7xl font-bold mb-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
                 Our Story
               </h1>
-              <p className="text-neutral-light text-sm md:text-lg max-w-xl bg-secondary-bg/20 rounded-md p-2 text-white">
+              <p className="text-white text-sm sm:text-base md:text-lg font-medium max-w-xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
                 Over three decades of running, community, and Borneo spirit.
               </p>
             </div>
