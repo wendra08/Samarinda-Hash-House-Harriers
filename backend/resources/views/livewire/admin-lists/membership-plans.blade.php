@@ -6,7 +6,7 @@
         'price' => old('price') !== null ? (int) old('price') : '',
         'base_event_price' => old('base_event_price') !== null ? (int) old('base_event_price') : '',
         'discount_percentage' => old('discount_percentage') !== null ? (int) old('discount_percentage') : '',
-        'reference_event_count' => old('reference_event_count') !== null ? (int) old('reference_event_count') : '',
+        'reference_event_count' => old('reference_event_count') !== null ? (int) old('reference_event_count') : 53,
         'duration' => old('duration', 12),
         'duration_unit' => old('duration_unit', 'months'),
         'sort_order' => old('sort_order', $nextSortOrder),
@@ -20,7 +20,7 @@
     $emptyForm['price'] = '';
     $emptyForm['base_event_price'] = '';
     $emptyForm['discount_percentage'] = '';
-    $emptyForm['reference_event_count'] = '';
+    $emptyForm['reference_event_count'] = 53;
     $emptyForm['duration'] = 12;
     $emptyForm['duration_unit'] = 'months';
     $emptyForm['sort_order'] = $nextSortOrder;
@@ -105,76 +105,17 @@
                         <p class="form-hint">Otomatis dari nama. Contoh: <code>tahunan</code></p>
                     </div>
 
-                    {{-- 3. Harga per Event --}}
-                    <div class="form-group">
-                        <label for="plan-base" class="form-label">Harga per Event (Rupiah)</label>
-                        <input type="number" id="plan-base" name="base_event_price" x-model.number="form.base_event_price" @input="onCalculationInput"
-                            class="form-input @error('base_event_price') error @enderror"
-                            placeholder="cth: 25000">
-                        <p class="form-hint">Harga dasar 1x pertemuan lari (Minggu).</p>
-                        @error('base_event_price') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-
-                    {{-- 4. Diskon & Jumlah Event (2 Kolom Sejajar) --}}
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="form-group">
-                            <label for="plan-discount" class="form-label">Diskon (%)</label>
-                            <input type="number" id="plan-discount" name="discount_percentage" x-model.number="form.discount_percentage" @input="onCalculationInput"
-                                min="0" max="100"
-                                class="form-input @error('discount_percentage') error @enderror"
-                                placeholder="cth: 10">
-                            @error('discount_percentage') <p class="form-error">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="plan-ref" class="form-label">Jumlah Event</label>
-                            <input type="number" id="plan-ref" name="reference_event_count" x-model.number="form.reference_event_count" @input="onCalculationInput"
-                                min="0"
-                                class="form-input @error('reference_event_count') error @enderror"
-                                placeholder="cth: 53">
-                            @error('reference_event_count') <p class="form-error">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-
-                    {{-- 5. Boks Referensi Kalkulasi --}}
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700/60 dark:bg-slate-800/40">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Referensi Kalkulasi:</span>
-                            <span class="text-sm font-bold text-slate-900 dark:text-white" x-text="pricePreview">Rp 0</span>
-                        </div>
-                        <p class="mt-1 text-[11px] text-slate-400">
-                            = (harga/event × (100 - diskon) ÷ 100) × jumlah event referensi.
-                            <template x-if="calculatedFinalPrice > 0">
-                                <span class="mt-1 block font-medium text-emerald-600 dark:text-emerald-400">
-                                    Efektif Rp <span x-text="effectiveEventPrice.toLocaleString('id-ID')"></span>/event
-                                    (<span x-text="form.reference_event_count || 0"></span> event)
-                                </span>
-                            </template>
-                        </p>
-                    </div>
-
-                    {{-- 6. Harga Paket (Final) --}}
-                    <div class="form-group">
-                        <label for="plan-price" class="form-label">Harga Paket (Final)</label>
-                        <input type="number" id="plan-price" name="price" x-model.number="form.price"
-                            class="form-input font-medium @error('price') error @enderror"
-                            placeholder="cth: 1192500"
-                            required>
-                        <p class="form-hint">Harga yang dibayar peserta. Nilai ini otomatis mengikuti formula di atas, namun tetap dapat Anda ubah manual.</p>
-                        @error('price') <p class="form-error">{{ $message }}</p> @enderror
-                    </div>
-
-                    {{-- 7. Durasi --}}
+                    {{-- 3. Durasi (menentukan jumlah minggu otomatis) --}}
                     <div class="form-group">
                         <label for="plan-duration" class="form-label">Durasi</label>
                         <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 shadow-2xs transition-all duration-200 focus-within:border-primary-600 focus-within:ring-2 focus-within:ring-primary-600/20 dark:border-slate-600">
-                            <input type="number" id="plan-duration" name="duration" x-model.number="form.duration"
+                            <input type="number" id="plan-duration" name="duration" x-model.number="form.duration" @input="onCalculationInput"
                                 min="1" max="365" required
                                 class="w-full min-w-0 rounded-none border-0 bg-transparent px-4 py-2.5 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:ring-0 dark:text-slate-100"
                                 placeholder="12"
                                 aria-label="Durasi plan">
                             <div class="relative flex items-center border-l border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-700/50">
-                                <select name="duration_unit" x-model="form.duration_unit"
+                                <select name="duration_unit" x-model="form.duration_unit" @change="onCalculationInput"
                                     class="appearance-none border-0 bg-transparent py-2.5 pl-3 pr-8 text-sm font-medium text-slate-700 outline-none focus:ring-0 dark:text-slate-200"
                                     aria-label="Satuan durasi">
                                     <option value="months">Bulan</option>
@@ -184,11 +125,72 @@
                                 <svg class="pointer-events-none absolute right-3 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
                             </div>
                         </div>
+                        <p class="form-hint">Otomatis dihitung <span class="font-semibold text-slate-600 dark:text-slate-300" x-text="calculatedEventCount"></span> minggu pertemuan lari.</p>
                         @error('duration') <p class="form-error">{{ $message }}</p> @enderror
                         @error('duration_unit') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    {{-- 8. Deskripsi --}}
+                    {{-- 4. Harga per Event & Diskon (2 Kolom Sejajar) --}}
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label for="plan-base" class="form-label">Harga per Event (Rp)</label>
+                            <input type="number" id="plan-base" name="base_event_price" x-model.number="form.base_event_price" @input="onCalculationInput"
+                                min="0" required
+                                class="form-input @error('base_event_price') error @enderror"
+                                placeholder="cth: 25000">
+                            <p class="form-hint">Harga normal per Minggu.</p>
+                            @error('base_event_price') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="plan-discount" class="form-label">Diskon (%)</label>
+                            <input type="number" id="plan-discount" name="discount_percentage" x-model.number="form.discount_percentage" @input="onCalculationInput"
+                                min="0" max="100" required
+                                class="form-input @error('discount_percentage') error @enderror"
+                                placeholder="cth: 10">
+                            <p class="form-hint">Potongan per event.</p>
+                            @error('discount_percentage') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    {{-- 5. Boks Hasil Formula & Harga Paket (Terkunci Otomatis) --}}
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700/60 dark:bg-slate-800/40 space-y-3">
+                        <input type="hidden" name="reference_event_count" :value="calculatedEventCount">
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Hasil Formula</span>
+                            <span class="text-sm font-bold text-slate-900 dark:text-white" x-text="pricePreview">Rp 0</span>
+                        </div>
+
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                            <template x-if="calculatedFinalPrice > 0">
+                                <span class="font-medium text-emerald-600 dark:text-emerald-400">
+                                    Efektif Rp <span x-text="effectiveEventPrice.toLocaleString('id-ID')"></span>/event
+                                    × <span x-text="calculatedEventCount"></span> minggu — habis pas Rp 0
+                                </span>
+                            </template>
+                            <template x-if="calculatedFinalPrice <= 0">
+                                <span>= (harga/event × (100 - diskon) ÷ 100) × <span x-text="calculatedEventCount"></span> minggu</span>
+                            </template>
+                        </div>
+
+                        <div class="form-group !mb-0 pt-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="plan-price" class="form-label !mb-0">Harga Paket (Final)</label>
+                                <span class="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+                                    Terkunci Otomatis
+                                </span>
+                            </div>
+                            <input type="number" id="plan-price" name="price" :value="calculatedFinalPrice" readonly
+                                class="form-input mt-1.5 bg-slate-100/80 cursor-not-allowed font-semibold text-slate-700 dark:bg-slate-800/70 dark:text-slate-200 @error('price') error @enderror"
+                                required>
+                            <p class="form-hint">Dikunci otomatis sesuai rumus <code>(Harga/Event − Diskon%) × Jumlah Minggu</code> agar pemotongan E-Wallet mingguan selalu habis pas Rp 0.</p>
+                            @error('price') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    {{-- 6. Deskripsi --}}
                     <div class="form-group">
                         <label for="plan-description" class="form-label">Deskripsi (opsional)</label>
                         <input type="text" id="plan-description" name="description" x-model="form.description"
@@ -198,7 +200,7 @@
                         @error('description') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
-                    {{-- 9. Urutan & Status --}}
+                    {{-- 7. Urutan & Status --}}
                     <div class="grid grid-cols-2 gap-4">
                         <div class="form-group">
                             <label for="plan-sort" class="form-label">Urutan</label>

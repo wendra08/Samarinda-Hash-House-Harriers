@@ -8,7 +8,7 @@
         'price' => old('price') !== null ? (int) old('price') : '',
         'base_event_price' => old('base_event_price') !== null ? (int) old('base_event_price') : '',
         'discount_percentage' => old('discount_percentage') !== null ? (int) old('discount_percentage') : '',
-        'reference_event_count' => old('reference_event_count') !== null ? (int) old('reference_event_count') : '',
+        'reference_event_count' => old('reference_event_count') !== null ? (int) old('reference_event_count') : 53,
         'duration' => old('duration', 12),
         'duration_unit' => old('duration_unit', 'months'),
         'sort_order' => old('sort_order', $nextSortOrder),
@@ -22,7 +22,7 @@
     $emptyForm['price'] = '';
     $emptyForm['base_event_price'] = '';
     $emptyForm['discount_percentage'] = '';
-    $emptyForm['reference_event_count'] = '';
+    $emptyForm['reference_event_count'] = 53;
     $emptyForm['duration'] = 12;
     $emptyForm['duration_unit'] = 'months';
     $emptyForm['sort_order'] = $nextSortOrder;
@@ -84,10 +84,27 @@
                 return this.destroyUrlTemplate.replace('__ID__', this.deleteId);
             },
 
+            get calculatedEventCount() {
+                const dur = Number(this.form.duration) || 0;
+                if (dur <= 0) return 0;
+                if (this.form.duration_unit === 'years') {
+                    return Math.round(dur * 53);
+                }
+                if (this.form.duration_unit === 'months') {
+                    if (dur === 12) return 53;
+                    if (dur === 6) return 26;
+                    return Math.max(1, Math.round(dur * 52 / 12));
+                }
+                if (this.form.duration_unit === 'days') {
+                    return Math.max(1, Math.round(dur / 7));
+                }
+                return 0;
+            },
+
             get calculatedFinalPrice() {
                 const base = Number(this.form.base_event_price) || 0;
                 const disc = Number(this.form.discount_percentage) || 0;
-                const ref = Number(this.form.reference_event_count) || 0;
+                const ref = this.calculatedEventCount;
                 return Math.round(base * (100 - disc) / 100) * ref;
             },
 
@@ -104,17 +121,13 @@
             },
 
             onCalculationInput() {
-                const calculated = this.calculatedFinalPrice;
-                if (calculated > 0) {
-                    this.form.price = calculated;
-                }
+                this.form.reference_event_count = this.calculatedEventCount;
+                this.form.price = this.calculatedFinalPrice;
             },
 
             applyCalculatedPrice() {
-                const calculated = this.calculatedFinalPrice;
-                if (calculated > 0) {
-                    this.form.price = calculated;
-                }
+                this.form.reference_event_count = this.calculatedEventCount;
+                this.form.price = this.calculatedFinalPrice;
             },
 
             slugify(text) {
@@ -164,6 +177,10 @@
                     sort_order: plan.sort_order ?? 0,
                     is_active: plan.is_active,
                 };
+                this.form.reference_event_count = this.calculatedEventCount;
+                if (this.calculatedFinalPrice > 0) {
+                    this.form.price = this.calculatedFinalPrice;
+                }
                 this.$nextTick(() => {
                     document.getElementById('plan-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 });
