@@ -235,12 +235,13 @@
 
 /* app/globals.css */
 @keyframes marquee-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
 }
 
 @utility animate-marquee {
-    animation: marquee-scroll 18s linear infinite;
+    animation: marquee-scroll var(--marquee-duration, 36s) linear infinite;
+    will-change: transform;
 }
 
 .heading-separator::before, .heading-separator::after {

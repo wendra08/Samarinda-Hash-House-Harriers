@@ -51,30 +51,67 @@ function SponsorCard({ sponsor }) {
 export function SponsorMarquee() {
     const { sponsors, loading, error } = useSponsor();
 
-    if (loading) return <p className="min-h-screen text-center text-2xl p-16">Loading...</p>;
-    if (error) return <p className="min-h-screen text-center text-2xl p-16">Gagal memuat sponsor.</p>;
+    if (loading) {
+        return (
+            <section className="py-10 px-6" aria-label="Memuat sponsor">
+                <div className="overflow-hidden w-full">
+                    <div className="flex items-center justify-center gap-8 py-4">
+                        {[1, 2, 3, 4, 5, 6].map((n) => (
+                            <div key={n} className="flex flex-col items-center gap-2 min-w-[120px] shrink-0 animate-pulse">
+                                <div className="w-20 h-20 rounded-full bg-primary-normal/15" />
+                                <div className="h-3.5 w-20 rounded bg-primary-normal/15" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        );
+    }
+
+    if (error) {
+        return (
+            <section className="py-10 px-6">
+                <p className="text-center text-sm font-medium text-neutral-dark/70 py-8">Gagal memuat sponsor.</p>
+            </section>
+        );
+    }
+
     if (!sponsors) return null;
 
     const allSponsors = Object.values(sponsors).flat().filter(s => s.is_active);
 
-    if (allSponsors.length === 0) return <p className="min-h-screen text-center text-2xl p-16">Belum ada Sponsor</p>;
+    if (allSponsors.length === 0) {
+        return (
+            <section className="py-10 px-6">
+                <p className="text-center text-sm font-medium text-neutral-dark/70 py-8">Belum ada Sponsor</p>
+            </section>
+        );
+    }
 
     // Pastikan track selalu cukup panjang biar animasi mulus meski sponsor cuma sedikit.
-    // Ulangi list-nya sampai minimal 12 item per "set", baru digandakan 2x untuk loop seamless.
+    // Ulangi list-nya sampai minimal 12 item per "set", baru digandakan 2 track identik untuk loop seamless.
     const MIN_ITEMS_PER_SET = 12;
     const repeatCount = Math.max(1, Math.ceil(MIN_ITEMS_PER_SET / allSponsors.length));
     const baseSet = Array.from({ length: repeatCount }, () => allSponsors).flat();
-
-    // Duplikat PERSIS 1x lagi (bukan slice sponsor tertentu) → separuh pertama & kedua identik
-    const marqueeItems = [...baseSet, ...baseSet];
+    const durationSeconds = Math.max(24, baseSet.length * 3);
 
     return (
         <section className="py-10 px-6">
-            <div className="overflow-hidden w-full">
-                <div className="flex w-max gap-8 animate-marquee hover:[animation-play-state:paused]">
-                    {marqueeItems.map((sponsor, index) => (
-                        <SponsorCard key={`${sponsor.id}-${index}`} sponsor={sponsor} />
-                    ))}
+            <div className="overflow-hidden w-full [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+                <div
+                    className="flex w-max animate-marquee hover:[animation-play-state:paused]"
+                    style={{ "--marquee-duration": `${durationSeconds}s` }}
+                >
+                    <div className="flex shrink-0 items-center gap-8 pr-8">
+                        {baseSet.map((sponsor, index) => (
+                            <SponsorCard key={`track-1-${sponsor.id}-${index}`} sponsor={sponsor} />
+                        ))}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-8 pr-8" aria-hidden="true">
+                        {baseSet.map((sponsor, index) => (
+                            <SponsorCard key={`track-2-${sponsor.id}-${index}`} sponsor={sponsor} />
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>
