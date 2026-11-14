@@ -33,12 +33,6 @@ export default function GalleryAlbums() {
 
     // 🔥 Fetch semua album (tanpa pagination dari backend)
     useEffect(() => {
-        // Redirect jika page > MAX_PAGES
-        if (currentPage > MAX_PAGES) {
-            router.push(`/gallery/albums?page=${MAX_PAGES}`);
-            return;
-        }
-
         galleryService
             .getAlbums() // 🔥 Tidak kirim page/per_page
             .then((res) => {
@@ -52,7 +46,13 @@ export default function GalleryAlbums() {
                 setAllAlbums([]);
             })
             .finally(() => setLoading(false));
-    }, [currentPage, router]);
+    }, []);
+
+    useEffect(() => {
+        if (!loading && currentPage > totalPages) {
+            router.replace(`/gallery/albums?page=${totalPages}`);
+        }
+    }, [loading, currentPage, totalPages, router]);
 
     // 🔥 Client-side pagination: potong data berdasarkan halaman
     const paginatedAlbums = useMemo(() => {

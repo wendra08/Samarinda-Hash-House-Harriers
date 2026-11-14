@@ -71,7 +71,6 @@ export default function Gallery() {
                 });
                 
                 setAllImages(sortedImages);
-                setFilteredImages(sortedImages);
                 
                 const statuses = [...new Set(sortedImages.map(img => img.status).filter(s => s !== ""))];
                 setAvailableStatuses(statuses);
@@ -81,7 +80,6 @@ export default function Gallery() {
             .catch((err) => {
                 setError(err.response?.data?.message || "Gagal memuat galeri");
                 setAllImages([]);
-                setFilteredImages([]);
             })
             .finally(() => setLoading(false));
     }, []);
