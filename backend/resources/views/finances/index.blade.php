@@ -20,6 +20,12 @@
             @endforeach
         </select>
     </form>
+    <a href="{{ route('admin.finances.export', ['year' => $year]) }}" class="btn btn-secondary btn-sm flex items-center gap-1.5 border-emerald-600 text-emerald-700 hover:bg-emerald-50">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        Download Tutup Buku (Excel)
+    </a>
     <a href="{{ route('admin.expenses.index') }}" class="btn btn-primary btn-sm flex items-center gap-1.5">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
@@ -30,6 +36,39 @@
 
 @section('content')
 <div class="space-y-6">
+
+    {{-- Banner Tutup Buku Tahunan (31 Desember) --}}
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-start gap-4">
+                <div class="rounded-xl bg-slate-900 p-2.5 text-white shadow-sm shrink-0">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900">Tutup Buku Tahunan (Per 31 Desember)</h3>
+                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                            {{ $year === 'all' ? 'Semua Tahun' : 'Periode 1 Jan - 31 Des ' . $year }}
+                        </span>
+                    </div>
+                    <p class="mt-1 text-sm text-slate-600 leading-relaxed">
+                        Unduh paket laporan tutup buku keuangan lengkap dalam format Excel (<code>.xlsx</code>) berisi 6 sheet: <strong>Ringkasan Tutup Buku &amp; Arus Kas Bulanan</strong>, <strong>Buku Kas (Ledger)</strong>, <strong>Rincian Pengeluaran</strong>, <strong>Rekap E-Wallet Member</strong>, <strong>Mutasi E-Wallet</strong>, serta <strong>Pembayaran &amp; Kontribusi Sponsor</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="shrink-0">
+                <a href="{{ route('admin.finances.export', ['year' => $year]) }}" class="btn btn-primary flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 border-emerald-700 text-white whitespace-nowrap">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                    Download Laporan Tutup Buku {{ $year === 'all' ? 'Semua Tahun' : 'Tahun ' . $year }} (.xlsx)
+                </a>
+            </div>
+        </div>
+    </div>
 
     {{-- Highlight Banner Penjelasan Siklus Keuangan & E-Wallet Membership --}}
     <div class="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white p-5 shadow-sm">

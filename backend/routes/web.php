@@ -118,6 +118,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware([RoleMiddleware::class.':admin_full_access,bendahara'])->group(function () {
             Route::get('/finances', [FinanceController::class, 'index'])->name('finances.index');
+            Route::get('/finances/export', [FinanceController::class, 'exportExcel'])->name('finances.export');
             Route::get('/finances/expenses', [FinanceController::class, 'expenses'])->name('expenses.index');
             Route::post('/finances/expenses', [FinanceController::class, 'storeExpense'])->name('expenses.store');
             Route::delete('/finances/expenses/{id}', [FinanceController::class, 'destroyExpense'])->name('expenses.destroy');

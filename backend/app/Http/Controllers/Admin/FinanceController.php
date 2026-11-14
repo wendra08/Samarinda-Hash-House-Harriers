@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Sh3Expense;
 use App\Models\Sh3FinanceLedger;
 use App\Services\FileService;
+use App\Services\FinanceExportService;
 use App\Services\FinanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,7 @@ class FinanceController extends Controller
 {
     public function __construct(
         private FinanceService $financeService,
+        private FinanceExportService $financeExportService,
         private FileService $fileService,
     ) {}
 
@@ -50,6 +52,28 @@ class FinanceController extends Controller
             ->values();
 
         return view('finances.index', compact('summary', 'ledgers', 'year', 'availableYears'));
+    }
+
+    /**
+     * Download Laporan Tutup Buku Tahunan (31 Desember) dalam format Excel (.xlsx)
+     */
+    public function exportExcel(Request $request)
+    {
+        $yearInput = $request->input('year');
+        $isAllYears = ($yearInput === 'all');
+        $year = $isAllYears ? null : ($request->integer('year') ?: (int) date('Y'));
+
+        $export = $this->financeExportService->exportAnnualClosing(
+            $year,
+            $isAllYears,
+            $request->user()?->name
+        );
+
+        return response()->download(
+            $export['path'],
+            $export['filename'],
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        )->deleteFileAfterSend(true);
     }
 
     /**

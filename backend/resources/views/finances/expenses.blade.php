@@ -11,6 +11,12 @@
 @endsection
 
 @section('actions')
+    <a href="{{ route('admin.finances.export', ['year' => $year]) }}" class="btn btn-secondary btn-sm flex items-center gap-1.5 border-emerald-600 text-emerald-700 hover:bg-emerald-50">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        Download Excel Tutup Buku
+    </a>
     <a href="{{ route('admin.finances.index') }}" class="btn btn-secondary btn-sm flex items-center gap-1.5">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
