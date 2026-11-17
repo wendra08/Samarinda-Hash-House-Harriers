@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
+use App\Models\Category;
+use App\Models\Event;
+use App\Models\User;
 use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Services\EventService;
 use App\Services\FileService;
 use App\Services\UserService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 class EventController extends Controller
@@ -40,7 +44,14 @@ class EventController extends Controller
     public function store(EventRequest $request)
     {
         $data = $request->validated();
-        $data['created_by'] = auth()->id();
+        $data['created_by'] = Auth::id();
+        $data['is_free_for_members'] = false;
+
+        /** @var Category $category */
+        $category = $this->categoryRepository->findById((int) $data['category_id']);
+        if (strcasecmp(trim((string) $category->name), 'Major Events') !== 0) {
+            $data['member_price'] = null;
+        }
 
         unset($data['remove_event_logo'], $data['remove_rundown_pdf']);
         foreach (['image', 'banner', 'event_logo', 'rundown_pdf'] as $field) {
@@ -49,17 +60,33 @@ class EventController extends Controller
             }
         }
 
+        /** @var Event $event */
         $event = $this->eventRepository->create($data);
         $this->clearEventCaches();
 
-        $this->userService->logActivity(auth()->user(), 'create_event', ['event_id' => $event->id, 'title' => $event->title]);
+        /** @var User $user */
+        $user = Auth::user();
+        $this->userService->logActivity($user, 'create_event', ['event_id' => $event->id, 'title' => $event->title]);
+
+        if ($request->boolean('redirect_to_preview')) {
+            return redirect()
+                ->route('admin.events.show', $event->id)
+                ->with('success', 'Event berhasil disimpan. Silakan tinjau pratinjau tampilan di bawah sebelum dipublikasikan.');
+        }
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dibuat');
     }
 
     public function show(int $id)
     {
-        $event = $this->eventRepository->findById($id, ['category', 'schedules', 'eventParticipants.participant']);
+        $event = $this->eventRepository->findById($id, [
+            'category',
+            'schedules',
+            'sponsors',
+            'galleries',
+            'eventParticipants.participant',
+            'createdBy',
+        ]);
 
         return view('events.show', compact('event'));
     }
@@ -74,9 +101,17 @@ class EventController extends Controller
 
     public function update(int $id, EventRequest $request)
     {
+        /** @var Event $event */
         $event = $this->eventRepository->findById($id);
         $data = $request->validated();
-        $data['updated_by'] = auth()->id();
+        $data['updated_by'] = Auth::id();
+        $data['is_free_for_members'] = false;
+
+        /** @var Category $category */
+        $category = $this->categoryRepository->findById((int) $data['category_id']);
+        if (strcasecmp(trim((string) $category->name), 'Major Events') !== 0) {
+            $data['member_price'] = null;
+        }
 
         foreach (['event_logo', 'rundown_pdf'] as $field) {
             if ($request->boolean('remove_'.$field)) {
@@ -96,13 +131,22 @@ class EventController extends Controller
         $this->eventRepository->update($event, $data);
         $this->clearEventCaches();
 
-        $this->userService->logActivity(auth()->user(), 'update_event', ['event_id' => $event->id, 'title' => $event->title]);
+        /** @var User $user */
+        $user = Auth::user();
+        $this->userService->logActivity($user, 'update_event', ['event_id' => $event->id, 'title' => $event->title]);
+
+        if ($request->boolean('redirect_to_preview')) {
+            return redirect()
+                ->route('admin.events.show', $event->id)
+                ->with('success', 'Perubahan event berhasil disimpan. Silakan periksa pratinjau tampilan terbaru.');
+        }
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil diupdate');
     }
 
     public function destroy(int $id)
     {
+        /** @var Event $event */
         $event = $this->eventRepository->findById($id);
         if (\App\Models\SponsorApplication::where('event_id', $id)->exists()) {
             return back()->with('error', 'Event memiliki pengajuan sponsor. Simpan event sebagai arsip agar riwayat tetap tersedia.');
@@ -116,13 +160,16 @@ class EventController extends Controller
         $this->eventRepository->delete($event);
         $this->clearEventCaches();
 
-        $this->userService->logActivity(auth()->user(), 'delete_event', ['event_id' => $id, 'title' => $event->title]);
+        /** @var User $user */
+        $user = Auth::user();
+        $this->userService->logActivity($user, 'delete_event', ['event_id' => $id, 'title' => $event->title]);
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dihapus');
     }
 
     public function publish(int $id)
     {
+        /** @var Event $event */
         $event = $this->eventRepository->findById($id);
 
         try {
@@ -132,13 +179,16 @@ class EventController extends Controller
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
 
-        $this->userService->logActivity(auth()->user(), 'publish_event', ['event_id' => $event->id, 'title' => $event->title]);
+        /** @var User $user */
+        $user = Auth::user();
+        $this->userService->logActivity($user, 'publish_event', ['event_id' => $event->id, 'title' => $event->title]);
 
         return redirect()->back()->with('success', 'Event berhasil dipublikasi');
     }
 
     public function cancel(int $id)
     {
+        /** @var Event $event */
         $event = $this->eventRepository->findById($id);
 
         try {
@@ -148,7 +198,9 @@ class EventController extends Controller
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
 
-        $this->userService->logActivity(auth()->user(), 'cancel_event', ['event_id' => $event->id, 'title' => $event->title]);
+        /** @var User $user */
+        $user = Auth::user();
+        $this->userService->logActivity($user, 'cancel_event', ['event_id' => $event->id, 'title' => $event->title]);
 
         return redirect()->back()->with('success', 'Event berhasil dibatalkan');
     }

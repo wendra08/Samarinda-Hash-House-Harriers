@@ -146,11 +146,11 @@
                         @enderror
                     </div>
 
-                    {{-- Price --}}
+                    {{-- Price (Umum / Reguler) --}}
                     <div class="form-group">
-                        <label for="price" class="form-label">Harga Tiket (Rp)</label>
+                        <label for="price" class="form-label">Harga Tiket / Umum (Rp)</label>
                         <input type="number" id="price" name="price" min="0" step="0.01" class="form-input @error('price') error @enderror" value="{{ old('price', $event->price) }}" placeholder="cth: 150000">
-                        <p class="form-hint">Kosongkan atau isi 0 untuk event gratis.</p>
+                        <p class="form-hint" id="price-hint">Untuk peserta umum / non-member. Kosongkan atau isi 0 jika gratis untuk umum.</p>
                         @error('price')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
@@ -159,17 +159,44 @@
                         @enderror
                     </div>
 
-                    {{-- Free for members --}}
-                    <div class="form-group md:col-span-2">
-                        <label class="form-check-group cursor-pointer">
-                            <input type="hidden" name="is_free_for_members" value="0">
-                            <input type="checkbox" name="is_free_for_members" value="1" {{ old('is_free_for_members', $event->is_free_for_members) ? 'checked' : '' }} class="form-check">
-                            <span>
-                                <span class="block font-medium text-slate-800 dark:text-slate-200">Gratis untuk anggota</span>
-                                <span class="block text-xs text-slate-400 dark:text-slate-500">Peserta dengan membership aktif tidak dikenakan biaya.</span>
-                            </span>
-                        </label>
+                    {{-- Member Price (Khusus Major Event) --}}
+                    <div class="form-group hidden" id="member-price-group">
+                        <label for="member_price" class="form-label">Harga Khusus Membership (Rp)</label>
+                        <input type="number" id="member_price" name="member_price" min="0" step="0.01" class="form-input @error('member_price') error @enderror" value="{{ old('member_price', $event->member_price) }}" placeholder="cth: 100000">
+                        <p class="form-hint">Khusus Major Event: tarif untuk member aktif SH3. Kosongkan untuk menyamakan dengan harga umum.</p>
+                        @error('member_price')
+                            <p class="form-error" role="alert">
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                                {{ $message }}
+                            </p>
+                        @enderror
                     </div>
+
+                    {{-- Info E-Wallet untuk Event Biasa --}}
+                    <div class="form-group md:col-span-2" id="ewallet-member-info">
+                        <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300">
+                            <strong>Info Membership:</strong> Pada event mingguan biasa, peserta dengan membership aktif tidak gratis, melainkan menggunakan potongan saldo E-Wallet membership secara otomatis.
+                        </div>
+                    </div>
+
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const categorySelect = document.getElementById('category_id');
+                            const memberPriceGroup = document.getElementById('member-price-group');
+                            const ewalletInfo = document.getElementById('ewallet-member-info');
+                            if (!categorySelect || !memberPriceGroup || !ewalletInfo) return;
+
+                            const togglePricingMode = () => {
+                                const selected = categorySelect.options[categorySelect.selectedIndex];
+                                const isMajor = selected && selected.text.trim().toLowerCase() === 'major events';
+                                memberPriceGroup.classList.toggle('hidden', !isMajor);
+                                ewalletInfo.classList.toggle('hidden', isMajor);
+                            };
+
+                            categorySelect.addEventListener('change', togglePricingMode);
+                            togglePricingMode();
+                        });
+                    </script>
 
                     {{-- Image --}}
                     <div class="form-group">
@@ -246,11 +273,12 @@
                             Kembali
                         </a>
                     </div>
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" name="redirect_to_preview" value="1" class="btn btn-primary">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                         </svg>
-                        Update Event
+                        Update & Lihat Pratinjau
                     </button>
                 </div>
             </form>

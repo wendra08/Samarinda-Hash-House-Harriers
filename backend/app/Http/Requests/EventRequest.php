@@ -59,7 +59,8 @@ class EventRequest extends FormRequest
             'registration_end_date' => ['required', 'date', 'after:registration_start_date'],
             'quota' => ['nullable', 'integer', 'min:1'],
             'price' => ['nullable', 'numeric', 'min:0'],
-            'is_free_for_members' => ['boolean'],
+            'member_price' => ['nullable', 'numeric', 'min:0'],
+            'is_free_for_members' => ['sometimes', 'boolean'],
             'status' => ['nullable', 'in:draft,publish,ongoing,completed,cancelled'],
         ];
     }

@@ -88,14 +88,20 @@ class MajorEventRegistrationTest extends TestCase
 
     public function test_valid_membership_benefit_is_applied_on_server(): void
     {
-        $event = $this->event(['price' => 150000, 'is_free_for_members' => true]);
+        $event = $this->event(['price' => 250000, 'member_price' => 150000]);
         $user = User::factory()->create(['role' => 'participant']);
         $participant = Participant::factory()->create(['user_id' => $user->id]);
         MembershipHistory::create(['participant_id' => $participant->id, 'membership_type' => 'tahunan',
             'start_date' => now()->subDay(), 'end_date' => now()->addYear(), 'status' => 'active', 'price' => 100000]);
         Sanctum::actingAs($user);
-        $this->postJson("/api/v1/major-events/{$event->id}/register", ['consent' => true])
-            ->assertCreated()->assertJsonPath('data.amount', '0.00')->assertJsonPath('data.payment_status', 'confirmed');
+        $this->postJson("/api/v1/major-events/{$event->id}/register", [
+            'consent' => true,
+            'payment_proof' => UploadedFile::fake()->image('member-proof.png'),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.amount', '150000.00')
+            ->assertJsonPath('data.payment_status', 'pending');
+        $this->assertDatabaseHas('payments', ['participant_id' => $participant->id, 'amount' => 150000, 'status' => 'pending']);
     }
 
     public function test_closed_full_and_draft_events_reject_registrations(): void
@@ -201,7 +207,7 @@ class MajorEventRegistrationTest extends TestCase
 
     public function test_member_contact_does_not_grant_guest_membership_or_modify_member(): void
     {
-        $event = $this->event(['price' => 150000, 'is_free_for_members' => true]);
+        $event = $this->event(['price' => 250000, 'member_price' => 150000]);
         $user = User::factory()->create(['role' => 'participant', 'email' => 'parent@example.test']);
         $member = Participant::factory()->create(['user_id' => $user->id, 'email' => $user->email]);
         MembershipHistory::create(['participant_id' => $member->id, 'membership_type' => 'tahunan',
@@ -211,7 +217,7 @@ class MajorEventRegistrationTest extends TestCase
         $this->postJson("/api/v1/major-events/{$event->id}/guest-register", $payload)->assertUnprocessable()->assertJsonValidationErrors('payment_proof');
         $this->assertDatabaseCount('participants', 1);
         $this->postJson("/api/v1/major-events/{$event->id}/guest-register", $payload + ['payment_proof' => UploadedFile::fake()->image('proof.png')])
-            ->assertCreated()->assertJsonPath('data.amount', '150000.00')->assertJsonPath('data.hash_number', 'Umum')
+            ->assertCreated()->assertJsonPath('data.amount', '250000.00')->assertJsonPath('data.hash_number', 'Umum')
             ->assertJsonPath('data.payment_status', 'pending');
         $this->assertSame($member->name, $member->fresh()->name);
         $this->assertDatabaseHas('participants', ['name' => 'Teman Member', 'user_id' => null, 'email' => null, 'contact_email' => $user->email]);

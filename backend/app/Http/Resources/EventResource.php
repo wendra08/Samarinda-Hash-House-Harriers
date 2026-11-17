@@ -42,7 +42,9 @@ class EventResource extends JsonResource
             'registration_end_date' => $this->registration_end_date,
             'quota' => $this->quota,
             'price' => $this->price,
+            'member_price' => $this->member_price,
             'is_free_for_members' => $this->is_free_for_members,
+            'is_major_event' => $this->whenLoaded('category', fn () => strcasecmp(trim((string) $this->category?->name), 'Major Events') === 0, false),
             'status' => $this->status,
             'remaining_quota' => $this->quota ? $this->remainingQuota() : -1,
             'registered_count' => $this->whenLoaded('eventParticipants', function () {

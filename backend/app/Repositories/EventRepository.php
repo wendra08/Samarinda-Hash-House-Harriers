@@ -5,6 +5,10 @@ namespace App\Repositories;
 use App\Models\Event;
 use App\Support\Sort;
 
+/**
+ * @method Event findById(int $id, array $relations = [])
+ * @method Event create(array $data)
+ */
 class EventRepository extends BaseRepository
 {
     public function __construct(Event $event)

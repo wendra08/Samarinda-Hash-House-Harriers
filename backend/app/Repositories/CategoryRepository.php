@@ -4,6 +4,10 @@ namespace App\Repositories;
 
 use App\Models\Category;
 
+/**
+ * @method Category findById(int $id, array $relations = [])
+ * @method Category create(array $data)
+ */
 class CategoryRepository extends BaseRepository
 {
     public function __construct(Category $category)

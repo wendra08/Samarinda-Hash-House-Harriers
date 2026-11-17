@@ -39,6 +39,7 @@ class Event extends Model
             'registration_start_date' => 'datetime',
             'registration_end_date' => 'datetime',
             'price' => 'decimal:2',
+            'member_price' => 'decimal:2',
             'latitude' => 'decimal:8',
             'longitude' => 'decimal:8',
             'is_free_for_members' => 'boolean',

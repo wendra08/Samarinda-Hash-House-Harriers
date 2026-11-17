@@ -60,25 +60,23 @@ export default function RegisterEvent() {
 
   // Cek apakah user adalah member aktif & perhitungan checkout
   const isMajorEvent =
-    String(event?.category?.name || "").toLowerCase() === "major events" ||
-    event?.is_free_for_members === false;
+    String(event?.category?.name || "").toLowerCase() === "major events";
   const isMember =
     !isMajorEvent &&
     ((user?.membership_type && user.membership_type !== "none") ||
       checkout?.is_member);
-  const isFreeForMembers = !isMajorEvent && event?.is_free_for_members === true;
   const isEventFree =
     event?.price === 0 || event?.price === "0" || event?.price === null;
 
   const basePrice = checkout ? checkout.base_price : (Number(event?.price) || 0);
   const cashDue = checkout
     ? checkout.cash_due
-    : isEventFree || (isMember && isFreeForMembers)
+    : isEventFree || isMember
       ? 0
       : basePrice;
   const isFullyPaidByWallet = checkout
     ? checkout.is_fully_paid_by_wallet
-    : cashDue === 0;
+    : isMember || cashDue === 0;
 
   // Fungsi generate QR dari string
   const generateQR = async (qrString) => {
@@ -846,7 +844,11 @@ export default function RegisterEvent() {
                         Total Bayar
                       </dt>
                       <dd className="text-2xl font-bold font-display text-secondary-dark lining-nums">
-                        {cashDue === 0 ? "GRATIS" : `Rp ${formatRupiah(cashDue)}`}
+                        {isMember && !isMajorEvent && !isEventFree
+                          ? "Potong E-Wallet"
+                          : cashDue === 0
+                            ? "GRATIS"
+                            : `Rp ${formatRupiah(cashDue)}`}
                       </dd>
                     </div>
                   </dl>

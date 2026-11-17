@@ -39,6 +39,10 @@ class MajorEventContentTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.events.index'));
         $event = Event::firstOrFail();
         Storage::disk('public')->assertExists([$event->event_logo, $event->rundown_pdf]);
+        $this->get(route('admin.events.show', $event))
+            ->assertOk()
+            ->assertSee('Pratinjau Tampilan Peserta (UI/UX)')
+            ->assertSee('Hutan Batu Cermin');
         $this->get(route('admin.events.edit', $event))->assertOk()->assertSee('Lihat PDF saat ini');
         $this->getJson("/api/v1/major-events/{$event->id}")->assertOk()
             ->assertJsonPath('data.run_categories.0.name', 'Short')->assertJsonPath('data.route_water_stations', 2)

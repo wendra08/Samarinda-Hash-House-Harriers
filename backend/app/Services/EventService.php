@@ -72,12 +72,12 @@ class EventService
 
             $eligibility = $this->membershipService->checkEligibility($participant);
 
-            if (! $isMajorEvent && $event->is_free_for_members && ($eligibility['is_eligible'] ?? false)) {
+            if (! $isMajorEvent && ($eligibility['is_eligible'] ?? false)) {
                 $registrationType = 'membership';
                 $amount = 0;
                 $isMembershipFree = true;
-            } elseif (! $event->price || $event->price == 0) {
-                $registrationType = 'free';
+            } elseif ($amount === 0) {
+                $registrationType = ($isMajorEvent && ($eligibility['is_eligible'] ?? false)) ? 'membership' : 'free';
                 $amount = 0;
             }
 

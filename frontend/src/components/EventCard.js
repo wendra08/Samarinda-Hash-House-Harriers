@@ -100,11 +100,6 @@ export default function EventCard({
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-sm">
               Gratis
             </span>
-          ) : is_free_for_members ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-light/95 text-primary-darker border border-primary-normal/40 shadow-sm">
-              <SparklesIcon className="w-3.5 h-3.5 text-primary-normal shrink-0" />
-              Gratis Member
-            </span>
           ) : numericPrice > 0 ? (
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#fffdf8]/95 text-primary-darker border border-primary-normal/30 shadow-sm lining-nums">
               Rp {formatRupiah(numericPrice)}

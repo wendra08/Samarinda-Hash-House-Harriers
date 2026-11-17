@@ -99,7 +99,9 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     else if (event.registration_start_date && new Date(event.registration_start_date) > now) closedReason = ['Pendaftaran belum dibuka.', `Formulir tersedia mulai ${registrationDate(event.registration_start_date)}. Kembali dan muat ulang halaman setelah waktu tersebut.`];
     else if (event.remaining_quota === 0) closedReason = ['Kuota peserta sudah penuh.', 'Hubungi panitia untuk informasi ketersediaan tempat.'];
     const membershipActive = member && user.membership_type && user.membership_type !== 'none' && user.membership_end_date && new Date(user.membership_end_date).getTime() >= new Date().setHours(0, 0, 0, 0);
-    const paid = Number(event.price) > 0 && !(event.is_free_for_members && membershipActive);
+    const memberPrice = event.member_price !== null && event.member_price !== undefined ? Number(event.member_price) : Number(event.price);
+    const effectivePrice = (membershipActive && !forOther) ? memberPrice : Number(event.price);
+    const paid = effectivePrice > 0;
 
     async function handleLogin(e) {
         e.preventDefault(); setBusy(true); setError('');
@@ -182,9 +184,9 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
                 <h3>{memberAccount ? `Halo, ${user.name}.` : 'Sudah punya akun SH3?'}</h3>
                 <p>{memberAccount && forOther ? 'Isi identitas orang yang akan ikut. Pendaftaran ini tidak menggunakan identitas atau manfaat membership akunmu.' : member ? 'Data profilmu digunakan langsung untuk mendaftar. Tidak perlu mengisi ulang identitas.' : 'Masuk untuk menggunakan profil peserta yang sudah tersimpan. Belum punya akun? Isi formulir peserta umum tanpa membuat akun.'}</p>
                 {!memberAccount && <button type="button" className="major-btn ghost major-account-toggle" onClick={() => { setShowLogin(!showLogin); setError(''); }}>{showLogin ? 'Daftar sebagai peserta umum' : 'Masuk Akun SH3'}</button>}
-                <div className="major-registration-fee"><h3>Biaya pendaftaran</h3><strong className="major-price">{paid || needsProof ? money(event.price) : 'Gratis'}</strong><p className="major-muted">{event.is_free_for_members ? 'Manfaat membership diverifikasi oleh sistem saat pendaftaran.' : 'Harga mengikuti pengaturan event dari panitia.'}</p></div>
+                <div className="major-registration-fee"><h3>Biaya pendaftaran</h3><strong className="major-price">{paid || needsProof ? money(effectivePrice) : 'Gratis'}</strong><p className="major-muted">{membershipActive && !forOther ? 'Menggunakan tarif khusus Membership SH3.' : 'Tarif peserta umum.'}</p></div>
             </section>
-            {Number(event.price) > 0 && <section className="major-panel major-payment-panel">
+            {(paid || needsProof) && <section className="major-panel major-payment-panel">
                 <h3>Transfer ke rekening panitia</h3>
                 <dl className="major-bank-details">
                     <div><dt>Bank</dt><dd>Bank MANDIRI</dd></div>

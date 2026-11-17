@@ -49,42 +49,72 @@ class MemberWalletService
     }
 
     /**
-     * Determine whether an event is a Major Event (where membership e-wallet / free benefit cannot be used).
+     * Determine whether an event is a Major Event (where membership e-wallet cannot be used
+     * and separate member_price vs general price applies).
      */
     public function isMajorEvent(Event $event): bool
     {
         $event->loadMissing('category');
         $categoryName = trim((string) ($event->category?->name ?? ''));
 
-        return strcasecmp($categoryName, 'Major Events') === 0 || ! $event->is_free_for_members;
+        return strcasecmp($categoryName, 'Major Events') === 0;
     }
 
     /**
      * Calculate event checkout details for a participant.
      * E-Wallet membership is deducted automatically every Sunday and is ONLY valid for weekly events
      * (cannot be used for Merchandise or Major Events).
+     * Major Events support 2 prices: general price (`price`) and membership price (`member_price`).
      *
      * @return array{
      *   base_price: int,
+     *   member_price: int,
      *   discount_percentage: int,
      *   discount_amount: int,
      *   final_price: int,
      *   available_wallet: int,
      *   wallet_deducted: int,
      *   cash_due: int,
-     *   is_fully_paid_by_wallet: bool
+     *   is_fully_paid_by_wallet: bool,
+     *   is_major_event: bool
      * }
      */
     public function calculateEventCheckout(Event $event, Participant $participant): array
     {
         $basePrice = (int) round((float) $event->price);
-        $isMember = $participant->isMembershipActive();
+        $memberPrice = $event->member_price !== null
+            ? (int) round((float) $event->member_price)
+            : $basePrice;
+        $isMember = $participant->isMembershipActive()
+            || $participant->membershipHistories()
+                ->where('status', MembershipHistory::STATUS_ACTIVE)
+                ->where('end_date', '>=', now()->toDateString())
+                ->exists();
         $isMajor = $this->isMajorEvent($event);
 
-        // E-wallet / Membership benefit cannot be used on Major Events
-        if ($isMajor || ! $isMember) {
+        // Major Events: E-wallet cannot be used; active members pay member_price (fallback to basePrice)
+        if ($isMajor) {
+            $effectivePrice = $isMember ? $memberPrice : $basePrice;
+
             return [
                 'base_price' => $basePrice,
+                'member_price' => $memberPrice,
+                'discount_percentage' => 0,
+                'discount_amount' => max(0, $basePrice - $effectivePrice),
+                'final_price' => $effectivePrice,
+                'available_wallet' => 0,
+                'wallet_deducted' => 0,
+                'cash_due' => $effectivePrice,
+                'is_fully_paid_by_wallet' => ($effectivePrice === 0),
+                'is_major_event' => true,
+            ];
+        }
+
+        // Non-member on weekly event: pays normal ticket price
+        if (! $isMember) {
+            return [
+                'base_price' => $basePrice,
+                'member_price' => $basePrice,
                 'discount_percentage' => 0,
                 'discount_amount' => 0,
                 'final_price' => $basePrice,
@@ -92,10 +122,11 @@ class MemberWalletService
                 'wallet_deducted' => 0,
                 'cash_due' => $basePrice,
                 'is_fully_paid_by_wallet' => ($basePrice === 0),
+                'is_major_event' => false,
             ];
         }
 
-        // Weekly event for active membership holder: covered by weekly Sunday membership deduction
+        // Weekly event for active membership holder: covered by weekly Sunday e-wallet deduction
         $planKey = $participant->membership_type;
         $discountPercentage = match ($planKey) {
             'tahunan' => 10,
@@ -106,6 +137,7 @@ class MemberWalletService
 
         return [
             'base_price' => $basePrice,
+            'member_price' => $basePrice,
             'discount_percentage' => $discountPercentage,
             'discount_amount' => $discountAmount,
             'final_price' => 0,
@@ -113,6 +145,7 @@ class MemberWalletService
             'wallet_deducted' => 0,
             'cash_due' => 0,
             'is_fully_paid_by_wallet' => true,
+            'is_major_event' => false,
         ];
     }
 
