@@ -184,6 +184,7 @@
                             const categorySelect = document.getElementById('category_id');
                             const memberPriceGroup = document.getElementById('member-price-group');
                             const ewalletInfo = document.getElementById('ewallet-member-info');
+                            const detailImageGroup = document.getElementById('detail-image-group');
                             if (!categorySelect || !memberPriceGroup || !ewalletInfo) return;
 
                             const togglePricingMode = () => {
@@ -191,6 +192,9 @@
                                 const isMajor = selected && selected.text.trim().toLowerCase() === 'major events';
                                 memberPriceGroup.classList.toggle('hidden', !isMajor);
                                 ewalletInfo.classList.toggle('hidden', isMajor);
+                                if (detailImageGroup) {
+                                    detailImageGroup.classList.toggle('hidden', isMajor);
+                                }
                             };
 
                             categorySelect.addEventListener('change', togglePricingMode);
@@ -198,12 +202,11 @@
                         });
                     </script>
 
-                    {{-- Image --}}
-                    <div class="form-group">
-                        <label for="image" class="form-label">Gambar detail event (opsional)</label>
+                    {{-- Image (Hanya untuk Event Biasa) --}}
+                    <div class="form-group" id="detail-image-group">
+                        <label for="image" class="form-label">Gambar detail / panduan titik kumpul (opsional)</label>
                         <input type="file" id="image" name="image" accept="image/*" class="form-input file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-500/10 dark:file:text-blue-400 dark:hover:file:bg-blue-500/20 @error('image') error @enderror">
-                        <p class="form-hint">Maksimal 2MB, format JPG/PNG.</p>
-                        <p class="form-hint">Tampil pada detail event biasa. Untuk major event, hanya menjadi gambar cadangan jika banner dan logo acara kosong; tidak tampil sebagai bagian tersendiri.</p>
+                        <p class="form-hint">Maksimal 2MB, format JPG/PNG. Tampil sebagai panduan titik kumpul di samping peta pada detail event biasa.</p>
                         @error('image')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>

@@ -601,40 +601,43 @@
                             <h4 class="text-sm font-bold text-slate-900">Aset Gambar & Dokumen Event</h4>
                             <a href="{{ route('admin.events.edit', $event->id) }}" class="text-xs font-semibold text-primary-700 hover:underline">Ubah Aset →</a>
                         </div>
-                        <div class="evp-media-grid">
+                        <div class="evp-price-compare" style="margin-top: 12px;">
                             <div class="evp-media-box">
-                                <span class="text-xs font-semibold text-slate-700">Banner Sampul</span>
+                                <span class="text-xs font-semibold text-slate-700">Banner Sampul (Kartu Event)</span>
                                 @if($bannerUrl)
                                     <img src="{{ $bannerUrl }}" alt="Banner">
                                 @else
                                     <div class="mt-2 flex h-24 items-center justify-center rounded-lg bg-white text-xs text-slate-400">Belum diunggah</div>
                                 @endif
                             </div>
-                            <div class="evp-media-box">
-                                <span class="text-xs font-semibold text-slate-700">Gambar Detail</span>
-                                @if($imageUrl)
-                                    <img src="{{ $imageUrl }}" alt="Gambar Detail">
-                                @else
-                                    <div class="mt-2 flex h-24 items-center justify-center rounded-lg bg-white text-xs text-slate-400">Belum diunggah</div>
-                                @endif
-                            </div>
-                            <div class="evp-media-box">
-                                <span class="text-xs font-semibold text-slate-700">Logo & Rundown PDF</span>
-                                @if($logoUrl)
-                                    <img src="{{ $logoUrl }}" alt="Logo Acara" style="object-fit: contain; padding: 6px;">
-                                @else
-                                    <div class="mt-2 flex h-20 items-center justify-center rounded-lg bg-white text-xs text-slate-400">Logo kosong</div>
-                                @endif
-                                <div class="mt-2">
-                                    @if($rundownPdfUrl)
-                                        <a href="{{ $rundownPdfUrl }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 underline">
-                                            📄 Lihat Rundown PDF ↗
-                                        </a>
+                            @if($isMajorEvent)
+                                <div class="evp-media-box">
+                                    <span class="text-xs font-semibold text-slate-700">Logo Acara & Rundown PDF</span>
+                                    @if($logoUrl)
+                                        <img src="{{ $logoUrl }}" alt="Logo Acara" style="object-fit: contain; padding: 6px;">
                                     @else
-                                        <span class="text-[11px] text-slate-400">PDF belum diunggah</span>
+                                        <div class="mt-2 flex h-20 items-center justify-center rounded-lg bg-white text-xs text-slate-400">Logo kosong</div>
+                                    @endif
+                                    <div class="mt-2">
+                                        @if($rundownPdfUrl)
+                                            <a href="{{ $rundownPdfUrl }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 underline">
+                                                📄 Lihat Rundown PDF ↗
+                                            </a>
+                                        @else
+                                            <span class="text-[11px] text-slate-400">PDF belum diunggah</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @else
+                                <div class="evp-media-box">
+                                    <span class="text-xs font-semibold text-slate-700">Gambar Panduan Titik Kumpul</span>
+                                    @if($imageUrl)
+                                        <img src="{{ $imageUrl }}" alt="Gambar Detail">
+                                    @else
+                                        <div class="mt-2 flex h-24 items-center justify-center rounded-lg bg-white text-xs text-slate-400">Belum diunggah</div>
                                     @endif
                                 </div>
-                            </div>
+                            @endif
                         </div>
                     </div>
                 </div>
