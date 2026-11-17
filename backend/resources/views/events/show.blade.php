@@ -835,6 +835,19 @@
                                 <p class="major-eyebrow">{{ $event->category->name ?? 'Weekly Run' }}</p>
                                 <h2>{{ $event->title }}</h2>
                                 <p class="major-description">{{ $event->description ?: 'Belum ada deskripsi untuk event ini.' }}</p>
+
+                                @if($event->address || ($imageUrl && $imageUrl !== $bannerUrl))
+                                    <div class="major-panel" style="margin-top: 16px;">
+                                        <h3>Lokasi & Panduan Titik Kumpul</h3>
+                                        @if($event->address)
+                                            <p class="text-sm text-slate-700">{{ $event->address }}</p>
+                                        @endif
+                                        @if($imageUrl)
+                                            <img src="{{ $imageUrl }}" alt="Panduan Titik Kumpul" class="mt-3 rounded-lg object-contain" style="max-height: 220px; width: auto;">
+                                            <span class="mt-1 block text-xs text-slate-500">Panduan Titik Kumpul</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                             <div class="space-y-4">
                                 <div class="major-panel">
