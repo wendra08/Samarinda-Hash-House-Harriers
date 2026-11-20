@@ -44,15 +44,20 @@
                         @enderror
                     </div>
 
-                    {{-- Category --}}
+                    {{-- Category / Event Type --}}
+                    @php
+                        $defaultCategoryId = old('category_id')
+                            ?: optional($categories->first(fn ($c) => strcasecmp(trim((string) $c->name), 'Weekly Run') === 0))->id;
+                    @endphp
                     <div class="form-group">
-                        <label for="category_id" class="form-label">Kategori <span class="text-red-500">*</span></label>
+                        <label for="category_id" class="form-label">Jenis Event <span class="text-red-500">*</span></label>
                         <select id="category_id" name="category_id" class="form-select @error('category_id') error @enderror" required>
-                            <option value="">-- Pilih Kategori --</option>
+                            <option value="">-- Pilih Jenis Event --</option>
                             @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                                <option value="{{ $cat->id }}" {{ (string) $defaultCategoryId === (string) $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                             @endforeach
                         </select>
+                        <p class="form-hint">Pilih <strong>Weekly Run</strong> untuk lari rutin mingguan (jalur Short / Medium / Long fleksibel sesuai stamina peserta) atau <strong>Major Events</strong> untuk acara besar.</p>
                         @error('category_id')
                             <p class="form-error" role="alert">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>

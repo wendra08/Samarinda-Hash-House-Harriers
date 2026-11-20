@@ -11,15 +11,17 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Long Run', 'description' => 'Lari jarak jauh rutin', 'distance_km' => 10.00, 'sort_order' => 1],
-            ['name' => 'Short Run', 'description' => 'Lari jarak pendek', 'distance_km' => 5.00, 'sort_order' => 2],
-            ['name' => 'Major Events', 'description' => 'Event utama SH3', 'distance_km' => 21.10, 'sort_order' => 3],
-            ['name' => 'Super Long', 'description' => 'Lari ultra jarak jauh', 'distance_km' => 42.20, 'sort_order' => 4],
+            ['name' => 'Weekly Run', 'description' => 'Lari rutin mingguan SH3 (jarak fleksibel Short, Medium, atau Long sesuai stamina peserta)', 'distance_km' => null, 'sort_order' => 1],
+            ['name' => 'Major Events', 'description' => 'Event utama / perayaan besar SH3', 'distance_km' => null, 'sort_order' => 2],
         ];
 
+        $activeSlugs = [];
         foreach ($categories as $cat) {
+            $slug = Str::slug($cat['name']);
+            $activeSlugs[] = $slug;
+
             Category::updateOrCreate(
-                ['slug' => Str::slug($cat['name'])],
+                ['slug' => $slug],
                 [
                     'name' => $cat['name'],
                     'description' => $cat['description'],
@@ -29,5 +31,7 @@ class CategorySeeder extends Seeder
                 ]
             );
         }
+
+        Category::whereNotIn('slug', $activeSlugs)->update(['is_active' => false]);
     }
 }

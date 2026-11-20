@@ -13,7 +13,6 @@ import { eventService } from "@/src/services/eventService";
 import { HeroAnimate } from "../components/HeroAnimate";
 import { RevealSection } from "../components/RevealSection";
 import BatikOverlay from "../components/BatikOverlay";
-import { categoryService } from "@/src/services/categoryService";
 import Pagination from "@/src/components/Pagination";
 import { getFeaturedMajorEvents } from "@/src/lib/majorEvents.mjs";
 import { parseLocalWITA } from "@/src/lib/utils";
@@ -21,24 +20,19 @@ import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 
 export default function Home() {
   const [events, setEvents] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("upcoming");
-  const [activeCategory, setActiveCategory] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6; // 3 kolom x 2 baris
   const now = new Date();
 
   useEffect(() => {
-    Promise.all([
-      eventService.getAll({ per_page: 100 }),
-      categoryService.getAll(),
-    ])
-      .then(([eventsRes, categoriesRes]) => {
+    eventService
+      .getAll({ per_page: 100 })
+      .then((eventsRes) => {
         const data = eventsRes.data.data ?? [];
         const list = Array.isArray(data) ? data : [];
         setEvents(list);
-        setCategories(categoriesRes.data.data ?? []);
 
         const currentNow = new Date();
         const regularList = list.filter(
@@ -71,11 +65,6 @@ export default function Home() {
     setCurrentPage(1);
   };
 
-  const handleSelectCategory = (catName) => {
-    setActiveCategory(catName);
-    setCurrentPage(1);
-  };
-
   // 🔥 MAJOR EVENTS - TIDAK TERPENGARUH FILTER (hanya status publish/ongoing)
   const majorEvents = getFeaturedMajorEvents(events, now);
   const hasMajorEvents = majorEvents.length > 0;
@@ -83,10 +72,6 @@ export default function Home() {
   // ====== EVENTS BIASA / MINGGUAN (NON-MAJOR) ======
   const allRegularEvents = events.filter(
     (item) => item.category?.name !== "Major Events"
-  );
-
-  const regularCategories = categories.filter(
-    (cat) => cat.name !== "Major Events"
   );
 
   const upcomingEvents = allRegularEvents
@@ -125,11 +110,8 @@ export default function Home() {
     }
   };
 
-  // ====== FILTER BERDASARKAN KATEGORI ======
-  const regularEvents = getEventsByTab().filter(
-    (item) =>
-      activeCategory === "all" || item.category?.name === activeCategory
-  );
+  // ====== EVENTS MINGGUAN TERFILTER TAB ======
+  const regularEvents = getEventsByTab();
 
   // ====== PAGINATION UNTUK REGULAR EVENTS ======
   const totalRegularPages = Math.ceil(regularEvents.length / itemsPerPage);
@@ -375,40 +357,6 @@ export default function Home() {
               </div>
             </RevealSection>
 
-            {/* ====== FILTER KATEGORI ====== */}
-            {regularCategories.length > 0 && (
-              <div className="flex flex-row flex-wrap items-center gap-2.5 mb-8">
-                <button
-                  onClick={() => handleSelectCategory("all")}
-                  className={`px-4 py-1.5 text-sm font-semibold transition-all rounded-full border cursor-pointer ${
-                    activeCategory === "all"
-                      ? "bg-primary-darker text-primary-light border-primary-darker shadow-xs"
-                      : "bg-[#fffdf8]/80 text-neutral-dark border-primary-normal/30 hover:border-primary-normal hover:bg-[#fffdf8]"
-                  }`}
-                >
-                  Semua Kategori
-                </button>
-                {regularCategories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => handleSelectCategory(cat.name)}
-                    className={`px-4 py-1.5 text-sm font-semibold transition-all rounded-full border cursor-pointer ${
-                      activeCategory === cat.name
-                        ? "bg-primary-darker text-primary-light border-primary-darker shadow-xs"
-                        : "bg-[#fffdf8]/80 text-neutral-dark border-primary-normal/30 hover:border-primary-normal hover:bg-[#fffdf8]"
-                    }`}
-                  >
-                    {cat.name}
-                    {typeof cat.events_count === "number" && (
-                      <span className="ml-1.5 text-xs opacity-70 lining-nums">
-                        ({cat.events_count})
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {/* ====== EVENTS GRID ====== */}
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-4">
@@ -433,21 +381,11 @@ export default function Home() {
                   <CalendarDaysIcon className="w-7 h-7" />
                 </div>
                 <h3 className="text-lg font-bold font-display text-primary-darker">
-                  {activeCategory !== "all"
-                    ? `Belum Ada Run di Kategori "${activeCategory}"`
-                    : "Belum Ada Jadwal pada Tab Ini"}
+                  Belum Ada Jadwal pada Tab Ini
                 </h3>
                 <p className="text-sm text-neutral-dark/70 max-w-md mt-1 text-pretty">
                   {getEmptyMessage()}
                 </p>
-                {activeCategory !== "all" && (
-                  <button
-                    onClick={() => handleSelectCategory("all")}
-                    className="mt-4 cursor-pointer text-sm font-semibold text-secondary-bg hover:underline"
-                  >
-                    Tampilkan semua kategori
-                  </button>
-                )}
               </div>
             ) : (
               <>

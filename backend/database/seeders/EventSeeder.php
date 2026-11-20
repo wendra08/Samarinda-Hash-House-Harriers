@@ -38,8 +38,8 @@ class EventSeeder extends Seeder
             ],
             [
                 'slug' => 'long-run-cisarua',
-                'title' => 'Long Run Cisarua',
-                'category_slug' => 'long-run',
+                'title' => 'Weekly Run Cisarua',
+                'category_slug' => 'weekly-run',
                 'description' => 'Long run mingguan di kawasan Cisarua dengan pemandangan pegunungan.',
                 'location' => 'Cisarua, Bogor',
                 'address' => 'Taman Wisata Cisarua, Bogor, Jawa Barat',
@@ -57,7 +57,7 @@ class EventSeeder extends Seeder
             [
                 'slug' => 'night-run-kota-tua',
                 'title' => 'Night Run Kota Tua',
-                'category_slug' => 'short-run',
+                'category_slug' => 'weekly-run',
                 'description' => 'Fun run malam hari menyusuri kawasan Kota Tua Jakarta.',
                 'location' => 'Kota Tua, Jakarta Barat',
                 'address' => 'Fatahillah Square, Kota Tua, Jakarta Barat',
@@ -76,7 +76,7 @@ class EventSeeder extends Seeder
             [
                 'slug' => 'ultra-marathon-bromo',
                 'title' => 'Ultra Marathon Bromo',
-                'category_slug' => 'super-long',
+                'category_slug' => 'weekly-run',
                 'description' => 'Ultra marathon 50K di kawasan Gunung Bromo.',
                 'location' => 'Gunung Bromo',
                 'address' => 'Taman Nasional Bromo Tengger Semeru',
@@ -94,7 +94,7 @@ class EventSeeder extends Seeder
             [
                 'slug' => 'city-run-sudirman',
                 'title' => 'City Run Sudirman',
-                'category_slug' => 'short-run',
+                'category_slug' => 'weekly-run',
                 'description' => 'Fun run di kawasan perkantoran Sudirman di akhir pekan.',
                 'location' => 'Sudirman, Jakarta',
                 'address' => 'Bundaran HI, Jakarta Pusat',
@@ -110,8 +110,8 @@ class EventSeeder extends Seeder
             ],
             [
                 'slug' => 'long-run-monas',
-                'title' => 'Long Run Monas',
-                'category_slug' => 'long-run',
+                'title' => 'Weekly Run Monas',
+                'category_slug' => 'weekly-run',
                 'description' => 'Long run pagi hari mengelilingi kawasan Monas.',
                 'location' => 'Monas, Jakarta Pusat',
                 'address' => 'Monumen Nasional, Jakarta Pusat',
