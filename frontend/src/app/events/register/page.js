@@ -444,10 +444,9 @@ export default function RegisterEvent() {
     orderStatus === "confirmed" ||
     orderStatus === "free";
   const isPending = orderStatus === "pending";
-  const showMemberInfo = isMember && isFreeForMembers && !isPaid && !isPending;
   const schedule = formatRunSchedule(event.start_date, event.end_date);
   const numericPrice = Number(event.price) || 0;
-  const finalFree = (isMember && isFreeForMembers) || isEventFree;
+  const finalFree = isFullyPaidByWallet || isEventFree;
   const hasLimitedQuota =
     typeof event.remaining_quota === "number" &&
     event.remaining_quota >= 0 &&
@@ -845,7 +844,7 @@ export default function RegisterEvent() {
                       </dt>
                       <dd className="text-2xl font-bold font-display text-secondary-dark lining-nums">
                         {isMember && !isMajorEvent && !isEventFree
-                          ? "Potong E-Wallet"
+                          ? "Benefit Membership"
                           : cashDue === 0
                             ? "GRATIS"
                             : `Rp ${formatRupiah(cashDue)}`}

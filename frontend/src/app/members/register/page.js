@@ -82,11 +82,15 @@ export default function RegisterPage() {
             Swal.fire({ icon: "warning", title: "Pilih Gender", text: "Silakan pilih gender terlebih dahulu." });
             return;
         }
-        if (password && password.length < 6) {
+        if (!password) {
+            Swal.fire({ icon: "warning", title: "Password Wajib Diisi", text: "Silakan buat password untuk akun Anda." });
+            return;
+        }
+        if (password.length < 6) {
             Swal.fire({ icon: "warning", title: "Password Terlalu Pendek", text: "Password minimal 6 karakter." });
             return;
         }
-        if (password && password !== passwordConfirm) {
+        if (password !== passwordConfirm) {
             Swal.fire({ icon: "warning", title: "Password Tidak Cocok", text: "Konfirmasi password harus sama dengan password yang dimasukkan." });
             return;
         }
@@ -150,9 +154,7 @@ export default function RegisterPage() {
                         Username Anda: <strong>${trimmedUser}</strong>
                     </p>
                     <p style="margin-top:8px;font-size:0.85rem;color:#666">
-                        ${password
-                            ? "Akun Anda telah aktif dan dapat langsung digunakan untuk login."
-                            : "Anda telah login otomatis. Di masa mendatang Anda dapat mereset password via fitur Lupa Password."}
+                        Akun Anda telah aktif dan dapat langsung digunakan untuk login.
                     </p>
                 `,
             });
@@ -247,13 +249,14 @@ export default function RegisterPage() {
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div>
                                                     <label htmlFor="password" className="block text-sm font-semibold text-neutral-dark mb-1">
-                                                        Password <span className="text-neutral-dark/60 font-normal text-xs">(opsional)</span>
+                                                        Password <span className="text-red-500">*</span>
                                                     </label>
                                                     <div className="relative">
                                                         <input
                                                             id="password"
                                                             name="password"
                                                             type={showPassword ? "text" : "password"}
+                                                            required
                                                             value={password}
                                                             onChange={e => setPassword(e.target.value)}
                                                             placeholder="Minimal 6 karakter"
@@ -269,35 +272,30 @@ export default function RegisterPage() {
                                                     </div>
                                                 </div>
 
-                                                {password ? (
-                                                    <div>
-                                                        <label htmlFor="password_confirmation" className="block text-sm font-semibold text-neutral-dark mb-1">
-                                                            Konfirmasi Password <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <div className="relative">
-                                                            <input
-                                                                id="password_confirmation"
-                                                                name="password_confirmation"
-                                                                type={showPasswordConfirm ? "text" : "password"}
-                                                                value={passwordConfirm}
-                                                                onChange={e => setPasswordConfirm(e.target.value)}
-                                                                placeholder="Ulangi password"
-                                                                className="w-full p-3 pr-10 bg-white border-2 border-neutral-normal rounded-md text-neutral-dark focus:border-secondary-bg focus:outline-none transition"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
-                                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-normal hover:text-neutral-dark focus:outline-none cursor-pointer"
-                                                            >
-                                                                {showPasswordConfirm ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
-                                                            </button>
-                                                        </div>
+                                                <div>
+                                                    <label htmlFor="password_confirmation" className="block text-sm font-semibold text-neutral-dark mb-1">
+                                                        Konfirmasi Password <span className="text-red-500">*</span>
+                                                    </label>
+                                                    <div className="relative">
+                                                        <input
+                                                            id="password_confirmation"
+                                                            name="password_confirmation"
+                                                            type={showPasswordConfirm ? "text" : "password"}
+                                                            required
+                                                            value={passwordConfirm}
+                                                            onChange={e => setPasswordConfirm(e.target.value)}
+                                                            placeholder="Ulangi password"
+                                                            className="w-full p-3 pr-10 bg-white border-2 border-neutral-normal rounded-md text-neutral-dark focus:border-secondary-bg focus:outline-none transition"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-normal hover:text-neutral-dark focus:outline-none cursor-pointer"
+                                                        >
+                                                            {showPasswordConfirm ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
+                                                        </button>
                                                     </div>
-                                                ) : (
-                                                    <div className="flex items-center text-xs text-neutral-dark/70 italic pt-2 sm:pt-6">
-                                                        Bila dikosongkan, Anda dapat menggunakan menu Lupa Password di kemudian hari.
-                                                    </div>
-                                                )}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -540,7 +538,7 @@ export default function RegisterPage() {
                                         </li>
                                         <li className="flex items-start gap-2.5">
                                             <span className="text-secondary-bg font-bold">✓</span>
-                                            <span><strong>Akses Beli Membership:</strong> Setelah memiliki akun, Anda dapat berlangganan paket membership resmi untuk menikmati diskon khusus dan saldo e-wallet.</span>
+                                            <span><strong>Akses Beli Membership:</strong> Setelah memiliki akun, Anda dapat berlangganan paket membership resmi untuk menikmati benefit pendaftaran lari mingguan dan harga khusus Major Event.</span>
                                         </li>
                                     </ul>
                                 </div>

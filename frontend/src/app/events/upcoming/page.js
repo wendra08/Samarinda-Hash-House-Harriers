@@ -629,7 +629,7 @@ export default function UpcomingEvents() {
                   {!isEventFree && (
                     <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-xs font-semibold">
                       <SparklesIcon className="w-4 h-4 shrink-0" />
-                      <span>Member Aktif: Potong Saldo E-Wallet</span>
+                      <span>Termasuk Benefit Membership Aktif</span>
                     </div>
                   )}
                 </div>

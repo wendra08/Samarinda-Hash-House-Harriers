@@ -21,7 +21,7 @@
             Keikutsertaan event mingguan &amp; pembayaran major event yang dikonfirmasi menghasilkan poin member (membership dan merchandise tidak menghasilkan poin). Kontribusi sponsor dapat dicatat terpisah melalui menu <a href="{{ route('admin.sponsor-contributions.index') }}" class="font-semibold text-primary-700 hover:underline">Kontribusi Sponsor</a>.
         </p>
 
-        @if(auth()->user()->role === 'admin_full_access')
+        @if(in_array(auth()->user()->role, ['admin_full_access', 'bendahara'], true))
             <hr class="my-4 border-slate-200" />
             <form method="POST" action="{{ route('admin.rewards.settings') }}" class="space-y-4">
                 @csrf

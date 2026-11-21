@@ -1,13 +1,11 @@
 "use client"
 import { useState, useEffect } from "react"
-import Link from "next/link"
 import Image from "next/image"
 import Container from "@/src/components/Container"
 import SelectInput from "@/src/components/SelectInput"
 import InputType from "@/src/components/Inputs"
 import InvoiceMerch from "@/src/components/InvoiceMerch"
 import { RevealSection } from "@/src/components/RevealSection"
-import { ArrowLongLeftIcon } from "@heroicons/react/24/outline"
 import { ChevronUpIcon } from "@heroicons/react/24/solid"
 import { merchandiseService } from "@/src/services/merchandiseService"
 import { formatRupiah } from "@/src/lib/utils"
@@ -217,12 +215,9 @@ export default function MerchandiseOrderPage() {
                 <BatikOverlay />
                 <div className="max-w-306 mx-auto">
                     <RevealSection direction="up">
-                        <div className="flex flex-col gap-y-4 mt-24">
-                            <Link href={eventId ? `/events/upcoming?id=${eventId}` : "/merchandise"} className="static md:absolute">
-                                <ArrowLongLeftIcon className="w-8 h-8 md:w-16 md:h-16" />
-                            </Link>
+                        <div className="flex flex-col gap-y-4 mt-24 mb-4">
                             <div className="flex items-center justify-center w-full">
-                                <h1 className="text-4xl font-bold font-young">{item.name}</h1>
+                                <h1 className="text-4xl font-bold font-young text-primary-darker text-center">{item.name}</h1>
                             </div>
                         </div>
                     </RevealSection>

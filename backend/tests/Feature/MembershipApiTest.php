@@ -424,4 +424,17 @@ class MembershipApiTest extends TestCase
         $this->assertMatchesRegularExpression('/Sisa \d+ hari/', $response->getContent());
         $this->assertDoesNotMatchRegularExpression('/Sisa \d+\.\d+ hari/', $response->getContent());
     }
+
+    public function test_rejecting_membership_payment_marks_pending_history_as_cancelled(): void
+    {
+        $bendahara = User::factory()->create(['role' => 'bendahara']);
+
+        $history = $this->membershipService->requestSubscription($this->participant, 'tahunan', 'transfer');
+        $payment = $history->fresh()->payment;
+
+        app(\App\Services\PaymentService::class)->rejectPayment($payment, $bendahara->id);
+
+        $this->assertSame('rejected', $payment->fresh()->status);
+        $this->assertSame(MembershipHistory::STATUS_CANCELLED, $history->fresh()->status);
+    }
 }

@@ -19,7 +19,6 @@ export default function MembershipPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [status, setStatus] = useState(null);
-    const [walletData, setWalletData] = useState(null);
     const [history, setHistory] = useState([]);
     const [plans, setPlans] = useState([]);
     const [selectedPlan, setSelectedPlan] = useState("");
@@ -27,7 +26,7 @@ export default function MembershipPage() {
     const [paymentProof, setPaymentProof] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
-    // Ambil data membership & wallet
+    // Ambil data membership
     useEffect(() => {
         if (authLoading) return;
         if (!isLoggedIn) {
@@ -38,11 +37,10 @@ export default function MembershipPage() {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const [statusRes, historyRes, plansRes, walletRes] = await Promise.all([
+                const [statusRes, historyRes, plansRes] = await Promise.all([
                     membershipService.getStatus(),
                     membershipService.getHistory(),
                     membershipService.getPlans(),
-                    membershipService.getWallet().catch(() => ({ data: { data: null } })),
                 ]);
 
                 const plansData = plansRes.data?.data || [];
@@ -50,7 +48,6 @@ export default function MembershipPage() {
                 
                 setStatus(statusRes.data?.data || null);
                 setHistory(historyRes.data?.data || []);
-                setWalletData(walletRes.data?.data || null);
             } catch (err) {
                 setPlans([]);
                 Swal.fire({
@@ -232,8 +229,6 @@ export default function MembershipPage() {
 
     const isMemberActive = status?.is_membership_active || false;
     const membershipType = status?.membership_type || "none";
-    const currentWalletBalance = walletData?.wallet_balance ?? status?.wallet_balance ?? 0;
-    const eventHistory = walletData?.event_history || [];
 
     return (
         <Container className="flex flex-col w-full">
@@ -248,12 +243,12 @@ export default function MembershipPage() {
                                 Membership
                             </h1>
                             <p className="text-neutral-dark mt-2 text-center">
-                                Kelola membership & saldo e-wallet kamu di SH3 Running Club
+                                Kelola status & langganan membership kamu di SH3 Running Club
                             </p>
                         </div>
                     </RevealSection>
 
-                    {/* Status Membership & Saldo E-Wallet */}
+                    {/* Status Membership */}
                     <RevealSection direction="up">
                         <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
                             <h2 className="text-2xl font-bold font-young mb-4">Status Membership</h2>
@@ -287,23 +282,6 @@ export default function MembershipPage() {
                                         </div>
                                     </>
                                 )}
-
-                                {/* Saldo E-Wallet Card */}
-                                {isMemberActive && (
-                                    <div className="md:col-span-2 mt-2 pt-4 border-t border-neutral-normal/30 flex flex-col sm:flex-row sm:items-center justify-between bg-amber-50/80 p-4 rounded-xl border border-amber-200 gap-3">
-                                        <div>
-                                            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                                                Saldo E-Wallet Membership
-                                            </span>
-                                            <p className="text-2xl font-extrabold text-amber-900 mt-0.5">
-                                                Rp {formatRupiah(currentWalletBalance)}
-                                            </p>
-                                            <p className="text-xs text-amber-800/80 mt-1">
-                                                Otomatis dipotong saat mendaftar event mingguan dengan diskon membership. Saldo Anda tidak hangus saat tutup buku 31 Desember setiap tahunnya selama masa membership masih aktif.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
 
                             {isMemberActive && (
@@ -317,69 +295,12 @@ export default function MembershipPage() {
                         </div>
                     </RevealSection>
 
-                    {/* Riwayat Event & Pemotongan Saldo Member */}
-                    {eventHistory.length > 0 && (
-                        <RevealSection direction="up">
-                            <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
-                                <h2 className="text-2xl font-bold font-young mb-1">Riwayat Event & Pemotongan Saldo</h2>
-                                <p className="text-xs text-neutral-dark mb-4">
-                                    Catatan event mingguan yang kamu ikuti dengan pemotongan saldo membership
-                                </p>
-
-                                <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left">
-                                        <thead>
-                                            <tr className="bg-primary-light-active text-xs">
-                                                <th className="px-4 py-2.5 font-bold">Nama Event</th>
-                                                <th className="px-4 py-2.5 font-bold">Tanggal</th>
-                                                <th className="px-4 py-2.5 font-bold text-right">Biaya Normal</th>
-                                                <th className="px-4 py-2.5 font-bold text-right">Potong Saldo</th>
-                                                <th className="px-4 py-2.5 font-bold text-right">Bayar Tunai</th>
-                                                <th className="px-4 py-2.5 font-bold text-center">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-neutral-light text-xs">
-                                            {eventHistory.map((ev) => (
-                                                <tr key={ev.id} className="hover:bg-primary-light/60">
-                                                    <td className="px-4 py-2.5 font-semibold text-primary-darker">{ev.event_title}</td>
-                                                    <td className="px-4 py-2.5 text-neutral-dark">{ev.event_date ? dateConverted(ev.event_date) : "-"}</td>
-                                                    <td className="px-4 py-2.5 text-right font-medium">Rp {formatRupiah(ev.base_price)}</td>
-                                                    <td className="px-4 py-2.5 text-right font-bold text-emerald-700">
-                                                        {ev.wallet_deducted > 0 ? `-Rp ${formatRupiah(ev.wallet_deducted)}` : "-"}
-                                                    </td>
-                                                    <td className="px-4 py-2.5 text-right text-neutral-dark">
-                                                        {ev.cash_paid > 0 ? `Rp ${formatRupiah(ev.cash_paid)}` : "Lunas (Saldo)"}
-                                                    </td>
-                                                    <td className="px-4 py-2.5 text-center">
-                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
-                                                            {ev.payment_status}
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                        <tfoot>
-                                            <tr className="bg-amber-50/90 border-t-2 border-amber-300">
-                                                <td colSpan={3} className="px-4 py-3 text-sm font-bold text-amber-950">
-                                                    Sisa Saldo Membership:
-                                                </td>
-                                                <td colSpan={3} className="px-4 py-3 text-right text-base font-extrabold text-amber-900">
-                                                    Rp {formatRupiah(currentWalletBalance)}
-                                                </td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </div>
-                        </RevealSection>
-                    )}
-
                     {/* Daftar Paket Membership */}
                     <RevealSection direction="up">
                         <div className="max-w-3xl mx-auto bg-primary-light border-2 border-neutral-normal rounded-xl p-6 md:p-8 shadow-lg mb-6">
                             <h2 className="text-2xl font-bold font-young mb-2">Beli / Perpanjang Membership</h2>
                             <p className="text-xs text-neutral-dark mb-4">
-                                Nikmati diskon pendaftaran event mingguan (10% untuk 1 Tahun / 5% untuk 6 Bulan) dan saldo e-wallet otomatis senilai harga paket.
+                                Nikmati akses pendaftaran event mingguan selama masa aktif paket (diskon 10% untuk 1 Tahun / 5% untuk 6 Bulan) serta tarif khusus member pada Major Event SH3.
                             </p>
                             
                             {!plans || plans.length === 0 ? (
@@ -426,7 +347,7 @@ export default function MembershipPage() {
                                                                 Rp {formatRupiah(plan.price || 0)}
                                                             </p>
                                                             <p className="text-[11px] text-neutral-dark/80 mt-0.5">
-                                                                Masa Aktif: {plan.duration || 0} {plan.duration_unit || "bulan"} &bull; E-Wallet: Rp {formatRupiah(plan.price || 0)}
+                                                                Masa Aktif: {plan.duration || 0} {plan.duration_unit || "bulan"}
                                                             </p>
                                                         </div>
                                                     </div>

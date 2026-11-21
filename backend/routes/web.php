@@ -50,11 +50,11 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/sponsor-contributions', [SponsorContributionController::class,'store'])->name('sponsor-contributions.store');
             Route::post('/sponsor-contributions/{id}/void', [SponsorContributionController::class,'void'])->whereNumber('id')->name('sponsor-contributions.void');
 
-            Route::get('/rewards', [\App\Http\Controllers\Admin\RewardController::class,'index'])->name('rewards.index');
             Route::post('/rewards/contributions', [\App\Http\Controllers\Admin\RewardController::class,'store'])->name('rewards.contributions');
             Route::post('/rewards/contributions/{id}/void', [\App\Http\Controllers\Admin\RewardController::class,'void'])->name('rewards.void');
         });
-        Route::put('/rewards/settings', [\App\Http\Controllers\Admin\RewardController::class,'settings'])->name('rewards.settings')->middleware(RoleMiddleware::class.':admin_full_access');
+        Route::get('/rewards', [\App\Http\Controllers\Admin\RewardController::class,'index'])->name('rewards.index')->middleware(RoleMiddleware::class.':admin_full_access,bendahara,sponsor,admin_member');
+        Route::put('/rewards/settings', [\App\Http\Controllers\Admin\RewardController::class,'settings'])->name('rewards.settings')->middleware(RoleMiddleware::class.':admin_full_access,bendahara');
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware(RoleMiddleware::class.':admin_full_access,admin_laman,admin_member,admin_bnh,organizer,bendahara,merchandise,gallery,sponsor');
 
@@ -68,13 +68,13 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware([RoleMiddleware::class.':admin_full_access'])->group(function () {
             Route::resource('users', UserController::class);
             Route::put('/users/{id}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
+        });
 
-            Route::prefix('membership-plans')->name('membership-plans.')->group(function () {
-                Route::get('/', [MembershipPlanController::class, 'index'])->name('index');
-                Route::post('/', [MembershipPlanController::class, 'store'])->name('store');
-                Route::put('/{id}', [MembershipPlanController::class, 'update'])->name('update');
-                Route::delete('/{id}', [MembershipPlanController::class, 'destroy'])->name('destroy');
-            });
+        Route::middleware([RoleMiddleware::class.':admin_full_access,bendahara,admin_member'])->prefix('membership-plans')->name('membership-plans.')->group(function () {
+            Route::get('/', [MembershipPlanController::class, 'index'])->name('index');
+            Route::post('/', [MembershipPlanController::class, 'store'])->name('store');
+            Route::put('/{id}', [MembershipPlanController::class, 'update'])->name('update');
+            Route::delete('/{id}', [MembershipPlanController::class, 'destroy'])->name('destroy');
         });
 
         Route::middleware([RoleMiddleware::class.':admin_full_access,admin_member'])->group(function () {

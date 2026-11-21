@@ -73,6 +73,15 @@ class MembershipHistory extends Model
         app(\App\Services\MemberWalletService::class)->creditFromMembership($this);
     }
 
+    public function markAsRejected(): void
+    {
+        if ($this->status !== self::STATUS_PENDING) {
+            return;
+        }
+
+        $this->update(['status' => self::STATUS_CANCELLED]);
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE && $this->end_date->isFuture();

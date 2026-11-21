@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import api from '@/src/services/api';
 import {
     SparklesIcon,
@@ -14,10 +15,7 @@ import {
 export default function MemberRewards() {
     const [data, setData] = useState(null);
     const [history, setHistory] = useState(null);
-    const [ranking, setRanking] = useState(null);
-    const [category, setCategory] = useState('member');
     const [page, setPage] = useState(1);
-    const [rankPage, setRankPage] = useState(1);
     const [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
 
@@ -28,14 +26,6 @@ export default function MemberRewards() {
         }).catch(() => { if (active) setError('Poin belum dapat dimuat.'); });
         return () => { active = false; };
     }, [page, revision]);
-
-    useEffect(() => {
-        let active = true;
-        api.get('/rewards/rankings', { params: { category, page: rankPage } }).then(({ data }) => {
-            if (active) setRanking(data);
-        }).catch(() => { if (active) setError('Ranking belum dapat dimuat.'); });
-        return () => { active = false; };
-    }, [category, rankPage, revision]);
 
     const button = 'rounded-lg border border-amber-800/40 px-4 py-2 text-sm font-medium cursor-pointer transition hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed';
 
@@ -92,11 +82,18 @@ export default function MemberRewards() {
 
     return (
         <section className="w-full my-8 space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Poin &amp; Tier Membership</h2>
                     <p className="text-sm text-slate-600">Pantau progres level, saldo reward, dan pencapaian komunitas Anda</p>
                 </div>
+                <Link
+                    href="/leaderboard"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100/80 hover:bg-amber-200/80 border border-amber-800/25 px-4 py-2 text-xs font-bold text-amber-950 transition"
+                >
+                    <TrophyIcon className="h-4 w-4 text-amber-700" />
+                    <span>Lihat Peringkat Leaderboard →</span>
+                </Link>
             </div>
 
             {error && (
@@ -308,72 +305,6 @@ export default function MemberRewards() {
                         <button className={button} disabled={page === 1} onClick={() => setPage(p => p - 1)}>Sebelumnya</button>
                         <span className="text-xs font-medium text-slate-600">Halaman {page} dari {history.last_page}</span>
                         <button className={button} disabled={page >= history.last_page} onClick={() => setPage(p => p + 1)}>Berikutnya</button>
-                    </div>
-                )}
-            </div>
-
-            {/* TABEL RANKING SEPANJANG WAKTU */}
-            <div className="rounded-2xl border border-amber-800/20 bg-white p-6 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                    <h3 className="text-lg font-bold text-slate-900">Leaderboard &amp; Ranking</h3>
-                    <div className="flex gap-2">
-                        {['member', 'sponsor'].map(value => (
-                            <button
-                                type="button"
-                                key={value}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
-                                    category === value 
-                                        ? 'bg-amber-800 text-white shadow-sm' 
-                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
-                                aria-pressed={category === value}
-                                onClick={() => { setCategory(value); setRankPage(1); setRanking(null); }}
-                            >
-                                Ranking {value === 'member' ? 'Member' : 'Sponsor'}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                                <th className="py-3 px-2 w-16">Peringkat</th>
-                                <th className="py-3 px-2">Nama</th>
-                                <th className="py-3 px-2 text-right">Total Poin</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {ranking?.data.map(row => (
-                                <tr key={row.id} className="hover:bg-slate-50/80 transition">
-                                    <td className="py-3 px-2 font-bold">
-                                        <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs ${
-                                            row.rank === 1 ? 'bg-amber-400 text-amber-950 font-extrabold' :
-                                            row.rank === 2 ? 'bg-slate-300 text-slate-900 font-extrabold' :
-                                            row.rank === 3 ? 'bg-amber-700 text-amber-50 font-extrabold' :
-                                            'text-slate-600'
-                                        }`}>
-                                            {row.rank}
-                                        </span>
-                                    </td>
-                                    <td className="py-3 px-2 text-slate-800 font-medium">{row.name}</td>
-                                    <td className="py-3 px-2 text-right font-bold text-amber-900">{row.points} PTS</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                {ranking?.data.length === 0 && (
-                    <p className="text-center py-6 text-sm text-slate-500">Belum ada perolehan poin pada kategori ini.</p>
-                )}
-
-                {ranking?.last_page > 1 && (
-                    <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button className={button} disabled={rankPage === 1} onClick={() => setRankPage(p => p - 1)}>Sebelumnya</button>
-                        <span className="text-xs font-medium text-slate-600">Halaman {rankPage} dari {ranking.last_page}</span>
-                        <button className={button} disabled={rankPage >= ranking.last_page} onClick={() => setRankPage(p => p + 1)}>Berikutnya</button>
                     </div>
                 )}
             </div>

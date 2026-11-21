@@ -463,14 +463,12 @@ export default function DetailMember() {
                           Hash ID: {hashId}
                         </p>
                       )}
-                      <div className="mt-6 flex gap-4 justify-center">
-                        <button
-                          onClick={handleLogout}
-                          className="cursor-pointer px-8 py-3 border-red-500 hover:bg-red-600/10 active:bg-red-700/10 text-red-600 font-bold border-2 rounded-md transition-all"
-                        >
-                          Logout
-                        </button>
-                      </div>
+                      <button
+                        onClick={handleLogout}
+                        className="mt-6 cursor-pointer px-8 py-3 border-red-500 hover:bg-red-600/10 active:bg-red-700/10 text-red-600 font-bold border-2 rounded-md transition-all"
+                      >
+                        Logout
+                      </button>
                     </div>
 
                     {/* Kolom Kanan - QR Code Member */}
@@ -689,33 +687,52 @@ export default function DetailMember() {
                           {dateConverted(userData.membership_end_date)}
                         </span>
                       </div>
+                      <div className="md:col-span-2 mt-1">
+                        <Link
+                          href="/membership"
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-secondary-bg hover:underline"
+                        >
+                          <StarIcon className="w-4 h-4 text-amber-500" />
+                          <span>Lihat Detail & Perpanjang Membership →</span>
+                        </Link>
+                      </div>
                     </>
                   ) : (
-                    <div className="md:col-span-2">
-                      <span className="font-semi-bold">
-                        Anda bukan Member, jika ingin berlangganan
-                        silahkan klik link{" "}
+                    <div className="md:col-span-2 mt-2 rounded-xl border-2 border-amber-500/50 bg-gradient-to-r from-amber-50 via-amber-100/70 to-amber-50 p-5 shadow-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                            <StarIcon className="w-3.5 h-3.5 text-amber-600" />
+                            <span>Upgrade Membership Resmi SH3</span>
+                          </div>
+                          <h3 className="text-lg font-bold text-primary-darker">
+                            Belum Berlangganan Membership?
+                          </h3>
+                          <p className="text-sm text-neutral-dark/85">
+                            Dapatkan akses mengikuti lari rutin mingguan selama masa aktif paket (6 Bulan / 1 Tahun) serta harga khusus member pada Major Event SH3.
+                          </p>
+                        </div>
+
                         <Link
-                          className="font-bold text-red-500"
                           href="/membership"
+                          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors"
                         >
-                          disini
+                          <StarIcon className="w-4 h-4 text-amber-200" />
+                          <span>Daftar Membership Sekarang →</span>
                         </Link>
-                      </span>
+                      </div>
                     </div>
                   )}
                 </div>
 
                 {!showEditForm && (
-                  <div className="flex items-center">
-                    <button
-                      onClick={() => setShowEditForm(true)}
-                      className="cursor-pointer flex justify-center items-center rounded-md bg-secondary-bg hover:bg-secondary-bg-hover active:bg-secondary-bg-active h-16 font-bold text-lg text-white mt-4 md:text-2xl font-young w-1/2 md:w-1/4"
-                    >
-                      <PencilIcon className="m-2" width={24} height={24} /> Edit
-                      Profil
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => setShowEditForm(true)}
+                    className="cursor-pointer flex justify-center items-center gap-2 rounded-md bg-secondary-bg hover:bg-secondary-bg-hover active:bg-secondary-bg-active mt-4 h-14 font-bold text-lg text-white md:w-1/4 md:text-2xl font-young"
+                  >
+                    <PencilIcon className="w-6 h-6" />
+                    <span>Edit Profil</span>
+                  </button>
                 )}
               </div>
             </RevealSection>
