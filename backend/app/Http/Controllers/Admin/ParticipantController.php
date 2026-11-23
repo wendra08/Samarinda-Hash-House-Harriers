@@ -44,7 +44,15 @@ class ParticipantController extends Controller
 
     public function show(int $id)
     {
-        $participant = $this->participantRepository->findById($id, ['membershipHistories.plan', 'eventParticipants.event', 'membershipPlan']);
+        app(\App\Services\MemberWalletService::class)->processWeeklySundayDeductions();
+
+        $participant = $this->participantRepository->findById($id, [
+            'membershipHistories.plan',
+            'eventParticipants.event',
+            'membershipPlan',
+            'walletTransactions.eventParticipant.event',
+            'walletTransactions.membershipHistory.plan',
+        ]);
 
         $rewards = $participant->user_id ? app(\App\Services\RewardService::class)->summary($participant) : null;
         return view('participants.show', compact('participant', 'rewards'));

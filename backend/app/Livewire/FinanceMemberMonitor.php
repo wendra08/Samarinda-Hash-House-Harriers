@@ -40,8 +40,8 @@ class FinanceMemberMonitor extends Component
         $query = Participant::query()
             ->with([
                 'membershipHistories' => fn ($q) => $q->latest('id'),
-                'eventParticipants',
-                'walletTransactions' => fn ($q) => $q->where('type', 'DEBIT'),
+                'eventParticipants.event.category',
+                'walletTransactions' => fn ($q) => $q->with(['eventParticipant.event', 'membershipHistory.plan'])->latest('id'),
             ])
             ->where(function ($q) {
                 $q->whereNotIn('membership_type', ['none', 'non_member'])
@@ -69,7 +69,7 @@ class FinanceMemberMonitor extends Component
 
         // Calculate member deductions for each participant
         $participants->getCollection()->transform(function (Participant $p) {
-            $p->total_event_deducted = (int) $p->walletTransactions->sum('amount');
+            $p->total_event_deducted = (int) $p->walletTransactions->where('type', 'DEBIT')->sum('amount');
             return $p;
         });
 

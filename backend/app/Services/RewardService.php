@@ -156,10 +156,59 @@ class RewardService
     }
 
     /**
-     * Ensure all confirmed membership event registrations have their points properly awarded.
+     * Award points for a weekly membership e-wallet deduction when no Weekly Run event
+     * record existed for that Sunday (`source_type = 'weekly_membership_deduction'`).
+     */
+    public function awardWeeklyWalletDeduction(\App\Models\MembershipWalletTransaction $tx): void
+    {
+        if ($tx->type !== 'DEBIT' || $tx->event_participant_id !== null) {
+            return;
+        }
+
+        $p = Participant::lockForUpdate()->find($tx->participant_id);
+        if (! $p || ! $this->isMember($p)) {
+            return;
+        }
+
+        $existingTx = PointTransaction::where('source_type', 'weekly_membership_deduction')
+            ->where('source_id', $tx->id)
+            ->first();
+
+        if ($existingTx && (int) $existingTx->amount > 0) {
+            return;
+        }
+
+        if ($existingTx) {
+            $this->undoRemainder('participant', $p->id, 'member', (int) $existingTx->remainder_delta);
+            $existingTx->delete();
+        }
+
+        $rate = $this->settings()->rupiah_per_point;
+        $eligibleAmount = max((int) $tx->amount, 25000, $rate);
+
+        [$points, $delta] = $this->convert('participant', $p->id, 'member', (int) round((float) $eligibleAmount * 100), $rate);
+        $this->credit($p, [
+            'amount' => $points,
+            'source_type' => 'weekly_membership_deduction',
+            'source_id' => $tx->id,
+            'reward_category' => 'member',
+            'eligible_amount' => $eligibleAmount,
+            'point_rate' => $rate,
+            'remainder_delta' => $delta,
+            'adjusted_by' => null,
+            'note' => 'Keikutsertaan Mingguan Membership (' . ($tx->description ?: 'Potongan E-Wallet Mingguan') . ')',
+        ]);
+    }
+
+    /**
+     * Ensure all confirmed membership event registrations and automatic Sunday e-wallet deductions
+     * have their points properly awarded.
      */
     public function syncMembershipEventPoints(): void
     {
+        // Make sure any due Sunday auto-deductions & auto-registrations are processed first
+        app(MemberWalletService::class)->processWeeklySundayDeductions();
+
         $registrations = \App\Models\EventParticipant::with('event')
             ->where('payment_status', 'confirmed')
             ->where(function ($q) {
@@ -179,6 +228,25 @@ class RewardService
                 DB::transaction(function () use ($ep) {
                     $basePrice = max((int) round((float) ($ep->event?->price ?? 0)), 25000);
                     $this->awardEventParticipation($ep, $basePrice);
+                });
+            }
+        }
+
+        // Also award points for any Sunday e-wallet deduction that didn't have a specific Weekly Run event record
+        $unlinkedDeductions = \App\Models\MembershipWalletTransaction::where('type', 'DEBIT')
+            ->whereNull('event_participant_id')
+            ->where('description', 'like', 'Potongan mingguan membership%')
+            ->get();
+
+        foreach ($unlinkedDeductions as $wtx) {
+            $hasValidTx = PointTransaction::where('source_type', 'weekly_membership_deduction')
+                ->where('source_id', $wtx->id)
+                ->where('amount', '>', 0)
+                ->exists();
+
+            if (! $hasValidTx) {
+                DB::transaction(function () use ($wtx) {
+                    $this->awardWeeklyWalletDeduction($wtx);
                 });
             }
         }

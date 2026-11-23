@@ -113,6 +113,9 @@ class EventService
             }
 
             if ($isMembershipFree || $registrationType === 'membership') {
+                if (! $isMajorEvent) {
+                    $walletService->deductForWeeklyEventRegistration($event, $participant, $registration);
+                }
                 $baseEventPrice = max((int) round((float) $event->price), 25000);
                 app(\App\Services\RewardService::class)->awardEventParticipation($registration, $baseEventPrice);
             }

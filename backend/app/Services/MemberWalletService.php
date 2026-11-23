@@ -150,8 +150,222 @@ class MemberWalletService
     }
 
     /**
-     * Process automatic weekly Sunday deductions for all active memberships.
-     * Idempotent per (membership_history_id, Sunday date).
+     * Resolve the canonical Sunday date (end of the Monday–Sunday ISO week) for a given date.
+     */
+    public function resolveSundayForDate(Carbon $date, ?Carbon $minStartDate = null): Carbon
+    {
+        $sunday = $date->copy()->startOfDay();
+        if (! $sunday->isSunday()) {
+            $sunday->next(Carbon::SUNDAY);
+        }
+
+        if ($minStartDate) {
+            $minStart = $minStartDate->copy()->startOfDay();
+            if ($sunday->lt($minStart)) {
+                $sunday = $minStart->copy();
+                if (! $sunday->isSunday()) {
+                    $sunday->next(Carbon::SUNDAY);
+                }
+            }
+        }
+
+        return $sunday;
+    }
+
+    /**
+     * Find a Weekly Run event that falls within the Monday–Sunday week ending on $sundayCursor.
+     */
+    public function findWeeklyEventForSunday(Carbon $sundayCursor): ?Event
+    {
+        $weekMonday = $sundayCursor->copy()->subDays(6)->startOfDay();
+        $weekSundayEnd = $sundayCursor->copy()->endOfDay();
+
+        return Event::query()
+            ->with('category')
+            ->where('status', '!=', Event::STATUS_CANCELLED)
+            ->whereBetween('start_date', [$weekMonday, $weekSundayEnd])
+            ->whereHas('category', function ($q) {
+                $q->whereRaw('LOWER(TRIM(name)) != ?', ['major events']);
+            })
+            ->orderBy('start_date')
+            ->first();
+    }
+
+    /**
+     * Ensure a participant is registered (EventParticipant + QR + reward points) for a weekly event.
+     */
+    public function ensureWeeklyEventParticipant(Event $event, Participant $participant, int $walletDeducted = 0): EventParticipant
+    {
+        $existing = EventParticipant::where('event_id', $event->id)
+            ->where('participant_id', $participant->id)
+            ->first();
+
+        if ($existing) {
+            if ($walletDeducted > 0 && (int) $existing->wallet_deducted === 0) {
+                $existing->update(['wallet_deducted' => $walletDeducted]);
+            }
+
+            return $existing;
+        }
+
+        $planKey = $participant->membership_type;
+        $discountPercentage = match ($planKey) {
+            'tahunan' => 10,
+            'setengah_tahun' => 5,
+            default => 0,
+        };
+        $basePrice = (int) round((float) $event->price);
+        $discountAmount = (int) round($basePrice * $discountPercentage / 100);
+
+        $registration = EventParticipant::create([
+            'event_id' => $event->id,
+            'participant_id' => $participant->id,
+            'registration_type' => 'membership',
+            'amount' => 0,
+            'wallet_deducted' => $walletDeducted,
+            'discount_amount' => $discountAmount,
+            'payment_status' => 'confirmed',
+            'is_membership_free' => true,
+            'payment_id' => null,
+        ]);
+
+        try {
+            $baseEventPrice = max($basePrice, 25000);
+            app(RewardService::class)->awardEventParticipation($registration, $baseEventPrice);
+        } catch (\Throwable) {
+            // Keep auto-enrollment resilient if rewards are already awarded
+        }
+
+        try {
+            app(QRCodeService::class)->generate($registration);
+        } catch (\Throwable) {
+            // Keep auto-enrollment resilient if QR generation fails in CLI
+        }
+
+        $participant->increment('total_events_participated');
+
+        return $registration;
+    }
+
+    /**
+     * Immediately deduct the weekly membership e-wallet share when an active member
+     * manually registers for a Weekly Run event, using the same Sunday reference
+     * (`WK-MBR-{history_id}-{sunday_Ymd}`) so the Sunday auto-deduction won't double-charge
+     * or re-register the member.
+     */
+    public function deductForWeeklyEventRegistration(
+        Event $event,
+        Participant $participant,
+        ?EventParticipant $eventParticipant = null
+    ): int {
+        if ($this->isMajorEvent($event)) {
+            return 0;
+        }
+
+        $history = $participant->membershipHistories()
+            ->where('status', MembershipHistory::STATUS_ACTIVE)
+            ->where('wallet_balance', '>', 0)
+            ->orderBy('id')
+            ->first();
+
+        if (! $history) {
+            return 0;
+        }
+
+        $anchorDate = $event->start_date ? Carbon::parse($event->start_date)->startOfDay() : now()->startOfDay();
+        $minStart = $history->start_date ? Carbon::parse($history->start_date)->startOfDay() : null;
+        $sundayCursor = $this->resolveSundayForDate($anchorDate, $minStart);
+
+        $sundayDateStr = $sundayCursor->format('Ymd');
+        $reference = "WK-MBR-{$history->id}-{$sundayDateStr}";
+
+        // If this week's deduction already occurred, link event_participant_id if missing and return 0
+        if (Sh3FinanceLedger::where('reference', $reference)->exists()) {
+            if ($eventParticipant) {
+                $existingTx = MembershipWalletTransaction::where('membership_history_id', $history->id)
+                    ->where('type', 'DEBIT')
+                    ->whereNull('event_participant_id')
+                    ->latest('id')
+                    ->first();
+
+                if ($existingTx) {
+                    $existingTx->update([
+                        'event_participant_id' => $eventParticipant->id,
+                        'description' => "Potongan mingguan membership ({$history->planLabel()}) - {$event->title} (Minggu, {$sundayCursor->format('d M Y')})",
+                    ]);
+                    $eventParticipant->update(['wallet_deducted' => (int) $existingTx->amount]);
+                }
+            }
+
+            return 0;
+        }
+
+        return DB::transaction(function () use ($history, $participant, $event, $eventParticipant, $sundayCursor, $reference) {
+            $h = MembershipHistory::lockForUpdate()->find($history->id);
+            if (! $h || (int) $h->wallet_balance <= 0) {
+                return 0;
+            }
+
+            $p = Participant::lockForUpdate()->find($participant->id);
+            if (! $p) {
+                return 0;
+            }
+
+            if (Sh3FinanceLedger::where('reference', $reference)->exists()) {
+                return 0;
+            }
+
+            $weeklyRate = (int) ($h->effective_event_price ?: ($h->membership_type === 'tahunan' ? 22500 : 23750));
+            $deduction = min((int) $h->wallet_balance, $weeklyRate);
+
+            if ($deduction <= 0) {
+                return 0;
+            }
+
+            $h->decrement('wallet_balance', $deduction);
+            $participantDeduction = min((int) $p->wallet_balance, $deduction);
+            if ($participantDeduction > 0) {
+                $p->decrement('wallet_balance', $participantDeduction);
+            }
+
+            $formattedDate = $sundayCursor->format('d M Y');
+
+            MembershipWalletTransaction::create([
+                'participant_id' => $p->id,
+                'membership_history_id' => $h->id,
+                'event_participant_id' => $eventParticipant?->id,
+                'type' => 'DEBIT',
+                'amount' => $deduction,
+                'balance_after' => (int) $p->fresh()->wallet_balance,
+                'description' => "Potongan mingguan membership ({$h->planLabel()}) - {$event->title} (Daftar Mandiri, Minggu {$formattedDate})",
+            ]);
+
+            Sh3FinanceLedger::create([
+                'type' => 'IN',
+                'source_type' => 'membership_deduction',
+                'source_id' => $h->id,
+                'amount' => $deduction,
+                'reference' => $reference,
+                'description' => "Pemasukkan mingguan membership {$p->name} ({$h->planLabel()}) - {$event->title}",
+                'recorded_at' => now(),
+            ]);
+
+            if ($eventParticipant) {
+                $eventParticipant->update(['wallet_deducted' => $deduction]);
+            }
+
+            return $deduction;
+        }, 3);
+    }
+
+    /**
+     * Process automatic weekly Sunday deductions and auto-registrations for all active memberships.
+     * Idempotent per (membership_history_id, Sunday date):
+     * - If the member already manually registered for that week's event (so reference `WK-MBR-{history_id}-{sunday_Ymd}`
+     *   or a confirmed membership registration for that week's event already exists with deduction), it skips deduction
+     *   and does NOT re-register.
+     * - Otherwise, if there is a Weekly Run event in that week, it automatically registers the member (`EventParticipant`)
+     *   and links the wallet deduction to that event.
      */
     public function processWeeklySundayDeductions(?Carbon $asOf = null): int
     {
@@ -192,11 +406,40 @@ class MemberWalletService
             while ($cursor->lte($upperBound)) {
                 $sundayDateStr = $cursor->format('Ymd');
                 $reference = "WK-MBR-{$history->id}-{$sundayDateStr}";
+                $weeklyEvent = $this->findWeeklyEventForSunday($cursor);
 
-                $alreadyDeducted = Sh3FinanceLedger::where('reference', $reference)->exists();
+                // Check if member already registered for this week's event and had their wallet deducted
+                $existingEventReg = null;
+                if ($weeklyEvent) {
+                    $existingEventReg = EventParticipant::where('event_id', $weeklyEvent->id)
+                        ->where('participant_id', $history->participant_id)
+                        ->first();
+                }
 
-                if (! $alreadyDeducted) {
-                    $didDeduct = DB::transaction(function () use ($history, $cursor, $reference) {
+                $alreadyDeducted = Sh3FinanceLedger::where('reference', $reference)->exists()
+                    || ($existingEventReg && (int) $existingEventReg->wallet_deducted > 0);
+
+                if ($alreadyDeducted) {
+                    // Even if already deducted earlier before an event existed, ensure auto-enrollment link if a weekly event exists for this week
+                    if ($weeklyEvent) {
+                        $ep = $this->ensureWeeklyEventParticipant($weeklyEvent, Participant::find($history->participant_id));
+                        $unlinkedTx = MembershipWalletTransaction::where('membership_history_id', $history->id)
+                            ->where('type', 'DEBIT')
+                            ->whereNull('event_participant_id')
+                            ->where('description', 'like', '%' . $cursor->format('d M Y') . '%')
+                            ->first();
+                        if ($unlinkedTx) {
+                            $unlinkedTx->update([
+                                'event_participant_id' => $ep->id,
+                                'description' => "Potongan mingguan membership ({$history->planLabel()}) - {$weeklyEvent->title} (Otomatis Mingguan, {$cursor->format('d M Y')})",
+                            ]);
+                            if ((int) $ep->wallet_deducted === 0) {
+                                $ep->update(['wallet_deducted' => (int) $unlinkedTx->amount]);
+                            }
+                        }
+                    }
+                } else {
+                    $didDeduct = DB::transaction(function () use ($history, $cursor, $reference, $weeklyEvent) {
                         $h = MembershipHistory::lockForUpdate()->find($history->id);
                         if (! $h || (int) $h->wallet_balance <= 0) {
                             return false;
@@ -218,6 +461,12 @@ class MemberWalletService
                             return false;
                         }
 
+                        // Auto-register member into this week's Weekly Run event if one exists and they haven't registered manually
+                        $eventParticipant = null;
+                        if ($weeklyEvent) {
+                            $eventParticipant = $this->ensureWeeklyEventParticipant($weeklyEvent, $p, $deduction);
+                        }
+
                         $h->decrement('wallet_balance', $deduction);
                         $participantDeduction = min((int) $p->wallet_balance, $deduction);
                         if ($participantDeduction > 0) {
@@ -226,16 +475,28 @@ class MemberWalletService
 
                         $recordedAt = $cursor->copy()->setTime(8, 0, 0);
                         $formattedDate = $cursor->format('d M Y');
+                        $eventTitleSuffix = $weeklyEvent ? " - {$weeklyEvent->title}" : '';
 
-                        MembershipWalletTransaction::create([
+                        $walletTx = MembershipWalletTransaction::create([
                             'participant_id' => $p->id,
                             'membership_history_id' => $h->id,
-                            'event_participant_id' => null,
+                            'event_participant_id' => $eventParticipant?->id,
                             'type' => 'DEBIT',
                             'amount' => $deduction,
                             'balance_after' => (int) $p->fresh()->wallet_balance,
-                            'description' => "Potongan mingguan membership ({$h->planLabel()}) - Minggu, {$formattedDate}",
+                            'description' => $weeklyEvent
+                                ? "Potongan mingguan membership ({$h->planLabel()}) - {$weeklyEvent->title} (Otomatis Mingguan, {$formattedDate})"
+                                : "Potongan mingguan membership ({$h->planLabel()}) - Minggu, {$formattedDate}",
                         ]);
+
+                        // If no weekly event existed, still award the weekly membership participation point directly
+                        if (! $eventParticipant) {
+                            try {
+                                app(RewardService::class)->awardWeeklyWalletDeduction($walletTx);
+                            } catch (\Throwable) {
+                                // Keep weekly deduction resilient
+                            }
+                        }
 
                         Sh3FinanceLedger::create([
                             'type' => 'IN',
@@ -243,7 +504,7 @@ class MemberWalletService
                             'source_id' => $h->id,
                             'amount' => $deduction,
                             'reference' => $reference,
-                            'description' => "Pemasukkan mingguan membership {$p->name} ({$h->planLabel()}) - {$formattedDate}",
+                            'description' => "Pemasukkan mingguan membership {$p->name} ({$h->planLabel()}){$eventTitleSuffix} - {$formattedDate}",
                             'recorded_at' => $recordedAt,
                         ]);
 

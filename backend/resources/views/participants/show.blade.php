@@ -199,7 +199,12 @@
                     <div class="divide-y divide-gray-100 dark:divide-slate-700/60">
                         @foreach($participant->eventParticipants as $ep)
                         <div class="flex items-center justify-between px-6 py-3.5">
-                            <span class="text-sm text-gray-900 dark:text-slate-100">{{ $ep->event->title ?? 'Event #'.$ep->event_id }}</span>
+                            <div>
+                                <span class="text-sm font-medium text-gray-900 dark:text-slate-100">{{ $ep->event->title ?? 'Event #'.$ep->event_id }}</span>
+                                @if((int) $ep->wallet_deducted > 0)
+                                    <span class="block text-xs text-emerald-700 font-semibold">Potong Saldo E-Wallet: Rp {{ number_format($ep->wallet_deducted, 0, ',', '.') }}</span>
+                                @endif
+                            </div>
                             <span class="badge {{ $ep->payment_status === 'confirmed' ? 'badge-success' : 'badge-warning' }}">{{ $ep->payment_status }}</span>
                         </div>
                         @endforeach
@@ -208,6 +213,65 @@
                     <div class="empty-state py-8">
                         <svg class="empty-state-icon" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
                         <p class="empty-state-title">Belum terdaftar di event apapun</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-5 h-5 text-gray-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3"/></svg>
+                        <h3 class="card-header-title">Riwayat Penggunaan Saldo E-Wallet</h3>
+                    </div>
+                    <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                        Sisa Saldo: Rp {{ number_format($participant->wallet_balance ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
+            <div class="p-0">
+                @if($participant->walletTransactions && $participant->walletTransactions->count())
+                    <div class="divide-y divide-gray-100 dark:divide-slate-700/60">
+                        @foreach($participant->walletTransactions->sortByDesc('id') as $tx)
+                        @php
+                            $linkedEvent = $tx->eventParticipant?->event;
+                            $isManual = str_contains((string) $tx->description, 'Daftar Mandiri')
+                                || ($linkedEvent && !str_contains((string) $tx->description, 'Otomatis Mingguan'));
+                        @endphp
+                        <div class="flex items-start justify-between gap-3 px-6 py-3.5">
+                            <div class="space-y-0.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                                        @if($linkedEvent)
+                                            {{ $linkedEvent->title }}
+                                        @elseif($tx->type === 'CREDIT')
+                                            Deposit Membership ({{ $tx->membershipHistory?->planLabel() ?? '-' }})
+                                        @else
+                                            Potongan Mingguan Membership
+                                        @endif
+                                    </p>
+                                    @if($tx->type === 'DEBIT')
+                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold {{ $isManual ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200' }}">
+                                            {{ $isManual ? 'Daftar Mandiri' : 'Auto-Terdaftar Mingguan' }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-slate-400">{{ $tx->description }}</p>
+                                <p class="text-[11px] text-gray-400">{{ $tx->created_at?->format('d M Y, H:i') }}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-sm font-bold {{ $tx->type === 'CREDIT' ? 'text-emerald-700' : 'text-rose-600' }}">
+                                    {{ $tx->type === 'CREDIT' ? '+' : '-' }} Rp {{ number_format($tx->amount, 0, ',', '.') }}
+                                </p>
+                                <p class="text-[11px] text-gray-500">Sisa: Rp {{ number_format($tx->balance_after, 0, ',', '.') }}</p>
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="empty-state py-8">
+                        <p class="empty-state-title">Belum ada riwayat penggunaan saldo e-wallet</p>
                     </div>
                 @endif
             </div>

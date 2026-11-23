@@ -97,7 +97,7 @@
             <span>Memperbarui data pencarian real-time...</span>
         </div>
 
-        <div class="overflow-x-auto" wire:loading.class="opacity-60">
+        <div class="overflow-x-auto" wire:loading.class="opacity-60" x-data="{ openMemberId: null }">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                 <thead class="bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
@@ -107,12 +107,15 @@
                         <th class="px-6 py-3.5 text-right">Saldo E-Wallet</th>
                         <th class="px-6 py-3.5 text-right">Dana Masuk ke SH3</th>
                         <th class="px-6 py-3.5 text-center">Event Diikuti</th>
+                        <th class="px-6 py-3.5 text-center">Rincian Penggunaan Saldo</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     @forelse($participants as $member)
                         @php
                             $isActive = $member->isMembershipActive();
+                            $debitTransactions = $member->walletTransactions->where('type', 'DEBIT');
+                            $creditTransactions = $member->walletTransactions->where('type', 'CREDIT');
                         @endphp
                         <tr class="hover:bg-slate-50/60 transition-colors">
                             <td class="whitespace-nowrap px-6 py-3.5">
@@ -160,10 +163,132 @@
                             <td class="whitespace-nowrap px-6 py-3.5 text-center text-xs font-semibold text-slate-700">
                                 {{ $member->eventParticipants->count() }} event
                             </td>
+                            <td class="whitespace-nowrap px-6 py-3.5 text-center">
+                                <button type="button"
+                                        @click="openMemberId = (openMemberId === {{ $member->id }} ? null : {{ $member->id }})"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 transition-colors cursor-pointer">
+                                    <span x-text="openMemberId === {{ $member->id }} ? 'Tutup Rincian' : 'Lihat Event ({{ $debitTransactions->count() }})'"></span>
+                                    <svg class="h-3.5 w-3.5 transition-transform duration-200"
+                                         :class="openMemberId === {{ $member->id }} ? 'rotate-180' : ''"
+                                         fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+
+                        {{-- Expandable Detail Row: Rincian Pemakaian Saldo E-Wallet per Event --}}
+                        <tr x-show="openMemberId === {{ $member->id }}" x-cloak class="bg-slate-50/80">
+                            <td colspan="7" class="px-6 py-4">
+                                <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-4">
+                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+                                        <div>
+                                            <h5 class="text-sm font-bold text-slate-900">
+                                                Rincian Penggunaan Saldo E-Wallet — {{ $member->name }}
+                                            </h5>
+                                            <p class="text-xs text-slate-500">
+                                                Daftar event mingguan yang diikuti beserta pemotongan saldo e-wallet (otomatis tidak dipotong ulang pada hari Minggu jika sudah daftar mandiri)
+                                            </p>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                                            <span class="rounded-md bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 border border-emerald-200">
+                                                Total Deposit Awal: Rp {{ number_format($creditTransactions->sum('amount'), 0, ',', '.') }}
+                                            </span>
+                                            <span class="rounded-md bg-rose-50 px-2.5 py-1 font-semibold text-rose-800 border border-rose-200">
+                                                Total Terpotong: Rp {{ number_format($debitTransactions->sum('amount'), 0, ',', '.') }}
+                                            </span>
+                                            <span class="rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 border border-amber-200">
+                                                Sisa Saldo: Rp {{ number_format($member->wallet_balance, 0, ',', '.') }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    @if($member->walletTransactions->isEmpty())
+                                        <p class="text-xs text-slate-400 py-3 text-center">Belum ada riwayat mutasi saldo e-wallet.</p>
+                                    @else
+                                        <div class="overflow-x-auto">
+                                            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                                                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase">
+                                                    <tr>
+                                                        <th class="px-3 py-2 text-left">Waktu Tercatat</th>
+                                                        <th class="px-3 py-2 text-left">Tipe</th>
+                                                        <th class="px-3 py-2 text-left">Digunakan untuk Event</th>
+                                                        <th class="px-3 py-2 text-left">Metode Pendaftaran</th>
+                                                        <th class="px-3 py-2 text-left">Keterangan</th>
+                                                        <th class="px-3 py-2 text-right">Nominal</th>
+                                                        <th class="px-3 py-2 text-right">Sisa Saldo</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-100">
+                                                    @foreach($member->walletTransactions as $tx)
+                                                        @php
+                                                            $linkedEvent = $tx->eventParticipant?->event;
+                                                            $isManualReg = str_contains((string) $tx->description, 'Daftar Mandiri')
+                                                                || ($linkedEvent && !str_contains((string) $tx->description, 'Otomatis Mingguan'));
+                                                        @endphp
+                                                        <tr class="hover:bg-slate-50/70">
+                                                            <td class="px-3 py-2.5 whitespace-nowrap text-slate-500">
+                                                                {{ $tx->created_at?->format('d M Y, H:i') }}
+                                                            </td>
+                                                            <td class="px-3 py-2.5 whitespace-nowrap">
+                                                                @if($tx->type === 'CREDIT')
+                                                                    <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                                                        DEPOSIT
+                                                                    </span>
+                                                                @else
+                                                                    <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                                                        POTONGAN EVENT
+                                                                    </span>
+                                                                @endif
+                                                            </td>
+                                                            <td class="px-3 py-2.5 font-semibold text-slate-900">
+                                                                @if($linkedEvent)
+                                                                    <a href="{{ route('admin.events.show', $linkedEvent->id) }}" class="text-emerald-700 hover:underline">
+                                                                        {{ $linkedEvent->title }}
+                                                                    </a>
+                                                                    <span class="block text-[10px] font-normal text-slate-500">
+                                                                        Jadwal Event: {{ $linkedEvent->start_date?->format('d M Y') }}
+                                                                    </span>
+                                                                @elseif($tx->type === 'CREDIT')
+                                                                    <span class="text-slate-600">Aktivasi Paket {{ $tx->membershipHistory?->planLabel() ?? 'Membership' }}</span>
+                                                                @else
+                                                                    <span class="text-slate-500">Potongan Mingguan Membership</span>
+                                                                @endif
+                                                            </td>
+                                                            <td class="px-3 py-2.5 whitespace-nowrap">
+                                                                @if($tx->type === 'CREDIT')
+                                                                    <span class="text-slate-400">-</span>
+                                                                @elseif($isManualReg && $linkedEvent)
+                                                                    <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200">
+                                                                        Daftar Mandiri (Skip Auto Minggu)
+                                                                    </span>
+                                                                @else
+                                                                    <span class="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 border border-purple-200">
+                                                                        Otomatis Mingguan (Auto-Terdaftar)
+                                                                    </span>
+                                                                @endif
+                                                            </td>
+                                                            <td class="px-3 py-2.5 text-slate-600">
+                                                                {{ $tx->description }}
+                                                            </td>
+                                                            <td class="px-3 py-2.5 whitespace-nowrap text-right font-bold {{ $tx->type === 'CREDIT' ? 'text-emerald-700' : 'text-rose-600' }}">
+                                                                {{ $tx->type === 'CREDIT' ? '+' : '-' }} Rp {{ number_format($tx->amount, 0, ',', '.') }}
+                                                            </td>
+                                                            <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold text-slate-800">
+                                                                Rp {{ number_format($tx->balance_after, 0, ',', '.') }}
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @endif
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-400">
+                            <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">
                                 Tidak ada data member yang sesuai dengan pencarian.
                             </td>
                         </tr>
