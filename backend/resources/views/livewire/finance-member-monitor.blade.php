@@ -1,7 +1,7 @@
 <div class="space-y-6">
     {{-- Metric Cards --}}
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div class="stat-card ring-1 ring-amber-500/20 bg-gradient-to-b from-white to-amber-50/20">
+        <div class="stat-card">
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo E-Wallet Seluruh Member</p>
@@ -9,7 +9,7 @@
                         Rp {{ number_format($totalFloatingWallet, 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-amber-100 text-amber-800">
+                <div class="stat-icon bg-amber-500/15 text-amber-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3" />
                     </svg>
@@ -18,21 +18,21 @@
             <p class="mt-3 text-xs text-slate-500">Dana titipan membership yang belum terpotong mingguan</p>
         </div>
 
-        <div class="stat-card ring-1 ring-emerald-500/20 bg-gradient-to-b from-white to-emerald-50/20">
+        <div class="stat-card stat-card-featured">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukkan Mingguan Membership</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Pemasukkan Mingguan Membership</p>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-white">
                         Rp {{ number_format($totalRealizedFromMembers, 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-emerald-100 text-emerald-800">
+                <div class="stat-icon bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                     </svg>
                 </div>
             </div>
-            <p class="mt-3 text-xs text-slate-500">Total potongan mingguan e-wallet membership yang masuk ke kas SH3</p>
+            <p class="mt-3 text-xs text-white/80">Total potongan mingguan e-wallet membership yang masuk ke kas SH3</p>
         </div>
 
         <div class="stat-card">
@@ -43,7 +43,7 @@
                         {{ $totalActiveMembers }} Member
                     </p>
                 </div>
-                <div class="stat-icon bg-teal-100 text-teal-800">
+                <div class="stat-icon bg-teal-500/15 text-teal-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6 0 3.375 3.375 0 0 1 6 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                     </svg>
@@ -54,7 +54,7 @@
     </div>
 
     {{-- Livewire Search, Filter & Table --}}
-    <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="card overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4 gap-3">
             <div>
                 <h4 class="text-base font-bold text-slate-900">Daftar Saldo &amp; Potongan Mingguan Membership</h4>
@@ -99,7 +99,7 @@
 
         <div class="overflow-x-auto" wire:loading.class="opacity-60" x-data="{ openMemberId: null }">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead class="bg-white/45 text-xs font-semibold uppercase tracking-wider text-slate-500 backdrop-blur-sm">
                     <tr>
                         <th class="px-6 py-3.5">Nama Member</th>
                         <th class="px-6 py-3.5">Paket Membership</th>
@@ -110,7 +110,7 @@
                         <th class="px-6 py-3.5 text-center">Rincian Penggunaan Saldo</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody class="divide-y divide-slate-200/50 bg-transparent">
                     @forelse($participants as $member)
                         @php
                             $isActive = $member->isMembershipActive();

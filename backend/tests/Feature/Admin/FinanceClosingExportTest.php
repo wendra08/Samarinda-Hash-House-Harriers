@@ -47,7 +47,7 @@ class FinanceClosingExportTest extends TestCase
         $this->actingAs($bendahara)
             ->get('/admin/finances?year=2026')
             ->assertOk()
-            ->assertSee('Download Tutup Buku (Excel)')
+            ->assertSee('Download Laporan Tutup Buku Tahun 2026 (.xlsx)')
             ->assertSee(route('admin.finances.export', ['year' => 2026]), false);
 
         $this->actingAs($bendahara)

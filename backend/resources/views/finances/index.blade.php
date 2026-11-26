@@ -20,12 +20,6 @@
             @endforeach
         </select>
     </form>
-    <a href="{{ route('admin.finances.export', ['year' => $year]) }}" class="btn btn-secondary btn-sm flex items-center gap-1.5 border-emerald-600 text-emerald-700 hover:bg-emerald-50">
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-        </svg>
-        Download Tutup Buku (Excel)
-    </a>
     <a href="{{ route('admin.expenses.index') }}" class="btn btn-primary btn-sm flex items-center gap-1.5">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
@@ -38,10 +32,10 @@
 <div class="space-y-6">
 
     {{-- Banner Tutup Buku Tahunan (31 Desember) --}}
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="card p-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-start gap-4">
-                <div class="rounded-xl bg-slate-900 p-2.5 text-white shadow-sm shrink-0">
+                <div class="rounded-xl bg-slate-900/90 p-2.5 text-white shadow-sm ring-1 ring-white/20 shrink-0">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                     </svg>
@@ -49,7 +43,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-base font-bold text-slate-900">Tutup Buku Tahunan (Per 31 Desember)</h3>
-                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                        <span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/25">
                             {{ $year === 'all' ? 'Semua Tahun' : 'Periode 1 Jan - 31 Des ' . $year }}
                         </span>
                     </div>
@@ -71,28 +65,28 @@
     </div>
 
     {{-- Highlight Banner Penjelasan Siklus Keuangan & E-Wallet Membership --}}
-    <div class="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white p-5 shadow-sm">
+    <div class="glass-tint-emerald rounded-2xl p-5">
         <div class="flex items-start gap-4">
-            <div class="rounded-xl bg-emerald-600 p-2.5 text-white shadow-sm">
+            <div class="rounded-xl bg-emerald-600 p-2.5 text-white shadow-sm ring-1 ring-white/30">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
             </div>
             <div class="flex-1">
-                <h3 class="text-base font-bold text-slate-800">Siklus Keuangan & E-Wallet Membership</h3>
-                <p class="mt-1 text-sm text-slate-600 leading-relaxed">
+                <h3 class="text-base font-bold text-slate-900">Siklus Keuangan & E-Wallet Membership</h3>
+                <p class="mt-1 text-sm text-slate-700 leading-relaxed">
                     Uang pembelian membership masuk sebagai <strong>dana titipan membership</strong> (E-Wallet) sesuai durasi penuh paket (12 bulan atau 6 bulan). Saldo e-wallet dipotong otomatis <strong>setiap minggu pada hari Minggu</strong> menjadi <strong>Pemasukkan Mingguan Membership</strong> di kas SH3.
                 </p>
-                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
-                    <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+                    <span class="inline-flex items-center gap-1.5 text-emerald-800 font-semibold">
                         <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                         Membership 12 Bulan: Diskon 10% (Rp 22.500 / minggu)
                     </span>
-                    <span class="inline-flex items-center gap-1.5 text-teal-700">
+                    <span class="inline-flex items-center gap-1.5 text-teal-800 font-semibold">
                         <span class="h-2 w-2 rounded-full bg-teal-500"></span>
                         Membership 6 Bulan: Diskon 5% (Rp 23.750 / minggu)
                     </span>
-                    <span class="inline-flex items-center gap-1.5 text-amber-700">
+                    <span class="inline-flex items-center gap-1.5 text-amber-800 font-semibold">
                         <span class="h-2 w-2 rounded-full bg-amber-500"></span>
                         Khusus event mingguan (tidak berlaku untuk merchandise &amp; Major Event)
                     </span>
@@ -104,84 +98,84 @@
     {{-- Stat Cards --}}
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {{-- Card 1: Saldo SH3 Siap Digunakan --}}
-        <div class="stat-card ring-1 ring-emerald-500/20 bg-gradient-to-b from-white to-emerald-50/20">
+        <div class="stat-card stagger-card" style="--stagger-delay: 60ms">
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo SH3 (Siap Pakai)</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700">
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700" data-countup="{{ (int) $summary['sh3_available_balance'] }}" data-prefix="Rp ">
                         Rp {{ number_format($summary['sh3_available_balance'], 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-emerald-100 text-emerald-800">
+                <div class="stat-icon bg-emerald-500/15 text-emerald-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v8.25m0-8.25h19.5m0 0v8.25M21.75 6a.75.75 0 0 1-.75-.75V4.5m0 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 4.5m18.75 0V6m-19.5 0H3m18.75 0h.75M12 9v6m-2.25-2.25 2.25 2.25 2.25-2.25" />
                     </svg>
                 </div>
             </div>
-            <div class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 flex justify-between items-center">
+            <div class="mt-4 border-t border-slate-200/60 pt-3 text-xs text-slate-500 flex justify-between items-center">
                 <span>Pemasukan - Pengeluaran</span>
                 <span class="font-semibold text-emerald-700">Kas Bersih</span>
             </div>
         </div>
 
         {{-- Card 2: Total Saldo Seluruh Member --}}
-        <div class="stat-card ring-1 ring-amber-500/20 bg-gradient-to-b from-white to-amber-50/20">
+        <div class="stat-card stagger-card" style="--stagger-delay: 120ms">
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo E-Wallet Member</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-amber-700">
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-amber-700" data-countup="{{ (int) $summary['total_member_wallet_balance'] }}" data-prefix="Rp ">
                         Rp {{ number_format($summary['total_member_wallet_balance'], 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-amber-100 text-amber-800">
+                <div class="stat-icon bg-amber-500/15 text-amber-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3" />
                     </svg>
                 </div>
             </div>
-            <div class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 flex justify-between items-center">
+            <div class="mt-4 border-t border-slate-200/60 pt-3 text-xs text-slate-500 flex justify-between items-center">
                 <span>Dana mengendap member</span>
                 <a href="{{ route('admin.finances.members') }}" class="font-semibold text-amber-700 hover:underline">Monitor Member &rarr;</a>
             </div>
         </div>
 
-        {{-- Card 3: Total Pemasukan SH3 --}}
-        <div class="stat-card">
+        {{-- Card 3: Total Pemasukan SH3 (Featured Glassy Card) --}}
+        <div class="stat-card stat-card-featured stagger-card" style="--stagger-delay: 180ms">
             <div class="flex items-start justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan ({{ $year === 'all' ? 'Semua Tahun' : $year }})</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Total Pemasukan ({{ $year === 'all' ? 'Semua Tahun' : $year }})</p>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-white" data-countup="{{ (int) $summary['total_sh3_inflow'] }}" data-prefix="Rp ">
                         Rp {{ number_format($summary['total_sh3_inflow'], 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-sky-100 text-sky-800">
+                <div class="stat-icon bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-md">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0l6.75-6.75M12 19.5l-6.75-6.75" />
                     </svg>
                 </div>
             </div>
-            <div class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 flex justify-between items-center">
+            <div class="mt-4 border-t border-white/20 pt-3 text-xs text-white/80 flex justify-between items-center">
                 <span>Dari 4 sumber pemasukan</span>
-                <span class="font-medium text-slate-700">Terealisasi</span>
+                <span class="font-bold text-white">Terealisasi</span>
             </div>
         </div>
 
         {{-- Card 4: Total Pengeluaran SH3 --}}
-        <div class="stat-card">
+        <div class="stat-card stagger-card" style="--stagger-delay: 240ms">
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengeluaran ({{ $year === 'all' ? 'Semua Tahun' : $year }})</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-rose-700">
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-rose-700" data-countup="{{ (int) $summary['total_sh3_expense'] }}" data-prefix="Rp ">
                         Rp {{ number_format($summary['total_sh3_expense'], 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-rose-100 text-rose-800">
+                <div class="stat-icon bg-rose-500/15 text-rose-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0l-6.75 6.75M12 4.5l6.75 6.75" />
                     </svg>
                 </div>
             </div>
-            <div class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 flex justify-between items-center">
+            <div class="mt-4 border-t border-slate-200/60 pt-3 text-xs text-slate-500 flex justify-between items-center">
                 <span>Biaya operasional & event</span>
                 <a href="{{ route('admin.expenses.index') }}" class="font-semibold text-rose-700 hover:underline">Kelola &rarr;</a>
             </div>
@@ -191,8 +185,8 @@
     {{-- Breakdown Sumber Dana Masuk & Pengeluaran --}}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- Sumber Uang Masuk ke SH3 --}}
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div class="card p-5">
+            <div class="flex items-center justify-between border-b border-slate-200/60 pb-4">
                 <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800">Rincian Sumber Pemasukan SH3</h4>
                 <span class="text-xs font-medium text-slate-500">{{ $year === 'all' ? 'Semua Tahun' : 'Tahun ' . $year }}</span>
             </div>
@@ -268,8 +262,8 @@
         </div>
 
         {{-- Rincian Pengeluaran Berdasarkan Kategori --}}
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div class="card p-5">
+            <div class="flex items-center justify-between border-b border-slate-200/60 pb-4">
                 <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800">Pengeluaran per Kategori</h4>
                 <a href="{{ route('admin.expenses.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline">Lihat Semua Pengeluaran &rarr;</a>
             </div>
@@ -310,20 +304,20 @@
     </div>
 
     {{-- Buku Kas & Riwayat Aliran Keuangan SH3 --}}
-    <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4 gap-2">
+    <div class="card overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/60 px-6 py-4 gap-2">
             <div>
                 <h4 class="text-base font-bold text-slate-900">Buku Kas SH3 (Ledger Keuangan)</h4>
                 <p class="text-xs text-slate-500">Pencatatan real-time uang masuk dan uang keluar yang telah diverifikasi</p>
             </div>
-            <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+            <span class="inline-flex items-center rounded-md bg-white/60 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-white/80">
                 Total {{ $ledgers->total() }} Transaksi
             </span>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="min-w-full divide-y divide-slate-200/60 text-left text-sm">
+                <thead class="bg-white/45 text-xs font-semibold uppercase tracking-wider text-slate-500 backdrop-blur-sm">
                     <tr>
                         <th class="px-6 py-3.5">Tanggal</th>
                         <th class="px-6 py-3.5">Referensi</th>
@@ -333,7 +327,7 @@
                         <th class="px-6 py-3.5 text-right">Jumlah</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody class="divide-y divide-slate-200/50 bg-transparent">
                     @forelse($ledgers as $ledger)
                         <tr class="hover:bg-slate-50/60 transition-colors">
                             <td class="whitespace-nowrap px-6 py-3.5 text-xs text-slate-500">

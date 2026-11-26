@@ -24,6 +24,10 @@ class DashboardController extends Controller
         // ponytail: sponsor has dashboard route access only so login/brand links
         // resolve; redirect straight to their single menu (Sponsors) before stats.
         if (request()->user()?->role === 'sponsor') {
+            if (session()->has('admin_login_splash')) {
+                session()->keep(['admin_login_splash']);
+            }
+
             return redirect()->route('admin.sponsors.index');
         }
 

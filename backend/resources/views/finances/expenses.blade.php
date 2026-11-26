@@ -29,7 +29,7 @@
 <div class="space-y-6" x-data="{ showForm: false }">
 
     {{-- Header Banner & Trigger Form --}}
-    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h4 class="text-base font-bold text-slate-900">Total Pengeluaran {{ $year === 'all' ? '(Semua Tahun)' : 'Tahun ' . $year }}</h4>
             <p class="text-2xl font-extrabold text-rose-700 mt-1">
@@ -112,7 +112,7 @@
     </div>
 
     {{-- Filter & Daftar Pengeluaran --}}
-    <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="card overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-6 py-4 gap-3">
             <div>
                 <h4 class="text-base font-bold text-slate-900">Riwayat Pengeluaran</h4>

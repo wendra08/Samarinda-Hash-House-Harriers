@@ -80,16 +80,16 @@
             @if ($menuGroup['collapsible'] ?? true)
                 <button type="button"
                         @click="toggle(@js($menuGroup['section']))"
-                        class="sidebar-section-label mb-1 flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-1.5 transition-colors hover:bg-slate-100">
+                        class="sidebar-section-label mb-1 flex w-full cursor-pointer select-none items-center justify-between rounded-xl px-3 py-1.5 transition-colors hover:bg-white/10">
                     <span class="truncate">{{ $menuGroup['section'] }}</span>
                     <span class="flex items-center gap-1.5">
                         @if (($menuGroup['badge_total'] ?? 0) > 0)
                             <span x-show="!isOpen(@js($menuGroup['section']))"
-                                  class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-bold leading-none text-white">
+                                  class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/90 px-1 text-[10px] font-bold leading-none text-slate-900 shadow-2xs">
                                 {{ $menuGroup['badge_total'] }}
                             </span>
                         @endif
-                        <svg class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200"
+                        <svg class="h-3.5 w-3.5 shrink-0 text-white/55 transition-transform duration-200"
                              :class="isOpen(@js($menuGroup['section'])) ? 'rotate-0' : '-rotate-90'"
                              fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
@@ -109,13 +109,16 @@
                  @endif
                  class="space-y-1">
                 @foreach ($menuGroup['items'] as $item)
+                    @php
+                        $isItemActive = $sidebarService->isActive($item['active']);
+                    @endphp
                     <a href="{{ route($item['route']) }}"
                        @click="saveScroll()"
-                       class="sidebar-link {{ $sidebarService->isActive($item['active']) ? 'sidebar-link-active' : 'sidebar-link-inactive' }}">
+                       class="sidebar-link {{ $isItemActive ? 'sidebar-link-active' : 'sidebar-link-inactive' }}">
                         {!! $item['icon'] !!}
                         <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
                         @if (($item['badge'] ?? 0) > 0)
-                            <span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-100 px-1.5 text-[11px] font-semibold leading-none text-primary-800"
+                            <span class="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-none {{ $isItemActive ? 'bg-primary-600 text-white' : 'bg-white/20 text-white ring-1 ring-white/30' }}"
                                   title="{{ $item['badge'] }} menunggu tindak lanjut">
                                 {{ $item['badge'] }}
                             </span>

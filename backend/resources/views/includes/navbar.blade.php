@@ -1,4 +1,4 @@
-<header class="glass sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b px-4 shadow-[0_1px_2px_rgba(28,26,20,0.04)] sm:px-6 lg:px-8">
+<header class="glass sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b px-4 sm:px-6 lg:mx-6 lg:mt-3 lg:rounded-2xl lg:border lg:px-6">
     {{-- Mobile sidebar toggle --}}
     <button type="button" class="icon-btn lg:hidden" @click="sidebarOpen = !sidebarOpen" aria-label="Buka menu navigasi">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
