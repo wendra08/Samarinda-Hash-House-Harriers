@@ -559,7 +559,7 @@ export default function RegisterEvent() {
                             : "bg-white text-neutral-dark border border-neutral-normal/40"
                         }`}
                       >
-                        {isMember ? "Member Aktif SH3" : "Non-Member"}
+                        {isMember ? "Membership" : "Member"}
                       </span>
                     </div>
 

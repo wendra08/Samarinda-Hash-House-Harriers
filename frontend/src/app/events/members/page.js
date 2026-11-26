@@ -172,10 +172,10 @@ export default function EventMembers() {
               {/* Quick Stats Pills */}
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold lining-nums">
                 <span className="px-3.5 py-2 rounded-xl bg-tertiary-light text-primary-darker border border-primary-normal/20">
-                  Member SH3: <strong className="ml-1">{memberCount}</strong>
+                  Membership: <strong className="ml-1">{memberCount}</strong>
                 </span>
                 <span className="px-3.5 py-2 rounded-xl bg-tertiary-light text-primary-darker border border-primary-normal/20">
-                  Non-Member:{" "}
+                  Member:{" "}
                   <strong className="ml-1">
                     {Math.max(0, participants.length - memberCount)}
                   </strong>
@@ -352,11 +352,11 @@ export default function EventMembers() {
                           <td className="px-4 py-3.5 text-sm border-b border-tertiary-light-active/60 @max-[640px]:flex @max-[640px]:justify-between @max-[640px]:items-center @max-[640px]:px-4 @max-[640px]:py-2 @max-[640px]:before:content-[var(--label-member)_':_'] @max-[640px]:before:font-semibold @max-[640px]:before:text-neutral-dark/65">
                             {isMember ? (
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-light text-primary-darker border border-primary-normal/40">
-                                Member SH3
+                                Membership
                               </span>
                             ) : (
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
-                                Non-Member
+                                Member
                               </span>
                             )}
                           </td>
