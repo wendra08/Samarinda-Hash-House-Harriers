@@ -35,6 +35,7 @@ export default function MemberRewards() {
     let nextTier = null;
     let pointsNeeded = 0;
     let progressPercent = 0;
+    let overallBarPercent = 0;
     const tiers = data?.tiers || [];
     const tierPoints = data?.tier_points || 0;
 
@@ -47,9 +48,19 @@ export default function MemberRewards() {
             pointsNeeded = Math.max(0, nextTier.minimum - tierPoints);
             const range = nextTier.minimum - currentTier.minimum;
             const gained = Math.max(0, tierPoints - currentTier.minimum);
-            progressPercent = range > 0 ? Math.min(100, Math.max(0, Math.round((gained / range) * 100))) : 100;
+            const ratio = range > 0 ? Math.min(1, Math.max(0, gained / range)) : 1;
+            progressPercent = Math.round(ratio * 100);
+
+            if (tierPoints <= 0) {
+                overallBarPercent = 0;
+            } else {
+                const startPct = ((currentTierIndex + 0.5) / tiers.length) * 100;
+                const endPct = ((currentTierIndex + 1.5) / tiers.length) * 100;
+                overallBarPercent = Number((startPct + ratio * (endPct - startPct)).toFixed(2));
+            }
         } else {
             progressPercent = 100;
+            overallBarPercent = 100;
             pointsNeeded = 0;
         }
     }
@@ -168,8 +179,8 @@ export default function MemberRewards() {
                                     {/* Progress Track */}
                                     <div className="relative h-3 w-full overflow-hidden rounded-full bg-white/20 backdrop-blur-sm">
                                         <div
-                                            className={`h-full ${progressFill} transition-all duration-700 ease-out shadow-sm`}
-                                            style={{ width: `${progressPercent}%` }}
+                                            className={`h-full rounded-full ${progressFill} transition-all duration-700 ease-out shadow-sm`}
+                                            style={{ width: `${overallBarPercent}%` }}
                                         />
                                     </div>
 

@@ -15,7 +15,7 @@ class ParticipantResetPasswordRequest extends FormRequest
     {
         return [
             'username' => ['required', 'string'],
-            'hash_id' => ['required', 'string', 'regex:/^\d{4}$|^NM\d{4}$/'],
+            'hash_id' => ['required', 'string', 'regex:/^(?:NM\s*)?\d{4,}$/i'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }

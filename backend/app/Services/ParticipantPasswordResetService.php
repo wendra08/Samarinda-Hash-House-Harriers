@@ -73,7 +73,11 @@ class ParticipantPasswordResetService
 
     private function codeMatches(Participant $participant, string $participantCode): bool
     {
-        return $participant->hash_id === $participantCode
-            || $participant->non_member_code === $participantCode;
+        $inputNormalized = ParticipantCodeService::normalizeCode($participantCode);
+        $hashNormalized = ParticipantCodeService::normalizeCode((string) $participant->hash_id);
+        $nmNormalized = ParticipantCodeService::normalizeCode((string) ($participant->non_member_code ?? ''));
+
+        return $inputNormalized !== ''
+            && ($hashNormalized === $inputNormalized || ($nmNormalized !== '' && $nmNormalized === $inputNormalized));
     }
 }

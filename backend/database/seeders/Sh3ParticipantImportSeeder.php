@@ -71,9 +71,27 @@ class Sh3ParticipantImportSeeder extends Seeder
                     ];
                 }
             }
+
+            app(\App\Services\ParticipantCodeService::class)->syncSequenceFloor(self::maxSeededHashNumber());
         });
 
         $this->printSummary();
+    }
+
+    public static function maxSeededHashNumber(): int
+    {
+        $max = 0;
+        foreach ((new self())->sourceData() as $row) {
+            $raw = trim((string) ($row['hash_id'] ?? ''));
+            if (preg_match('/^(?:NM\s*)?(\d+)$/i', $raw, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $max) {
+                    $max = $num;
+                }
+            }
+        }
+
+        return $max;
     }
 
     protected function importRow(array $row, array &$usedEmails, array &$usedUsernames): void

@@ -662,8 +662,20 @@ class AttendanceService
      */
     private function findParticipantByAnyCode(string $code): ?Participant
     {
-        return Participant::where('hash_id', $code)
-            ->orWhere('non_member_code', $code)
+        $trimmed = trim($code);
+        $candidates = [$trimmed];
+
+        if (preg_match('/^(?:NM\s*)?(\d+)$/i', $trimmed, $matches)) {
+            $digits = $matches[1];
+            $candidates[] = $digits;
+            $candidates[] = 'NM '.$digits;
+            $candidates[] = 'NM'.$digits;
+        }
+
+        $candidates = array_values(array_unique($candidates));
+
+        return Participant::whereIn('hash_id', $candidates)
+            ->orWhereIn('non_member_code', $candidates)
             ->first();
     }
 

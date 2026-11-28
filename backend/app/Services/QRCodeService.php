@@ -59,12 +59,12 @@ class QRCodeService
             return ['qr_code' => $qrData];
         }
 
-        if (preg_match('/^\d{4}$/', $qrData)) {
+        if (preg_match('/^\d{4,}$/', $qrData)) {
             return ['hash_id' => $qrData, 'status' => 'member'];
         }
 
-        if (preg_match('/^NM\d{4}$/', $qrData)) {
-            return ['hash_id' => $qrData, 'status' => 'non_member'];
+        if (preg_match('/^NM\s*\d{4,}$/i', $qrData)) {
+            return ['hash_id' => strtoupper(preg_replace('/\s+/', ' ', $qrData)), 'status' => 'non_member'];
         }
 
         return null;

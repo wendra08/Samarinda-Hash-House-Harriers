@@ -215,7 +215,7 @@ export default function ForgotPasswordPage() {
                                         type="text"
                                         name="hash_id"
                                         required
-                                        placeholder="Contoh: 0000"
+                                        placeholder="Contoh: NM 4300 atau 4300"
                                         className="flex flex-col gap-2 w-full"
                                         value={hashId}
                                         onChange={(e) => {
@@ -230,7 +230,7 @@ export default function ForgotPasswordPage() {
                                         <ul className="list-disc list-inside mt-1 space-y-1 text-xs">
                                             <li>Masukkan Username dan Hash ID yang terdaftar</li>
                                             <li>Hash ID bisa dilihat di halaman profile</li>
-                                            <li>Contoh Hash ID: <span className="font-mono font-bold">0000</span></li>
+                                            <li>Contoh Hash ID: <span className="font-mono font-bold">NM 4300</span> atau <span className="font-mono font-bold">4300</span></li>
                                         </ul>
                                     </div>
 

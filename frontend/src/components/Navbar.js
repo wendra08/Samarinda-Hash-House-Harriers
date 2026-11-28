@@ -124,19 +124,19 @@ export default function Navbar() {
 
     // ================ RENDER ================
     return (
-        <nav className={`px-8 py-4 shadow-sm fixed top-0 left-0 w-full z-50 transition-all ${getNavBg()}`}>
-            <div className="flex items-center justify-between">
+        <nav className={`px-4 lg:px-8 py-3.5 shadow-sm fixed top-0 left-0 w-full z-50 transition-all ${getNavBg()}`}>
+            <div className="flex items-center justify-between gap-4">
                 {/* Logo */}
-                <Link className="flex items-center gap-2" href="/">
-                    <span className="text-4xl font-bold text-primary-normal">#</span>
+                <Link className="flex items-center gap-2 shrink-0 whitespace-nowrap" href="/">
+                    <span className="text-4xl font-bold text-primary-normal leading-none">#</span>
                     <div>
                         <p className={`font-bold leading-tight ${getNavColor()}`}>Samarinda Hash</p>
-                        <p className={`text-xs ${getNavColor()}`}>House Harriers</p>
+                        <p className={`text-xs leading-tight ${getNavColor()}`}>House Harriers</p>
                     </div>
                 </Link>
 
                 {/* 🔥 MENU DESKTOP - Filter berdasarkan role */}
-                <ul className="hidden md:flex items-center gap-10">
+                <ul className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-8 text-sm lg:text-[15px] whitespace-nowrap">
                     {/* Home - Selalu tampil */}
                     <li>
                         <Link
@@ -241,7 +241,7 @@ export default function Navbar() {
                 </ul>
 
                 {/* 🔥 TOMBOL AUTH - DESKTOP */}
-                <div className="hidden md:flex items-center gap-3">
+                <div className="hidden md:flex items-center gap-3 shrink-0">
                     <ThemeToggle />
                     {!isMounted ? (
                         <div className="w-48 h-10 opacity-0 pointer-events-none" />
@@ -249,10 +249,10 @@ export default function Navbar() {
                         <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                className="flex items-center space-x-3 focus:outline-none hover:bg-white/50 rounded-full px-3 py-2 transition-all cursor-pointer"
+                                className="flex items-center gap-2.5 focus:outline-none hover:bg-white/50 rounded-full px-2.5 py-1.5 transition-all cursor-pointer"
                             >
                                 {/* Avatar */}
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden border-2 
+                                <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center overflow-hidden border-2 
                                     ${isGuestSponsor 
                                         ? 'bg-blue-500 border-blue-400' 
                                         : 'bg-secondary-bg border-secondary-bg'
@@ -283,17 +283,20 @@ export default function Navbar() {
                                     )}
                                 </div>
 
-                                <div className="hidden lg:block text-left">
-                                    <p className={`text-sm font-semibold ${getNavColor()}`}>
+                                <div className="hidden lg:block text-left max-w-[130px] xl:max-w-[165px] min-w-0">
+                                    <p
+                                        title={name || "User"}
+                                        className={`text-sm font-semibold truncate leading-tight ${getNavColor()}`}
+                                    >
                                         {name || "User"}
                                     </p>
-                                    <p className={`text-xs font-mono ${getNavColor()} opacity-70`}>
+                                    <p className={`text-xs font-mono truncate leading-tight mt-0.5 ${getNavColor()} opacity-70`}>
                                         {statusMember()}
                                     </p>
                                 </div>
 
                                 <svg
-                                    className={`w-4 h-4 ${getNavColor()} transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
+                                    className={`w-4 h-4 shrink-0 ${getNavColor()} transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"

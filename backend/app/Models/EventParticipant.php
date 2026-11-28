@@ -52,4 +52,19 @@ class EventParticipant extends Model
     {
         $this->update(['payment_status' => 'rejected']);
     }
+
+    protected static function booted(): void
+    {
+        static::saved(function (EventParticipant $eventParticipant) {
+            if ($eventParticipant->payment_status === 'confirmed' && $eventParticipant->participant) {
+                app(\App\Services\ParticipantCodeService::class)->graduateIfEligible($eventParticipant->participant);
+            }
+        });
+
+        static::deleted(function (EventParticipant $eventParticipant) {
+            if ($eventParticipant->participant) {
+                app(\App\Services\ParticipantCodeService::class)->graduateIfEligible($eventParticipant->participant);
+            }
+        });
+    }
 }

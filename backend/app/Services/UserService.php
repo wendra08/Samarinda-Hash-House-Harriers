@@ -21,7 +21,18 @@ class UserService
             $data['avatar'] = ImageHelper::upload($data['avatar'], 'users');
         }
 
-        return $this->userRepository->create($data);
+        $user = $this->userRepository->create($data);
+
+        if ($user->role === 'participant' && ! $user->participants()->exists()) {
+            \App\Models\Participant::create([
+                'user_id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'is_active' => (bool) $user->is_active,
+            ]);
+        }
+
+        return $user;
     }
 
     public function updateUser(User $user, array $data): bool
