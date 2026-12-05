@@ -119,14 +119,51 @@
                 <p class="text-xs text-slate-500">Daftar beban biaya dan kwitansi yang tercatat</p>
             </div>
 
-            <form method="GET" action="{{ route('admin.expenses.index') }}" class="flex flex-wrap items-center gap-2">
-                {{-- Filter Tahun --}}
-                <select name="year" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-rose-600 focus:ring-rose-600">
-                    <option value="all" @selected($year === 'all')>Semua Tahun</option>
-                    @foreach($availableYears as $y)
-                        <option value="{{ $y }}" @selected((string)$year === (string)$y)>Tahun {{ $y }}</option>
-                    @endforeach
-                </select>
+            @php
+                $baseExpenseYear = is_numeric($year) ? (int) $year : (int) date('Y');
+            @endphp
+            <form method="GET" action="{{ route('admin.expenses.index') }}" x-data="{ customMode: false, customYear: {{ $baseExpenseYear }} }" class="flex flex-wrap items-center gap-2">
+                {{-- Filter Tahun (Tanpa Batas Tahun) --}}
+                <div class="inline-flex items-center gap-1">
+                    <a href="{{ route('admin.expenses.index', array_filter(['year' => $baseExpenseYear - 1, 'category' => $category])) }}"
+                       title="Tahun {{ $baseExpenseYear - 1 }}"
+                       class="inline-flex h-8 w-7 items-center justify-center rounded-lg border border-white/85 bg-white/65 text-slate-600 shadow-2xs transition hover:bg-white hover:text-slate-900">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                    </a>
+
+                    <template x-if="!customMode">
+                        <select name="year"
+                                @change="if ($event.target.value === '__custom__') { customMode = true; $nextTick(() => $refs.expYearInput?.focus()); } else { $el.form.submit(); }"
+                                class="rounded-lg border-slate-300 py-1.5 px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-rose-600 focus:ring-rose-600">
+                            <option value="all" @selected($year === 'all')>Semua Tahun</option>
+                            @foreach($availableYears as $y)
+                                <option value="{{ $y }}" @selected((string)$year === (string)$y)>Tahun {{ $y }}</option>
+                            @endforeach
+                            <option value="__custom__">Ketik Tahun Lainnya...</option>
+                        </select>
+                    </template>
+
+                    <template x-if="customMode">
+                        <span class="inline-flex items-center gap-1">
+                            <input x-ref="expYearInput"
+                                   type="number"
+                                   name="year"
+                                   min="1970"
+                                   max="9999"
+                                   x-model="customYear"
+                                   required
+                                   class="w-20 rounded-lg border border-rose-500 bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none" />
+                            <button type="submit" class="btn btn-primary btn-xs py-1.5 px-2">Pilih</button>
+                            <button type="button" @click="customMode = false" class="btn btn-secondary btn-xs py-1.5 px-1.5">&times;</button>
+                        </span>
+                    </template>
+
+                    <a href="{{ route('admin.expenses.index', array_filter(['year' => $baseExpenseYear + 1, 'category' => $category])) }}"
+                       title="Tahun {{ $baseExpenseYear + 1 }}"
+                       class="inline-flex h-8 w-7 items-center justify-center rounded-lg border border-white/85 bg-white/65 text-slate-600 shadow-2xs transition hover:bg-white hover:text-slate-900">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </a>
+                </div>
 
                 {{-- Filter Kategori --}}
                 <select name="category" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-rose-600 focus:ring-rose-600">

@@ -27,7 +27,8 @@ class FinanceController extends Controller
     {
         $yearInput = $request->input('year');
         $isAllYears = ($yearInput === 'all');
-        $year = $isAllYears ? 'all' : ($request->integer('year') ?: (int) date('Y'));
+        $parsedYear = $request->integer('year');
+        $year = $isAllYears ? 'all' : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
 
         $summary = $this->financeService->getDashboardSummary($isAllYears ? null : (int) $year, $isAllYears);
 
@@ -41,15 +42,7 @@ class FinanceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $currentYear = (int) date('Y');
-        $availableYears = Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')
-            ->pluck('yr')
-            ->merge(Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')->pluck('yr'))
-            ->merge([$currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026])
-            ->filter()
-            ->unique()
-            ->sortDesc()
-            ->values();
+        $availableYears = $this->buildAvailableYears($year);
 
         return view('finances.index', compact('summary', 'ledgers', 'year', 'availableYears'));
     }
@@ -61,7 +54,8 @@ class FinanceController extends Controller
     {
         $yearInput = $request->input('year');
         $isAllYears = ($yearInput === 'all');
-        $year = $isAllYears ? null : ($request->integer('year') ?: (int) date('Y'));
+        $parsedYear = $request->integer('year');
+        $year = $isAllYears ? null : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
 
         $export = $this->financeExportService->exportAnnualClosing(
             $year,
@@ -92,7 +86,8 @@ class FinanceController extends Controller
         $category = $request->string('category')->toString();
         $yearInput = $request->input('year');
         $isAllYears = ($yearInput === 'all');
-        $year = $isAllYears ? 'all' : ($request->integer('year') ?: (int) date('Y'));
+        $parsedYear = $request->integer('year');
+        $year = $isAllYears ? 'all' : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
 
         $query = Sh3Expense::with(['recorder', 'event']);
 
@@ -117,17 +112,37 @@ class FinanceController extends Controller
         }
         $totalExpensesYear = (int) $totalQuery->sum('amount');
 
+        $availableYears = $this->buildAvailableYears($year);
+
+        return view('finances.expenses', compact('expenses', 'events', 'categories', 'year', 'category', 'totalExpensesYear', 'availableYears'));
+    }
+
+    /**
+     * Bangun daftar tahun secara dinamis tanpa batas atas statis:
+     * mencakup tahun berjalan +10 tahun ke depan (rolling), seluruh tahun yang
+     * ada di database, serta otomatis meluas mengikuti tahun berapa pun yang dipilih user.
+     */
+    private function buildAvailableYears(int|string $selectedYear): \Illuminate\Support\Collection
+    {
         $currentYear = (int) date('Y');
-        $availableYears = Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')
+        $focusYear = is_numeric($selectedYear) ? (int) $selectedYear : $currentYear;
+
+        $dbYears = Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')
             ->pluck('yr')
-            ->merge(Sh3FinanceLedger::selectRaw('DISTINCT YEAR(recorded_at) as yr')->pluck('yr'))
-            ->merge([$currentYear, $currentYear - 2, $currentYear - 1, $currentYear + 1, $currentYear + 2, 2026])
+            ->merge(Sh3Expense::selectRaw('DISTINCT YEAR(expense_date) as yr')->pluck('yr'))
+            ->merge(\App\Models\MembershipHistory::selectRaw('DISTINCT YEAR(end_date) as yr')->pluck('yr'))
+            ->merge(Event::selectRaw('DISTINCT YEAR(start_date) as yr')->pluck('yr'))
             ->filter()
+            ->map(fn ($y) => (int) $y);
+
+        $minYear = max(1970, min(2024, $currentYear - 2, $focusYear - 2, $dbYears->min() ?: $currentYear));
+        $maxYear = min(9999, max($currentYear + 10, $focusYear + 5, $dbYears->max() ?: $currentYear));
+
+        return collect(range($minYear, $maxYear))
+            ->merge($dbYears)
             ->unique()
             ->sortDesc()
             ->values();
-
-        return view('finances.expenses', compact('expenses', 'events', 'categories', 'year', 'category', 'totalExpensesYear', 'availableYears'));
     }
 
     /**

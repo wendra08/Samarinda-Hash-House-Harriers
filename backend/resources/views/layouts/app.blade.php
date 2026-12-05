@@ -83,7 +83,7 @@
                 @include('includes.navbar')
             @endauth
 
-            <main class="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main class="w-full min-w-0 flex-1 px-4 pt-6 pb-8 sm:px-6 lg:px-8">
                 <div class="mx-auto w-full min-w-0 max-w-7xl 2xl:max-w-[1536px]">
                     {{-- Breadcrumb --}}
                     @hasSection('breadcrumb')
@@ -114,10 +114,6 @@
                     </div>
                 </div>
             </main>
-
-            @auth
-                @include('includes.footer')
-            @endauth
         </div>
     </div>
 

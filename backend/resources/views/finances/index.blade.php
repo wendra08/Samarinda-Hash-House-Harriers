@@ -11,15 +11,57 @@
 @endsection
 
 @section('actions')
-    <form method="GET" action="{{ route('admin.finances.index') }}" class="flex items-center gap-2">
-        <label for="year" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun:</label>
-        <select id="year" name="year" onchange="this.form.submit()" class="rounded-lg border-slate-300 py-1.5 pl-3 pr-8 text-sm font-semibold text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
-            <option value="all" @selected($year === 'all')>Semua Tahun</option>
-            @foreach($availableYears as $y)
-                <option value="{{ $y }}" @selected((string)$y === (string)$year)>Tahun {{ $y }}</option>
-            @endforeach
-        </select>
-    </form>
+    @php
+        $baseStepYear = is_numeric($year) ? (int) $year : (int) date('Y');
+    @endphp
+    <div x-data="{ customMode: false, customYear: {{ $baseStepYear }} }" class="flex flex-wrap items-center gap-1.5">
+        <label for="year" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-0.5">Tahun:</label>
+
+        {{-- Tombol mundur 1 tahun --}}
+        <a href="{{ route('admin.finances.index', ['year' => $baseStepYear - 1]) }}"
+           title="Tahun {{ $baseStepYear - 1 }}"
+           class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/85 bg-white/65 text-slate-600 shadow-2xs backdrop-blur-md transition hover:bg-white hover:text-slate-900">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        </a>
+
+        <template x-if="!customMode">
+            <form method="GET" action="{{ route('admin.finances.index') }}" class="inline-flex items-center">
+                <select id="year"
+                        name="year"
+                        @change="if ($event.target.value === '__custom__') { customMode = true; $nextTick(() => $refs.yearInput?.focus()); } else { $el.form.submit(); }"
+                        class="rounded-lg border border-white/85 bg-white/75 py-1.5 pl-3 pr-8 text-sm font-semibold text-slate-700 shadow-2xs backdrop-blur-md focus:border-emerald-600 focus:ring-emerald-600">
+                    <option value="all" @selected($year === 'all')>Semua Tahun</option>
+                    @foreach($availableYears as $y)
+                        <option value="{{ $y }}" @selected((string)$y === (string)$year)>Tahun {{ $y }}</option>
+                    @endforeach
+                    <option value="__custom__">Ketik Tahun Lainnya...</option>
+                </select>
+            </form>
+        </template>
+
+        <template x-if="customMode">
+            <form method="GET" action="{{ route('admin.finances.index') }}" class="inline-flex items-center gap-1">
+                <input x-ref="yearInput"
+                       type="number"
+                       name="year"
+                       min="1970"
+                       max="9999"
+                       x-model="customYear"
+                       placeholder="cth: 2035"
+                       required
+                       class="w-24 rounded-lg border border-emerald-500 bg-white/90 px-2.5 py-1.5 text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-600/30" />
+                <button type="submit" class="btn btn-primary btn-sm py-1.5 px-2.5">Pilih</button>
+                <button type="button" @click="customMode = false" class="btn btn-secondary btn-sm py-1.5 px-2" title="Batal">&times;</button>
+            </form>
+        </template>
+
+        {{-- Tombol maju 1 tahun (tanpa batas tahun ke depan) --}}
+        <a href="{{ route('admin.finances.index', ['year' => $baseStepYear + 1]) }}"
+           title="Tahun {{ $baseStepYear + 1 }}"
+           class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/85 bg-white/65 text-slate-600 shadow-2xs backdrop-blur-md transition hover:bg-white hover:text-slate-900">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        </a>
+    </div>
     <a href="{{ route('admin.expenses.index') }}" class="btn btn-primary btn-sm flex items-center gap-1.5">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
