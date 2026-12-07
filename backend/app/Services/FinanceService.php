@@ -21,12 +21,14 @@ class FinanceService
         ?int $sourceId = null,
         ?int $createdBy = null,
         string $scope = Sh3FinanceLedger::SCOPE_REGULAR,
-        ?int $eventId = null
+        ?int $eventId = null,
+        ?string $paymentMethod = null
     ): Sh3FinanceLedger {
         return Sh3FinanceLedger::create([
             'type' => 'IN',
             'scope' => $scope,
             'source_type' => $sourceType,
+            'payment_method' => $paymentMethod ?? ($sourceType === 'membership_deduction' ? 'wallet' : 'transfer'),
             'source_id' => $sourceId,
             'event_id' => $eventId,
             'amount' => $amount,
@@ -121,6 +123,14 @@ class FinanceService
 
         $totalSh3Inflow = $membershipDeduction + $eventPayment + $sponsorContribution + $merchandiseSale;
 
+        // 2b. Pemisahan Pemasukan Tunai vs Non-Tunai
+        $inflowCash = (int) (clone $ledgerQuery)
+            ->where('type', 'IN')
+            ->whereIn('source_type', ['membership_deduction', 'event_payment', 'sponsor_contribution', 'merchandise_sale'])
+            ->where('payment_method', 'cash')
+            ->sum('amount');
+        $inflowNonCash = max(0, $totalSh3Inflow - $inflowCash);
+
         // 3. Pengeluaran SH3 Reguler
         $totalSh3Expense = (int) (clone $ledgerQuery)
             ->where('type', 'OUT')
@@ -149,6 +159,8 @@ class FinanceService
             'total_member_wallet_balance' => $totalMemberWalletBalance,
             'sh3_available_balance' => $sh3AvailableBalance,
             'total_sh3_inflow' => $totalSh3Inflow,
+            'inflow_cash' => $inflowCash,
+            'inflow_non_cash' => $inflowNonCash,
             'total_sh3_expense' => $totalSh3Expense,
             'total_physical_bank_estimate' => $totalPhysicalBankEstimate,
             'inflows' => [
@@ -189,6 +201,13 @@ class FinanceService
         $sponsorInflow = (int) ($inflows['sponsor_contribution'] ?? 0);
         $totalInflow = $ticketInflow + $sponsorInflow;
 
+        $inflowCash = (int) (clone $ledgerQuery)
+            ->where('type', 'IN')
+            ->whereIn('source_type', ['event_payment', 'sponsor_contribution'])
+            ->where('payment_method', 'cash')
+            ->sum('amount');
+        $inflowNonCash = max(0, $totalInflow - $inflowCash);
+
         $totalExpense = (int) (clone $ledgerQuery)
             ->where('type', 'OUT')
             ->sum('amount');
@@ -215,6 +234,8 @@ class FinanceService
             'ticket_inflow' => $ticketInflow,
             'sponsor_inflow' => $sponsorInflow,
             'total_inflow' => $totalInflow,
+            'inflow_cash' => $inflowCash,
+            'inflow_non_cash' => $inflowNonCash,
             'total_expense' => $totalExpense,
             'net_balance' => $netBalance,
             'expenses_by_category' => $expensesByCategory,

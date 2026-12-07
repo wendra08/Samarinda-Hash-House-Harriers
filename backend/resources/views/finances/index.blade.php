@@ -230,6 +230,39 @@
         </div>
     </div>
 
+    {{-- Pemisahan Pemasukan: Tunai vs Non-Tunai --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="card p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="stat-icon bg-amber-500/15 text-amber-800 ring-1 ring-white/80">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v8.25m0-8.25h19.5m0 0v8.25M21.75 6a.75.75 0 0 1-.75-.75V4.5m0 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 4.5m18.75 0V6m-19.5 0H3m18.75 0h.75M12 12.75a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Tunai (Cash / OTS)</p>
+                    <p class="mt-0.5 text-xl font-extrabold text-amber-800">Rp {{ number_format($summary['inflow_cash'] ?? 0, 0, ',', '.') }}</p>
+                </div>
+            </div>
+            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Tunai</span>
+        </div>
+
+        <div class="card p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="stat-icon bg-blue-500/15 text-blue-800 ring-1 ring-white/80">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Non-Tunai (Transfer / QRIS / E-Wallet)</p>
+                    <p class="mt-0.5 text-xl font-extrabold text-blue-800">Rp {{ number_format($summary['inflow_non_cash'] ?? 0, 0, ',', '.') }}</p>
+                </div>
+            </div>
+            <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800">Non-Tunai</span>
+        </div>
+    </div>
+
     {{-- Breakdown Sumber Dana Masuk & Pengeluaran --}}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- Sumber Uang Masuk ke SH3 --}}
@@ -370,6 +403,7 @@
                         <th class="px-6 py-3.5">Tanggal</th>
                         <th class="px-6 py-3.5">Referensi</th>
                         <th class="px-6 py-3.5">Arus</th>
+                        <th class="px-6 py-3.5">Metode</th>
                         <th class="px-6 py-3.5">Sumber / Kategori</th>
                         <th class="px-6 py-3.5">Keterangan</th>
                         <th class="px-6 py-3.5 text-right">Jumlah</th>
@@ -401,6 +435,15 @@
                                     </span>
                                 @endif
                             </td>
+                            <td class="whitespace-nowrap px-6 py-3.5">
+                                @if($ledger->type === 'IN')
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $ledger->isCash() ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800' }}">
+                                        {{ $ledger->paymentChannelLabel() }}
+                                    </span>
+                                @else
+                                    <span class="text-xs text-slate-400">-</span>
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-6 py-3.5 text-xs font-medium text-slate-700">
                                 {{ $ledger->sourceLabel() }}
                             </td>
@@ -413,7 +456,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-400">
+                            <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">
                                 Belum ada catatan buku kas {{ $year === 'all' ? 'keseluruhan' : 'untuk tahun ' . $year }}.
                             </td>
                         </tr>

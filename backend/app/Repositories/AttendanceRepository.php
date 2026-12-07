@@ -14,9 +14,12 @@ class AttendanceRepository extends BaseRepository
         parent::__construct($attendance);
     }
 
-    public function findByEventParticipant(int $eventParticipantId)
+    public function findByEventParticipant(int $eventParticipantId): ?Attendance
     {
-        return $this->findFirstBy('event_participant_id', $eventParticipantId);
+        /** @var Attendance|null $record */
+        $record = $this->findFirstBy('event_participant_id', $eventParticipantId);
+
+        return $record;
     }
 
     public function findByEvent(int $eventId)

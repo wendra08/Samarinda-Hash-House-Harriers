@@ -1,38 +1,67 @@
+const WITA_TIMEZONE = 'Asia/Makassar';
+
+function getWitaParts(date) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: WITA_TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(date);
+
+    const map = {};
+    for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = p.value;
+    }
+    return map;
+}
+
 export function parseLocalWITA(dateString) {
     if (!dateString) return null;
-    const localString = String(dateString).replace('Z', '');
-    const date = new Date(localString);
+    if (dateString instanceof Date) {
+        return Number.isNaN(dateString.getTime()) ? null : dateString;
+    }
+
+    const raw = String(dateString).trim();
+    if (!raw) return null;
+
+    // Jika sudah memiliki offset timezone (Z atau +08:00 / -05:00), parse langsung agar tidak bergeser.
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+    const normalized = hasTimezone
+        ? raw
+        : `${raw.replace(' ', 'T')}+08:00`;
+
+    const date = new Date(normalized);
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export function dateConverted(date) {
     const parsed = parseLocalWITA(date);
     if (!parsed) return "-";
-    const formattedDate = parsed.toLocaleDateString('id-ID', {
+    return parsed.toLocaleDateString('id-ID', {
+        timeZone: WITA_TIMEZONE,
         day: 'numeric',
         month: 'long',
-        year: 'numeric'
+        year: 'numeric',
     });
-    return formattedDate;
 }
 
-// Fungsi baru: tanggal bahasa Indonesia + jam WITA
+// Tanggal bahasa Indonesia + jam WITA (Asia/Makassar, UTC+8)
 export function dateConvertedWITA(dateString) {
-    // Buang 'Z' di akhir agar tidak dianggap UTC
     const date = parseLocalWITA(dateString);
     if (!date) return "-";
 
     const formattedDate = date.toLocaleDateString('id-ID', {
+        timeZone: WITA_TIMEZONE,
         day: 'numeric',
         month: 'long',
         year: 'numeric',
     });
 
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-
-    return `${formattedDate}, ${hours}:${minutes} WITA`;
-    // Output: "24 Mei 2026, 14:30 WITA" ✅
+    const parts = getWitaParts(date);
+    return `${formattedDate}, ${parts.hour}:${parts.minute} WITA`;
 }
 
 export function concateDate(start, end, isOngoing) {
@@ -65,25 +94,28 @@ export function formatRunSchedule(start, end) {
         };
     }
 
-    const pad = (n) => String(n).padStart(2, '0');
-    const startClock = `${pad(startDate.getHours())}:${pad(startDate.getMinutes())}`;
-    const endClock = endDate ? `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}` : null;
+    const startParts = getWitaParts(startDate);
+    const endParts = endDate ? getWitaParts(endDate) : null;
 
-    const dayName = startDate.toLocaleDateString('id-ID', { weekday: 'long' });
-    const dayShort = startDate.toLocaleDateString('id-ID', { weekday: 'short' }).toUpperCase();
-    const dayNumber = pad(startDate.getDate());
-    const monthShort = startDate.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase();
-    const year = String(startDate.getFullYear());
+    const startClock = `${startParts.hour}:${startParts.minute}`;
+    const endClock = endParts ? `${endParts.hour}:${endParts.minute}` : null;
+
+    const dayName = startDate.toLocaleDateString('id-ID', { timeZone: WITA_TIMEZONE, weekday: 'long' });
+    const dayShort = startDate.toLocaleDateString('id-ID', { timeZone: WITA_TIMEZONE, weekday: 'short' }).toUpperCase();
+    const dayNumber = startParts.day;
+    const monthShort = startDate.toLocaleDateString('id-ID', { timeZone: WITA_TIMEZONE, month: 'short' }).toUpperCase();
+    const year = startParts.year;
     const shortDate = startDate.toLocaleDateString('id-ID', {
+        timeZone: WITA_TIMEZONE,
         day: 'numeric',
         month: 'long',
         year: 'numeric',
     });
 
-    const sameDay = !endDate || (
-        startDate.getFullYear() === endDate.getFullYear() &&
-        startDate.getMonth() === endDate.getMonth() &&
-        startDate.getDate() === endDate.getDate()
+    const sameDay = !endParts || (
+        startParts.year === endParts.year &&
+        startParts.month === endParts.month &&
+        startParts.day === endParts.day
     );
 
     if (sameDay) {
@@ -101,11 +133,13 @@ export function formatRunSchedule(start, end) {
     }
 
     const endShortDate = endDate.toLocaleDateString('id-ID', {
+        timeZone: WITA_TIMEZONE,
         day: 'numeric',
         month: 'short',
         year: 'numeric',
     });
     const startShortMonth = startDate.toLocaleDateString('id-ID', {
+        timeZone: WITA_TIMEZONE,
         day: 'numeric',
         month: 'short',
     });

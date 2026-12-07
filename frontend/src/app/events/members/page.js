@@ -336,7 +336,12 @@ export default function EventMembers() {
                           </td>
 
                           <td className="px-4 py-3.5 text-sm font-mono font-bold text-secondary-dark border-b border-tertiary-light-active/60 @max-[640px]:flex @max-[640px]:justify-between @max-[640px]:px-4 @max-[640px]:py-2 @max-[640px]:before:content-[var(--label-hash)_':_'] @max-[640px]:before:font-sans @max-[640px]:before:font-semibold @max-[640px]:before:text-neutral-dark/65">
-                            {participant.hash_id || "-"}
+                            {(() => {
+                              const rawHash = String(participant.hash_id || "").trim();
+                              if (!rawHash) return "-";
+                              if (/^OTS-/i.test(rawHash) || rawHash.toUpperCase() === "NM0000") return "Non Member";
+                              return rawHash;
+                            })()}
                           </td>
 
                           <td className="px-4 py-3.5 text-sm border-b border-tertiary-light-active/60 @max-[640px]:flex @max-[640px]:justify-between @max-[640px]:items-center @max-[640px]:px-4 @max-[640px]:py-2 @max-[640px]:before:content-[var(--label-status)_':_'] @max-[640px]:before:font-semibold @max-[640px]:before:text-neutral-dark/65">

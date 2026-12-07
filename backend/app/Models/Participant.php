@@ -86,14 +86,30 @@ class Participant extends Model
         return $this->membership_end_date && $this->membership_end_date >= now()->toDateString();
     }
 
+    public function isOtsNonMember(): bool
+    {
+        $raw = strtoupper(trim((string) $this->hash_id));
+
+        return str_starts_with($raw, 'OTS-') || $raw === self::OTS_AGGREGATOR_CODE;
+    }
+
     /**
-     * Single source of truth for the ID shown to users:
-     * returns the participant's hash_id directly (starts as "NM <number>" for newly
-     * created accounts, and automatically strips "NM " once >= 2 confirmed events).
+     * Single source of truth for the ID shown to users & admins:
+     * - OTS walk-in registrants display "Non Member" (never assigned sequential NM <number>)
+     * - Regular accounts display their hash_id directly ("NM <number>" -> "<number>" after 2 events).
      */
     public function displayMemberId(): string
     {
+        if ($this->isOtsNonMember()) {
+            return 'Non Member';
+        }
+
         return (string) $this->hash_id;
+    }
+
+    public function displayHashId(): string
+    {
+        return $this->displayMemberId();
     }
 
     /**

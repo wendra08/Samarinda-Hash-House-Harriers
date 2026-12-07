@@ -8,11 +8,14 @@ use App\Models\Event;
 use App\Models\EventParticipant;
 use App\Models\Participant;
 use App\Models\Payment;
+use App\Models\Sh3FinanceLedger;
 use App\Repositories\AttendanceRepository;
 use App\Repositories\EventParticipantRepository;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -348,12 +351,15 @@ class AttendanceService
             'status' => $status,
             'registered_events' => $this->eventParticipantRepository
                 ->findEventsByParticipant($participant->id)
-                ->map(fn (EventParticipant $ep) => [
-                    'event_id' => $ep->event_id,
-                    'event_title' => $ep->event?->title,
-                    'payment_status' => $ep->payment_status,
-                    'is_attended' => (bool) $ep->is_attended,
-                ])
+                ->map(function ($ep) {
+                    /** @var EventParticipant $ep */
+                    return [
+                        'event_id' => $ep->event_id,
+                        'event_title' => $ep->event?->title,
+                        'payment_status' => $ep->payment_status,
+                        'is_attended' => (bool) $ep->is_attended,
+                    ];
+                })
                 ->values()
                 ->all(),
         ];
@@ -367,7 +373,8 @@ class AttendanceService
     public function syncDown(array $filters = []): array
     {
         return $this->attendanceRepository->findSyncDown($filters)
-            ->map(function (Attendance $attendance) {
+            ->map(function ($attendance) {
+                /** @var Attendance $attendance */
                 return [
                     'event_id' => $attendance->eventParticipant?->event_id,
                     'participant_id' => $attendance->eventParticipant?->participant_id,
@@ -474,7 +481,7 @@ class AttendanceService
                     ->first();
 
                 if (! $eventParticipant) {
-                    \Log::warning('Reguler tidak ditemukan', [
+                    Log::warning('Reguler tidak ditemukan', [
                         'hash_id' => $att['hash_id'],
                         'event_id' => $att['event_id'],
                     ]);
@@ -483,9 +490,9 @@ class AttendanceService
                 }
 
                 $checkIn = Carbon::parse($att['check_in_time'])->format('Y-m-d H:i:s');
-                $checkOut = isset($att['check_out_time']) && $att['check_out_time'] != null
-                            ? Carbon::parse($att['check_out_time'])->format('Y-m-d H:i:s')
-                            : null;
+                $checkOut = ! empty($att['check_out_time'])
+                    ? Carbon::parse($att['check_out_time'])->format('Y-m-d H:i:s')
+                    : null;
 
                 $eventParticipant->update([
                     'check_in_at' => $checkIn,
@@ -518,7 +525,7 @@ class AttendanceService
                             'status' => 'present',
                             'check_in_method' => 'qr_code',
                         ]);
-                    } catch (UniqueConstraintViolationException $e) {
+                    } catch (UniqueConstraintViolationException) {
                         // Concurrent sync race: another request already created
                         // the attendance row. Fall through to re-query below.
                     }
@@ -528,56 +535,77 @@ class AttendanceService
             }
 
             // ============================================================
-            // 2. OTS: BUAT 1 EVENTPARTICIPANT, BANYAK PAYMENT & ATTENDANCE
+            // 2. OTS (ON THE SPOT): PENDAFTARAN LANGSUNG DARI MOBILE
+            //    - Cukup input nama (hash_id opsional)
+            //    - Harga otomatis mengambil harga event
+            //    - Hash ID tampil sebagai "Non Member" (tidak memakai urutan NM <nomor>)
+            //    - Pembayaran tercatat di Payment & Buku Kas (Tunai / Non-Tunai)
             // ============================================================
-
-            // 🔥 Cari atau buat participant aggregator untuk semua OTS manual
-            $manualOtsParticipant = Participant::firstOrCreate(
-                ['hash_id' => Participant::OTS_AGGREGATOR_CODE],
-                [
-                    'name' => 'Manual OTS NON MEMBER',
-                    'is_active' => true,
-                    'email' => 'manual.ots@sh3.com',
-                    'phone' => null,
-                ]
-            );
-
-            // 🔥 Array untuk melacak event yang sudah diproses (agar increment total_events_participated hanya sekali)
-            $processedEvents = [];
+            $actorId = Auth::id();
+            /** @var ParticipantCodeService $codeService */
+            $codeService = app(ParticipantCodeService::class);
+            /** @var FinanceService $financeService */
+            $financeService = app(FinanceService::class);
 
             foreach ($otsRegistrations as $ots) {
-                if (empty($ots['hash_id'])) {
+                $eventId = isset($ots['event_id']) ? (int) $ots['event_id'] : 0;
+                if ($eventId <= 0) {
                     continue;
                 }
 
-                $isManual = $ots['hash_id'] === Participant::OTS_AGGREGATOR_CODE;
+                /** @var Event|null $event */
+                $event = Event::with('category')->find($eventId);
+                if (! $event) {
+                    continue;
+                }
 
-                // Tentukan participant
-                if ($isManual) {
-                    $member = $manualOtsParticipant;
-                } else {
-                    // Offline OTS payloads carry legacy codes: resolve against
-                    // both identity columns before creating a new participant.
-                    $member = $this->findParticipantByAnyCode($ots['hash_id'])
-                        ?? Participant::create([
-                            'hash_id' => $ots['hash_id'],
-                            'name' => $ots['member_name'] ?? 'Peserta OTS',
-                            'email' => 'ots.'.strtolower($ots['hash_id']).'@sh3.com',
-                        ]);
+                $rawHash = trim((string) ($ots['hash_id'] ?? ''));
+                $memberName = trim((string) ($ots['member_name'] ?? $ots['name'] ?? ''));
+                $upperHash = strtoupper($rawHash);
+                $isWalkInNonMember = $rawHash === ''
+                    || in_array($upperHash, [
+                        Participant::OTS_AGGREGATOR_CODE,
+                        'NON MEMBER',
+                        'NON_MEMBER',
+                        'NON-MEMBER',
+                        'OTS',
+                        'UMUM',
+                    ], true);
+
+                // Resolve participant: jika punya hash_id valid yang terdaftar, pakai akun tsb;
+                // jika peserta walk-in OTS baru, buat profil khusus OTS dengan kode internal OTS-xxxx
+                // (tidak mengonsumsi urutan Hash ID NM <nomor> dan tampil sebagai "Non Member").
+                $member = ! $isWalkInNonMember ? $this->findParticipantByAnyCode($rawHash) : null;
+
+                if (! $member) {
+                    $otsCode = $codeService->nextOtsCode();
+                    $displayName = $memberName !== '' ? $memberName : 'Peserta OTS';
+
+                    $member = Participant::create([
+                        'user_id' => null,
+                        'hash_id' => $otsCode,
+                        'name' => $displayName,
+                        'email' => 'ots.'.strtolower($otsCode).'@sh3.local',
+                        'membership_type' => 'none',
+                        'is_active' => true,
+                    ]);
                 }
 
                 $participantId = $member->id;
+                $eventPrice = (int) round((float) ($event->price ?? 0));
+                $rawMethod = strtolower(trim((string) ($ots['payment_method'] ?? 'cash')));
+                $paymentMethod = in_array($rawMethod, ['cash', 'transfer', 'qris'], true) ? $rawMethod : 'cash';
 
-                // 🔥 1. DAPATKAN ATAU BUAT EVENT PARTICIPANT (hanya 1 per participant per event)
+                // 1. Dapatkan atau buat EventParticipant
                 $eventParticipant = EventParticipant::firstOrCreate(
                     [
-                        'event_id' => $ots['event_id'],
+                        'event_id' => $event->id,
                         'participant_id' => $participantId,
                     ],
                     [
-                        'qr_code' => 'OTS-'.$ots['hash_id'].'EV'.$ots['event_id'],
-                        'registration_type' => 'paid',
-                        'amount' => Event::find($ots['event_id'])->price ?? 0,
+                        'qr_code' => 'OTS-'.$member->hash_id.'-EV'.$event->id,
+                        'registration_type' => $eventPrice > 0 ? 'paid' : 'free',
+                        'amount' => $eventPrice,
                         'payment_status' => 'confirmed',
                         'is_attended' => true,
                         'check_in_at' => null,
@@ -585,62 +613,77 @@ class AttendanceService
                     ]
                 );
 
-                // 🔥 2. INCREMENT total_events_participated (hanya sekali per event)
-                if (! in_array($ots['event_id'], $processedEvents)) {
+                if ($eventParticipant->wasRecentlyCreated) {
                     $member->increment('total_events_participated');
-                    $processedEvents[] = $ots['event_id'];
                 }
 
-                // 🔥 3. BUAT PAYMENT (1 per OTS scan)
-                Payment::create([
-                    'participant_id' => $participantId,
-                    'invoice_number' => 'INV-OTS-'.strtoupper(Str::random(8)),
-                    'payment_type' => 'event_registration',
-                    'paymentable_type' => 'App\Models\EventParticipant',
-                    'paymentable_id' => $eventParticipant->id,
-                    'amount' => $eventParticipant->amount,
-                    'payment_method' => 'cash',
-                    'payment_proof' => null,
-                    'status' => 'confirmed',
-                    'confirmed_by' => null,
-                    'paid_at' => now(),
-                ]);
+                // 2. Buat Payment & catat ke Buku Kas (idempoten per EventParticipant)
+                $existingPayment = Payment::where('paymentable_type', EventParticipant::class)
+                    ->where('paymentable_id', $eventParticipant->id)
+                    ->first();
 
-                // 🔥 4. BUAT ATAU UPDATE ATTENDANCE (update jika sudah ada, create jika belum)
-                $checkInOts = Carbon::parse($ots['check_in_time'])->format('Y-m-d H:i:s');
-                $checkOutOts = isset($ots['check_out_time']) && $ots['check_out_time'] != null
-                               ? Carbon::parse($ots['check_out_time'])->format('Y-m-d H:i:s')
-                               : null;
+                if (! $existingPayment && $eventPrice > 0) {
+                    $invoiceNumber = 'INV-OTS-'.strtoupper(Str::random(8));
+                    $payment = Payment::create([
+                        'participant_id' => $participantId,
+                        'invoice_number' => $invoiceNumber,
+                        'payment_type' => 'event_registration',
+                        'paymentable_type' => EventParticipant::class,
+                        'paymentable_id' => $eventParticipant->id,
+                        'amount' => $eventPrice,
+                        'payment_method' => $paymentMethod,
+                        'payment_proof' => null,
+                        'status' => 'confirmed',
+                        'confirmed_by' => $actorId,
+                        'paid_at' => now(),
+                    ]);
+
+                    $eventParticipant->update(['payment_id' => $payment->id]);
+
+                    $isMajorEvent = $event->isMajorEvent();
+                    $methodLabel = $paymentMethod === 'cash' ? 'Tunai' : strtoupper($paymentMethod);
+                    $financeService->recordInflow(
+                        'event_payment',
+                        $eventPrice,
+                        $invoiceNumber,
+                        ($isMajorEvent ? "Pemasukan OTS Major Event ({$event->title})" : "Pemasukan OTS ({$event->title})")
+                            ." [{$methodLabel}] oleh {$member->name}",
+                        $payment->id,
+                        $actorId,
+                        $isMajorEvent ? Sh3FinanceLedger::SCOPE_MAJOR_EVENT : Sh3FinanceLedger::SCOPE_REGULAR,
+                        $event->id,
+                        $paymentMethod
+                    );
+                }
+
+                // 3. Buat atau update Attendance
+                $checkInOts = ! empty($ots['check_in_time'])
+                    ? Carbon::parse($ots['check_in_time'])->format('Y-m-d H:i:s')
+                    : now()->format('Y-m-d H:i:s');
+                $checkOutOts = ! empty($ots['check_out_time'])
+                    ? Carbon::parse($ots['check_out_time'])->format('Y-m-d H:i:s')
+                    : null;
 
                 $attendance = Attendance::where('event_participant_id', $eventParticipant->id)->first();
 
                 if ($attendance) {
-                    $existingCheckOut = $attendance->check_out_time;
-
-                    if ($existingCheckOut) {
-                        $attendance->update([
-                            'check_in_time' => $checkInOts,
-                            'status' => 'present',
-                        ]);
-                    } else {
-                        $attendance->update([
-                            'check_in_time' => $checkInOts,
-                            'check_out_time' => $checkOutOts,
-                            'status' => 'present',
-                        ]);
-                    }
+                    $attendance->update([
+                        'check_in_time' => $attendance->check_in_time ?? $checkInOts,
+                        'check_out_time' => $checkOutOts ?? $attendance->check_out_time,
+                        'status' => 'present',
+                    ]);
                 } else {
                     Attendance::create([
                         'event_participant_id' => $eventParticipant->id,
                         'check_in_time' => $checkInOts,
                         'check_out_time' => $checkOutOts,
                         'status' => 'present',
-                        'check_in_method' => 'qr_code',
-                        'notes' => $isManual ? 'Manual OTS: '.$ots['hash_id'] : 'OTS Member: '.$ots['hash_id'],
+                        'check_in_method' => 'manual',
+                        'notes' => 'OTS '.($paymentMethod === 'cash' ? 'Tunai' : 'Non-Tunai').': '.$member->name,
                     ]);
                 }
 
-                // 🔥 5. UPDATE check_in_at / check_out_at di EventParticipant (opsional: update dengan waktu terbaru)
+                // 4. Update check_in_at / check_out_at di EventParticipant
                 $eventParticipant->update([
                     'check_in_at' => $checkInOts,
                     'check_out_at' => $checkOutOts,

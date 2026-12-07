@@ -348,7 +348,8 @@ class RewardService
                     $c->id,
                     $actor,
                     $isMajorEvent ? \App\Models\Sh3FinanceLedger::SCOPE_MAJOR_EVENT : \App\Models\Sh3FinanceLedger::SCOPE_REGULAR,
-                    $contribEvent?->id
+                    $contribEvent?->id,
+                    'transfer'
                 );
             }
 

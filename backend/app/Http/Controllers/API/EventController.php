@@ -272,6 +272,12 @@ class EventController extends Controller
     {
         $event = $this->eventRepository->findById($eventId, ['eventParticipants.participant']);
 
+        $event->eventParticipants->each(function (EventParticipant $ep) {
+            if ($ep->participant && $ep->participant->isOtsNonMember()) {
+                $ep->participant->setAttribute('hash_id', $ep->participant->displayMemberId());
+            }
+        });
+
         return response()->json(['data' => $event->eventParticipants]);
     }
 

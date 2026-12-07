@@ -131,6 +131,42 @@ class ParticipantCodeService
     }
 
     /**
+     * Allocate an internal unique code for On-The-Spot (OTS) walk-in non-members
+     * so OTS entries never consume sequential SH3/NM Hash ID numbers, while
+     * displaying as "Non Member" in both Admin and User interfaces.
+     */
+    public function nextOtsCode(): string
+    {
+        return DB::transaction(function (): string {
+            $row = DB::table('participant_code_sequences')
+                ->where('prefix', 'O')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $row) {
+                DB::table('participant_code_sequences')->insert(['prefix' => 'O', 'last_value' => 0]);
+                $row = DB::table('participant_code_sequences')
+                    ->where('prefix', 'O')
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            $next = (int) $row->last_value;
+
+            do {
+                $next++;
+                $code = 'OTS-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            } while ($this->codeInUse($code));
+
+            DB::table('participant_code_sequences')
+                ->where('prefix', 'O')
+                ->update(['last_value' => $next]);
+
+            return $code;
+        });
+    }
+
+    /**
      * Ensure the primary sequence floor is at least the given value (or max DB hash).
      */
     public function syncSequenceFloor(?int $minimum = null): int

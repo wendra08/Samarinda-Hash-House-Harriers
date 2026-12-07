@@ -182,6 +182,24 @@
         </div>
     </div>
 
+    {{-- Pemisahan Pemasukan Major Event: Tunai vs Non-Tunai --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="card p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Tunai (Cash / OTS)</p>
+                <p class="mt-1 text-xl font-extrabold text-amber-800">Rp {{ number_format($summary['inflow_cash'] ?? 0, 0, ',', '.') }}</p>
+            </div>
+            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Tunai</span>
+        </div>
+        <div class="card p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Non-Tunai (Transfer / QRIS)</p>
+                <p class="mt-1 text-xl font-extrabold text-blue-800">Rp {{ number_format($summary['inflow_non_cash'] ?? 0, 0, ',', '.') }}</p>
+            </div>
+            <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800">Non-Tunai</span>
+        </div>
+    </div>
+
     {{-- Buku Kas (Ledger) Major Event --}}
     <div class="card overflow-hidden">
         <div class="card-header">
@@ -197,6 +215,7 @@
                         <th class="px-5 py-3">Tanggal</th>
                         <th class="px-5 py-3">Major Event</th>
                         <th class="px-5 py-3">Sumber</th>
+                        <th class="px-5 py-3">Metode</th>
                         <th class="px-5 py-3">Referensi</th>
                         <th class="px-5 py-3">Keterangan</th>
                         <th class="px-5 py-3 text-right">Nominal</th>
@@ -210,6 +229,15 @@
                             <td class="px-5 py-3">
                                 <span class="badge {{ $row->type === 'IN' ? 'badge-success' : 'badge-danger' }}">{{ $row->sourceLabel() }}</span>
                             </td>
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                @if($row->type === 'IN')
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $row->isCash() ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800' }}">
+                                        {{ $row->paymentChannelLabel() }}
+                                    </span>
+                                @else
+                                    <span class="text-xs text-slate-400">-</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ $row->reference ?? '-' }}</td>
                             <td class="px-5 py-3 text-slate-700">{{ $row->description }}</td>
                             <td class="px-5 py-3 text-right font-bold whitespace-nowrap {{ $row->type === 'IN' ? 'text-emerald-700' : 'text-rose-700' }}">
@@ -218,7 +246,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-400">
+                            <td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">
                                 Belum ada transaksi keuangan Major Event pada filter ini.
                             </td>
                         </tr>
@@ -277,7 +305,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-400">
+                            <td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">
                                 Belum ada pengeluaran Major Event yang tercatat.
                             </td>
                         </tr>

@@ -36,6 +36,56 @@ class AuthController extends Controller
         ]);
     }
 
+    public function scannerLogin(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['nullable', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'max:255'],
+            'login' => ['nullable', 'string', 'max:255'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $identifier = trim((string) ($data['email'] ?? $data['username'] ?? $data['login'] ?? ''));
+        if ($identifier === '') {
+            throw ValidationException::withMessages([
+                'email' => ['Email atau username wajib diisi.'],
+            ]);
+        }
+
+        $user = $this->authService->loginScanner($identifier, $data['password']);
+        $token = $this->authService->generateToken($user, 'scanner-token');
+
+        $this->userService->logActivity($user, 'scanner_login');
+
+        return response()->json([
+            'message' => 'Login scanner berhasil',
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+        ]);
+    }
+
+    public function adminLogin(LoginRequest $request): JsonResponse
+    {
+        $user = $this->authService->adminLogin($request->validated());
+
+        $token = $this->authService->generateToken($user, 'mobile-admin-token');
+
+        $this->userService->logActivity($user, 'admin_api_login');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login admin berhasil',
+            'user' => $this->userPayload($user),
+            'token' => $token,
+        ]);
+    }
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();

@@ -11,12 +11,15 @@ class EventParticipantRepository extends BaseRepository
         parent::__construct($eventParticipant);
     }
 
-    public function findByEventAndParticipant(int $eventId, int $participantId)
+    public function findByEventAndParticipant(int $eventId, int $participantId): ?EventParticipant
     {
-        return $this->model
+        /** @var EventParticipant|null $record */
+        $record = $this->model
             ->where('event_id', $eventId)
             ->where('participant_id', $participantId)
             ->first();
+
+        return $record;
     }
 
     public function findByQrCode(string $qrCode): ?EventParticipant

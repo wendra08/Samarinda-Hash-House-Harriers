@@ -57,6 +57,7 @@ class PaymentService
                 }
             }
             if ($payment->payment_type === 'event_registration') {
+                /** @var \App\Models\Event|null $event */
                 $event = $payment->paymentable instanceof EventParticipant
                     ? $payment->paymentable->event()->with('category')->first()
                     : null;
@@ -70,7 +71,8 @@ class PaymentService
                     $payment->id,
                     $confirmedByUserId,
                     $isMajorEvent ? \App\Models\Sh3FinanceLedger::SCOPE_MAJOR_EVENT : \App\Models\Sh3FinanceLedger::SCOPE_REGULAR,
-                    $event?->id
+                    $event?->id,
+                    $payment->payment_method ?: 'transfer'
                 );
             } elseif ($payment->payment_type === 'merchandise') {
                 app(\App\Services\FinanceService::class)->recordInflow(
@@ -79,7 +81,10 @@ class PaymentService
                     $payment->invoice_number,
                     "Pembelian merchandise invoice {$payment->invoice_number} oleh {$payment->participant?->name}",
                     $payment->id,
-                    $confirmedByUserId
+                    $confirmedByUserId,
+                    \App\Models\Sh3FinanceLedger::SCOPE_REGULAR,
+                    null,
+                    $payment->payment_method ?: 'transfer'
                 );
             }
 
@@ -117,6 +122,7 @@ class PaymentService
                 $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
                 $this->rewards->returnRedemption($order);
                 if ($order->payment_status !== 'cancelled') {
+                    /** @var \App\Models\Merchandise|null $lockedMerch */
                     $lockedMerch = \App\Models\Merchandise::lockForUpdate()->find($order->merchandise_id);
                     if ($lockedMerch) {
                         if ($lockedMerch->hasSizeStocks()) {
@@ -207,6 +213,7 @@ class PaymentService
                 $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
                 $this->rewards->returnRedemption($order);
                 if ($order->payment_status !== 'cancelled') {
+                    /** @var \App\Models\Merchandise|null $lockedMerch */
                     $lockedMerch = \App\Models\Merchandise::lockForUpdate()->find($order->merchandise_id);
                     if ($lockedMerch) {
                         if ($lockedMerch->hasSizeStocks()) {

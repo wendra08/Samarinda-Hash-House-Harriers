@@ -58,6 +58,28 @@ class Sh3FinanceLedger extends Model
         return $query->where('scope', self::SCOPE_MAJOR_EVENT);
     }
 
+    public function isCash(): bool
+    {
+        return strtolower((string) $this->payment_method) === 'cash';
+    }
+
+    public function paymentChannelLabel(): string
+    {
+        return $this->isCash() ? 'Tunai' : 'Non-Tunai';
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return match (strtolower((string) $this->payment_method)) {
+            'cash' => 'Tunai (Cash)',
+            'qris' => 'Non-Tunai (QRIS)',
+            'wallet' => 'Non-Tunai (E-Wallet)',
+            'transfer' => 'Non-Tunai (Transfer)',
+            'points' => 'Poin',
+            default => $this->type === 'OUT' ? '-' : 'Non-Tunai',
+        };
+    }
+
     public function sourceLabel(): string
     {
         if ($this->scope === self::SCOPE_MAJOR_EVENT && isset(self::MAJOR_SOURCE_LABELS[$this->source_type])) {

@@ -44,6 +44,66 @@ class AuthService
         return $user;
     }
 
+    public function loginScanner(string $identifier, string $password): User
+    {
+        $identifier = trim($identifier);
+        $user = filter_var($identifier, FILTER_VALIDATE_EMAIL)
+            ? User::where('email', $identifier)->first()
+            : ($this->userRepository->findByUsername($identifier) ?? User::where('email', $identifier)->first());
+
+        if (! $user || ! Hash::check($password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['Email/username atau password salah.'],
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => ['Akun Anda telah dinonaktifkan.'],
+            ]);
+        }
+
+        if (! in_array($user->role, ['admin_full_access', 'admin_laman', 'organizer'], true)) {
+            throw ValidationException::withMessages([
+                'email' => ['Akun ini tidak memiliki akses scanner kehadiran (khusus Admin Full Access, Admin Laman, atau Organizer).'],
+            ]);
+        }
+
+        $this->userRepository->updateLastLogin($user);
+
+        return $user;
+    }
+
+    public function adminLogin(array $credentials): User
+    {
+        $identifier = $credentials['username'];
+        $user = User::where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'username' => ['Username atau password salah.'],
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'username' => ['Akun Anda telah dinonaktifkan.'],
+            ]);
+        }
+
+        if (! in_array($user->role, ['admin_full_access', 'admin_laman', 'organizer'], true)) {
+            throw ValidationException::withMessages([
+                'username' => ['Akun ini tidak memiliki akses admin/panitia mobile.'],
+            ]);
+        }
+
+        $this->userRepository->updateLastLogin($user);
+
+        return $user;
+    }
+
     public function generateToken(User $user, string $name = 'api-token'): string
     {
         return $user->createToken($name)->plainTextToken;
