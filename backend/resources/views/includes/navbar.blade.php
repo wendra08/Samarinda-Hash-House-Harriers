@@ -13,7 +13,7 @@
     </a>
 
     {{-- Shortcut to the current list search --}}
-    <button type="button" class="btn btn-secondary btn-sm hidden sm:inline-flex"
+    <button type="button" x-cloak class="btn btn-secondary btn-sm hidden sm:inline-flex"
         onclick="const field = document.querySelector('[id^=admin-list-search-]'); if (field) { field.scrollIntoView({block: 'center', behavior: 'smooth'}); field.focus({preventScroll: true}); }"
         x-show="!!document.querySelector('[id^=admin-list-search-]')">
         <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

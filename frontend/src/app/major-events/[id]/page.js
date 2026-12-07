@@ -73,7 +73,17 @@ export default function MajorEventPage({ params }) {
                 <p className="major-eyebrow">Kategori Lari</p><h2>Pilih langkah dan tantanganmu.</h2>
                 <p>Satu biaya registrasi untuk semua kategori. Pilih kategori lari saat mengisi formulir pendaftaran.</p>
                 {runCategories.length ? <div className="major-run-grid">{runCategories.map((category, index) => <article className={index === 1 ? 'major-run-card featured' : 'major-run-card'} key={category.id}><h3>{category.name}</h3><strong>{category.subtitle}</strong><ul>{(category.description || '').split('\n').filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}</ul><a href="#daftar" className={index === 1 ? 'major-btn' : 'major-btn ghost'} onClick={() => setSelectedCategory(category.id)}>Pilih {category.name}</a></article>)}</div> : <p>Kategori lari akan diumumkan panitia.</p>}
-                <div className="major-price-summary"><div><span>Peserta umum</span><strong>{Number(event.price) > 0 ? rupiah(event.price) : 'Gratis'}</strong></div><div><span>Peserta SH3 (Membership)</span><strong>{(() => { const mp = event.member_price !== null && event.member_price !== undefined ? Number(event.member_price) : Number(event.price); return mp > 0 ? rupiah(mp) : 'Gratis'; })()}</strong></div><p>Kuota: {event.quota ? event.remaining_quota + ' tempat tersisa' : 'Tanpa batas kuota'}</p></div>
+                <div className="major-price-summary">
+                    <div><span>Peserta umum</span><strong>{Number(event.price) > 0 ? rupiah(event.price) : 'Gratis'}</strong></div>
+                    <div><span>Peserta SH3 (Membership)</span><strong>{(() => { const mp = event.member_price !== null && event.member_price !== undefined ? Number(event.member_price) : Number(event.price); return mp > 0 ? rupiah(mp) : 'Gratis'; })()}</strong></div>
+                    {(event.payment_bank_name || event.payment_account_number) && (
+                        <div>
+                            <span>Rekening Pembayaran ({event.payment_bank_name || 'Bank Transfer'})</span>
+                            <strong>{event.payment_account_number || '-'}{event.payment_account_holder ? ` · a.n. ${event.payment_account_holder}` : ''}</strong>
+                        </div>
+                    )}
+                    <p>Kuota: {event.quota ? event.remaining_quota + ' tempat tersisa' : 'Tanpa batas kuota'}</p>
+                </div>
             </div></section>
 
             <section id="jadwal" className="major-section"><div className="major-wrap"><p className="major-eyebrow">Rundown Acara</p><h2>Susunan hari-H.</h2><p>{date(event.start_date)} - {date(event.end_date)}</p>

@@ -2,7 +2,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h3 class="card-header-title">Daftar Pembayaran</h3>
+        <h3 class="card-header-title">Daftar Pemasukan</h3>
     </div>
     <div class="table-wrap w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700/80">
         <table class="min-w-full">

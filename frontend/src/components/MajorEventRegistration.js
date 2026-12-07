@@ -169,6 +169,21 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
         const link = document.createElement('a'); link.href = url; link.download = `pendaftaran-${event.id}-${result.event_participant_id}.txt`; link.click(); URL.revokeObjectURL(url);
     }
 
+    const [copiedBank, setCopiedBank] = useState(false);
+    const bankName = event.payment_bank_name || 'Bank Mandiri';
+    const bankNumber = event.payment_account_number || '14800 8784 6666';
+    const bankHolder = event.payment_account_holder || 'Perkumpulan Samarinda Hidup Hutan Hijau';
+
+    function copyBankNumber() {
+        const clean = String(bankNumber).replace(/\s+/g, '');
+        if (navigator?.clipboard?.writeText) {
+            navigator.clipboard.writeText(clean).then(() => {
+                setCopiedBank(true);
+                setTimeout(() => setCopiedBank(false), 2000);
+            }).catch(() => {});
+        }
+    }
+
     if (authLoading) return <p role="status">Memeriksa akun...</p>;
     const deviceReceipts = ownReceipt ? [{ type: 'member', result: ownReceipt }, ...receipts] : receipts;
     function renderContent() {
@@ -189,10 +204,15 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
             {(paid || needsProof) && <section className="major-panel major-payment-panel">
                 <h3>Transfer ke rekening panitia</h3>
                 <dl className="major-bank-details">
-                    <div><dt>Bank</dt><dd>Bank MANDIRI</dd></div>
-                    <div><dt>No. Rekening</dt><dd className="major-bank-number">14800 8784 6666</dd></div>
-                    <div><dt>Atas Nama</dt><dd>Perkumpulan Samarinda Hidup Hutan Hijau</dd></div>
+                    <div><dt>Bank</dt><dd>{bankName}</dd></div>
+                    <div><dt>No. Rekening</dt><dd className="major-bank-number">{bankNumber}</dd></div>
+                    <div><dt>Atas Nama</dt><dd>{bankHolder}</dd></div>
                 </dl>
+                <div style={{ marginTop: '0.75rem' }}>
+                    <button type="button" className="major-btn ghost major-account-toggle" onClick={copyBankNumber}>
+                        {copiedBank ? 'Nomor Rekening Tersalin!' : 'Salin Nomor Rekening'}
+                    </button>
+                </div>
                 <p className="major-transfer-instructions">Cantumkan <strong>nama lengkap + kategori</strong> pada berita transfer (contoh: &quot;Budi Santoso Medium&quot;). Setelah transfer, unggah bukti pembayaran pada formulir pendaftaran. Status pendaftaran dapat dicek melalui tombol Cek Status setelah mendaftar; peserta yang sudah terkonfirmasi tampil di halaman <a href={`/major-events/${event.id}/entries`}>Entry List</a>.</p>
             </section>}
         </aside>
@@ -216,7 +236,7 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
                 <p className="major-form-note">Peserta ini didaftarkan sebagai Umum. Untuk memakai identitas dan manfaat member SH3, peserta harus masuk dengan akunnya sendiri.</p>
             </fieldset>}
             {member && <p>No. Hash: <strong>{user.hash_id}</strong> · Komunitas: <strong>SH3</strong></p>}
-            {(paid || needsProof) && <><label className="major-field">Metode pembayaran<select name="payment_method" defaultValue="transfer"><option value="transfer">Transfer Bank Mandiri</option></select></label><label className="major-field">Bukti pembayaran<input name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp" required /><span className="major-form-note">JPG, PNG, atau WebP. Maksimal 5 MB.</span></label></>}
+            {(paid || needsProof) && <><label className="major-field">Metode pembayaran<select name="payment_method" defaultValue="transfer"><option value="transfer">Transfer {bankName}</option></select></label><label className="major-field">Bukti pembayaran<input name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp" required /><span className="major-form-note">JPG, PNG, atau WebP. Maksimal 5 MB.</span></label></>}
             <label className="major-field"><input type="checkbox" name="consent" required />Saya memastikan data yang diberikan benar dan bersedia dihubungi panitia terkait pendaftaran ini.</label>
             {error && <p role="alert" className="major-error">{error}</p>}
             <button className="major-btn major-field" disabled={busy}>{busy ? 'Mengirim pendaftaran...' : member ? 'Daftar Menggunakan Akun SH3' : 'Kirim Pendaftaran'}</button>

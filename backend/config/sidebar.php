@@ -134,6 +134,14 @@ return [
                 ],
 
                 [
+                    'label' => 'Keuangan Major Event',
+                    'route' => 'admin.finances.major-events',
+                    'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z"/></svg>',
+                    'roles' => ['admin_full_access', 'bendahara'],
+                    'active' => ['admin.finances.major-events*'],
+                ],
+
+                [
                     'label' => 'Pengeluaran',
                     'route' => 'admin.expenses.index',
                     'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v8.25m0-8.25h19.5m0 0v8.25M21.75 6a.75.75 0 0 1-.75-.75V4.5m0 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 4.5m18.75 0V6m-19.5 0H3m18.75 0h.75M12 9v6m-2.25-2.25 2.25 2.25 2.25-2.25"/></svg>',
@@ -142,7 +150,7 @@ return [
                 ],
 
                 [
-                    'label' => 'Pembayaran',
+                    'label' => 'Pemasukan',
                     'route' => 'admin.payments.index',
                     'badge_key' => 'pending_payments',
                     'icon' => '<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg>',

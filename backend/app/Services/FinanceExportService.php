@@ -280,13 +280,13 @@ class FinanceExportService
 
         $cutoff = Carbon::create($year, 1, 1, 0, 0, 0);
 
-        $inflow = (int) Sh3FinanceLedger::query()
+        $inflow = (int) Sh3FinanceLedger::regular()
             ->where('type', 'IN')
             ->whereIn('source_type', self::INFLOW_SOURCES)
             ->where('recorded_at', '<', $cutoff)
             ->sum('amount');
 
-        $outflow = (int) Sh3FinanceLedger::query()
+        $outflow = (int) Sh3FinanceLedger::regular()
             ->where('type', 'OUT')
             ->where('recorded_at', '<', $cutoff)
             ->sum('amount');
@@ -296,7 +296,7 @@ class FinanceExportService
 
     private function fetchLedgers(?int $year, bool $allYears): Collection
     {
-        $query = Sh3FinanceLedger::with('creator')
+        $query = Sh3FinanceLedger::regular()->with('creator')
             ->where('source_type', '!=', 'membership_forfeit');
 
         if (! $allYears && $year !== null) {
@@ -308,7 +308,7 @@ class FinanceExportService
 
     private function fetchExpenses(?int $year, bool $allYears): Collection
     {
-        $query = Sh3Expense::with(['recorder', 'event']);
+        $query = Sh3Expense::regular()->with(['recorder', 'event']);
 
         if (! $allYears && $year !== null) {
             $query->whereYear('expense_date', $year);
@@ -1609,6 +1609,204 @@ class FinanceExportService
             9 => $this->totalCenterStyle,
             10 => $this->totalLabelStyle,
         ], 22));
+    }
+
+    /**
+     * Generate isolated Excel workbook for Major Event finances.
+     *
+     * @return array{path: string, filename: string}
+     */
+    public function exportMajorEventClosing(?int $eventId = null, ?int $year = null, bool $allYears = true, ?string $printedBy = null): array
+    {
+        if (! isset($this->titleStyle)) {
+            $this->initStyles();
+        }
+
+        $selectedEvent = $eventId ? \App\Models\Event::find($eventId) : null;
+        $summary = $this->financeService->getMajorEventSummary($selectedEvent?->id, $year, $allYears);
+
+        $ledgerQuery = Sh3FinanceLedger::majorEvent()->with(['creator', 'event']);
+        $expenseQuery = Sh3Expense::majorEvent()->with(['recorder', 'event']);
+        if ($selectedEvent) {
+            $ledgerQuery->where('event_id', $selectedEvent->id);
+            $expenseQuery->where('event_id', $selectedEvent->id);
+        }
+        if (! $allYears && $year !== null) {
+            $ledgerQuery->whereYear('recorded_at', $year);
+            $expenseQuery->whereYear('expense_date', $year);
+        }
+
+        $ledgers = $ledgerQuery->orderBy('recorded_at')->orderBy('id')->get();
+        $expenses = $expenseQuery->orderBy('expense_date')->orderBy('id')->get();
+
+        $periodLabel = $allYears ? 'Semua Tahun' : 'Tahun ' . $year;
+        $eventSlug = $selectedEvent ? \Illuminate\Support\Str::slug($selectedEvent->title) : 'semua-major-event';
+        $filename = sprintf('Laporan_Keuangan_Major_Event_%s_%s.xlsx', $eventSlug, $allYears ? 'Semua_Tahun' : (string) $year);
+
+        $tempDir = storage_path('app/private/exports');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+        $filePath = $tempDir . DIRECTORY_SEPARATOR . uniqid('sh3_major_finance_', true) . '.xlsx';
+
+        $options = new Options();
+        $writer = new Writer($options);
+        $writer->openToFile($filePath);
+
+        // Sheet 1: Ringkasan Major Event
+        $sheet1 = $writer->getCurrentSheet();
+        $sheet1->setName('1. Ringkasan Major Event');
+        $sheet1->setColumnWidth(36, 1);
+        $sheet1->setColumnWidth(26, 2);
+        $sheet1->setColumnWidth(44, 3);
+
+        $writer->addRow(Row::fromValuesWithStyle(['LAPORAN KEUANGAN MAJOR EVENT — SH3'], $this->titleStyle, 28));
+        $writer->addRow(Row::fromValuesWithStyle([
+            'Event: ' . ($selectedEvent ? $selectedEvent->title : 'Semua Major Event') . ' | Periode: ' . $periodLabel . ' | Dicetak oleh: ' . ($printedBy ?? 'Admin'),
+        ], $this->subtitleStyle, 20));
+        $writer->addRow(Row::fromValues(['']));
+
+        if ($selectedEvent && ($selectedEvent->payment_bank_name || $selectedEvent->payment_account_number)) {
+            $writer->addRow(Row::fromValuesWithStyle(['REKENING KHUSUS MAJOR EVENT', '', ''], $this->sectionHeaderStyle, 22));
+            $writer->addRow(Row::fromValuesWithStyles(['Bank', $this->safeText($selectedEvent->payment_bank_name, '-'), ''], [0 => $this->metaLabelStyle, 1 => $this->metaValueStyle, 2 => $this->cellStyle], 20));
+            $writer->addRow(Row::fromValuesWithStyles(['Nomor Rekening', $this->safeText($selectedEvent->payment_account_number, '-'), ''], [0 => $this->metaLabelStyle, 1 => $this->metaValueStyle, 2 => $this->cellStyle], 20));
+            $writer->addRow(Row::fromValuesWithStyles(['Atas Nama', $this->safeText($selectedEvent->payment_account_holder, 'Perkumpulan Samarinda Hidup Hutan Hijau'), ''], [0 => $this->metaLabelStyle, 1 => $this->metaValueStyle, 2 => $this->cellStyle], 20));
+            $writer->addRow(Row::fromValues(['']));
+        }
+
+        $writer->addRow(Row::fromValuesWithStyles(['KOMPONEN KEUANGAN', 'NOMINAL (Rp)', 'KETERANGAN'], [
+            0 => $this->tableHeaderStyle,
+            1 => $this->tableHeaderRightStyle,
+            2 => $this->tableHeaderStyle,
+        ], 22));
+
+        $summaryRows = [
+            ['Pemasukan Tiket Major Event', $summary['ticket_inflow'], 'Pembayaran pendaftaran peserta Major Event terkonfirmasi', $this->positiveCurrencyStyle],
+            ['Kontribusi Sponsor Major Event', $summary['sponsor_inflow'], 'Sponsor uang tunai khusus Major Event', $this->positiveCurrencyStyle],
+            ['Total Pemasukan Major Event', $summary['total_inflow'], 'Akumulasi seluruh pemasukan Major Event', $this->totalCurrencyStyle],
+            ['Total Pengeluaran Major Event', $summary['total_expense'], 'Akumulasi seluruh pengeluaran operasional Major Event', $this->negativeCurrencyStyle],
+            ['SALDO BERSIH MAJOR EVENT', $summary['net_balance'], 'Total Pemasukan - Total Pengeluaran (terpisah dari kas reguler SH3)', $this->totalCurrencyStyle],
+        ];
+
+        foreach ($summaryRows as [$label, $val, $note, $valStyle]) {
+            $isBoldRow = str_starts_with($label, 'Total Pemasukan') || str_starts_with($label, 'SALDO BERSIH');
+            $writer->addRow(Row::fromValuesWithStyles([$label, $val, $note], [
+                0 => $isBoldRow ? $this->totalLabelStyle : $this->cellStyle,
+                1 => $valStyle,
+                2 => $isBoldRow ? $this->totalLabelStyle : $this->cellStyle,
+            ], 22));
+        }
+
+        // Sheet 2: Buku Kas Major Event
+        $sheet2 = $writer->addNewSheetAndMakeItCurrent();
+        $sheet2->setName('2. Buku Kas Major Event');
+        $sheet2->setColumnWidth(6, 1);
+        $sheet2->setColumnWidth(20, 2);
+        $sheet2->setColumnWidth(26, 3);
+        $sheet2->setColumnWidth(28, 4);
+        $sheet2->setColumnWidth(22, 5);
+        $sheet2->setColumnWidth(18, 6);
+        $sheet2->setColumnWidth(18, 7);
+        $sheet2->setColumnWidth(20, 8);
+        $sheet2->setColumnWidth(44, 9);
+
+        $writer->addRow(Row::fromValuesWithStyle(['BUKU KAS (LEDGER) MAJOR EVENT'], $this->titleStyle, 26));
+        $writer->addRow(Row::fromValuesWithStyles(
+            ['No', 'Tanggal', 'Major Event', 'Sumber', 'Referensi', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)', 'Keterangan'],
+            [
+                0 => $this->tableHeaderCenterStyle,
+                1 => $this->tableHeaderStyle,
+                2 => $this->tableHeaderStyle,
+                3 => $this->tableHeaderStyle,
+                4 => $this->tableHeaderStyle,
+                5 => $this->tableHeaderRightStyle,
+                6 => $this->tableHeaderRightStyle,
+                7 => $this->tableHeaderRightStyle,
+                8 => $this->tableHeaderStyle,
+            ],
+            22
+        ));
+
+        $running = 0;
+        foreach ($ledgers as $idx => $entry) {
+            $in = $entry->type === 'IN' ? (int) $entry->amount : 0;
+            $out = $entry->type === 'OUT' ? (int) $entry->amount : 0;
+            $running += ($in - $out);
+            $writer->addRow(Row::fromValuesWithStyles([
+                $idx + 1,
+                optional($entry->recorded_at)->format('d/m/Y H:i') ?? '-',
+                $this->safeText($entry->event?->title, '-'),
+                $entry->sourceLabel(),
+                $this->safeText($entry->reference, '-'),
+                $in,
+                $out,
+                $running,
+                $this->safeText($entry->description, '-'),
+            ], [
+                0 => $this->cellCenterStyle,
+                1 => $this->cellStyle,
+                2 => $this->cellStyle,
+                3 => $this->cellStyle,
+                4 => $this->cellStyle,
+                5 => $this->positiveCurrencyStyle,
+                6 => $this->negativeCurrencyStyle,
+                7 => $this->currencyStyle,
+                8 => $this->cellStyle,
+            ], 20));
+        }
+
+        // Sheet 3: Pengeluaran Major Event
+        $sheet3 = $writer->addNewSheetAndMakeItCurrent();
+        $sheet3->setName('3. Pengeluaran Major Event');
+        $sheet3->setColumnWidth(6, 1);
+        $sheet3->setColumnWidth(16, 2);
+        $sheet3->setColumnWidth(26, 3);
+        $sheet3->setColumnWidth(26, 4);
+        $sheet3->setColumnWidth(20, 5);
+        $sheet3->setColumnWidth(44, 6);
+        $sheet3->setColumnWidth(22, 7);
+
+        $writer->addRow(Row::fromValuesWithStyle(['RINCIAN PENGELUARAN MAJOR EVENT'], $this->titleStyle, 26));
+        $writer->addRow(Row::fromValuesWithStyles(
+            ['No', 'Tanggal', 'Major Event', 'Kategori', 'Nominal (Rp)', 'Keterangan', 'Dicatat Oleh'],
+            [
+                0 => $this->tableHeaderCenterStyle,
+                1 => $this->tableHeaderStyle,
+                2 => $this->tableHeaderStyle,
+                3 => $this->tableHeaderStyle,
+                4 => $this->tableHeaderRightStyle,
+                5 => $this->tableHeaderStyle,
+                6 => $this->tableHeaderStyle,
+            ],
+            22
+        ));
+
+        foreach ($expenses as $idx => $exp) {
+            $writer->addRow(Row::fromValuesWithStyles([
+                $idx + 1,
+                optional($exp->expense_date)->format('d/m/Y') ?? '-',
+                $this->safeText($exp->event?->title, '-'),
+                $exp->categoryLabel(),
+                (int) $exp->amount,
+                $this->safeText($exp->description, '-'),
+                $this->safeText($exp->recorder?->name, '-'),
+            ], [
+                0 => $this->cellCenterStyle,
+                1 => $this->cellStyle,
+                2 => $this->cellStyle,
+                3 => $this->cellStyle,
+                4 => $this->negativeCurrencyStyle,
+                5 => $this->cellStyle,
+                6 => $this->cellStyle,
+            ], 20));
+        }
+
+        $writer->close();
+
+        return [
+            'path' => $filePath,
+            'filename' => $filename,
+        ];
     }
 
     private function safeText(?string $value, string $fallback = ''): string

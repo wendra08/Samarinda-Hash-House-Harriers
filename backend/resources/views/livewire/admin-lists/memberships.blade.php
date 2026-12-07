@@ -6,6 +6,10 @@
             <div>
                 <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Membership Aktif</p>
                 <p class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $stats['active'] }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                    <span class="rounded-full bg-emerald-100/90 px-2 py-0.5 text-emerald-800">1 Tahun: {{ $stats['active_1_year'] ?? 0 }}</span>
+                    <span class="rounded-full bg-amber-100/90 px-2 py-0.5 text-amber-800">6 Bulan: {{ $stats['active_6_months'] ?? 0 }}</span>
+                </div>
             </div>
             <div class="stat-icon bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -51,12 +55,27 @@
 </div>
 
 <div class="card mt-6">
-    <div class="card-header">
+    <div class="card-header flex-col sm:flex-row gap-3">
         <div>
             <h3 class="card-header-title">Riwayat Membership</h3>
             <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Total {{ $stats['total'] }} transaksi membership</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('admin.memberships.index') }}" class="flex flex-wrap items-center gap-2">
+                <select name="status" onchange="this.form.requestSubmit()" class="form-select py-1.5 text-xs">
+                    <option value="">Semua Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Aktif</option>
+                    <option value="pending" @selected(request('status') === 'pending')>Pending</option>
+                    <option value="expired" @selected(request('status') === 'expired')>Kadaluarsa</option>
+                    <option value="cancelled" @selected(request('status') === 'cancelled')>Dibatalkan</option>
+                </select>
+                <select name="plan" onchange="this.form.requestSubmit()" class="form-select py-1.5 text-xs">
+                    <option value="">Semua Paket</option>
+                    <option value="tahunan" @selected(request('plan') === 'tahunan')>Paket 1 Tahun</option>
+                    <option value="setengah_tahun" @selected(request('plan') === 'setengah_tahun')>Paket 6 Bulan</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm text-xs">Filter</button>
+            </form>
             @if(auth()->user()->role === 'admin_full_access')
                 <a href="{{ route('admin.membership-plans.index') }}" class="btn btn-secondary btn-sm">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>

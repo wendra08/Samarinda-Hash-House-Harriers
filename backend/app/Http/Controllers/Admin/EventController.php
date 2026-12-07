@@ -49,9 +49,20 @@ class EventController extends Controller
 
         /** @var Category $category */
         $category = $this->categoryRepository->findById((int) $data['category_id']);
-        if (strcasecmp(trim((string) $category->name), 'Major Events') !== 0) {
+        $isMajor = strcasecmp(trim((string) $category->name), 'Major Events') === 0;
+        if (! $isMajor) {
             $data['member_price'] = null;
+            $data['payment_bank_name'] = null;
+            $data['payment_account_number'] = null;
+            $data['payment_account_holder'] = null;
+        } else {
+            if (($data['payment_bank_name'] ?? '') === 'other') {
+                $data['payment_bank_name'] = trim((string) ($data['payment_bank_custom'] ?? '')) ?: null;
+            }
+            $data['payment_account_number'] = isset($data['payment_account_number']) ? (trim((string) $data['payment_account_number']) ?: null) : null;
+            $data['payment_account_holder'] = isset($data['payment_account_holder']) ? (trim((string) $data['payment_account_holder']) ?: null) : null;
         }
+        unset($data['payment_bank_custom']);
 
         unset($data['remove_event_logo'], $data['remove_rundown_pdf']);
         foreach (['image', 'banner', 'event_logo', 'rundown_pdf'] as $field) {
@@ -109,9 +120,20 @@ class EventController extends Controller
 
         /** @var Category $category */
         $category = $this->categoryRepository->findById((int) $data['category_id']);
-        if (strcasecmp(trim((string) $category->name), 'Major Events') !== 0) {
+        $isMajor = strcasecmp(trim((string) $category->name), 'Major Events') === 0;
+        if (! $isMajor) {
             $data['member_price'] = null;
+            $data['payment_bank_name'] = null;
+            $data['payment_account_number'] = null;
+            $data['payment_account_holder'] = null;
+        } else {
+            if (($data['payment_bank_name'] ?? '') === 'other') {
+                $data['payment_bank_name'] = trim((string) ($data['payment_bank_custom'] ?? '')) ?: null;
+            }
+            $data['payment_account_number'] = isset($data['payment_account_number']) ? (trim((string) $data['payment_account_number']) ?: null) : null;
+            $data['payment_account_holder'] = isset($data['payment_account_holder']) ? (trim((string) $data['payment_account_holder']) ?: null) : null;
         }
+        unset($data['payment_bank_custom']);
 
         foreach (['event_logo', 'rundown_pdf'] as $field) {
             if ($request->boolean('remove_'.$field)) {

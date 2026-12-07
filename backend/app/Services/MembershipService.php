@@ -343,6 +343,12 @@ class MembershipService
         return [
             'total' => MembershipHistory::count(),
             'active' => MembershipHistory::where('status', MembershipHistory::STATUS_ACTIVE)->count(),
+            'active_1_year' => MembershipHistory::where('status', MembershipHistory::STATUS_ACTIVE)
+                ->where('membership_type', 'tahunan')
+                ->count(),
+            'active_6_months' => MembershipHistory::where('status', MembershipHistory::STATUS_ACTIVE)
+                ->where('membership_type', 'setengah_tahun')
+                ->count(),
             'pending' => MembershipHistory::where('status', MembershipHistory::STATUS_PENDING)->count(),
             'expired' => MembershipHistory::where('status', MembershipHistory::STATUS_EXPIRED)->count(),
             'expiring_soon' => MembershipHistory::where('status', MembershipHistory::STATUS_ACTIVE)

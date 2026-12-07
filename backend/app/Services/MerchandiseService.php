@@ -27,26 +27,46 @@ class MerchandiseService
             $quantity = (int) $data['quantity'];
             if ($quantity < 1 || $merchandise->status !== 'available') throw ValidationException::withMessages(['quantity'=>'Merchandise tidak tersedia.']);
 
-            if ($merchandise->stock < $quantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => ['Stok tidak mencukupi.'],
-                ]);
-            }
+            if ($merchandise->hasSizeStocks()) {
+                $size = trim((string) ($data['size'] ?? ''));
+                if ($size === '' || ! array_key_exists($size, $merchandise->size_stocks)) {
+                    throw ValidationException::withMessages([
+                        'size' => ['Ukuran tidak tersedia untuk merchandise ini.'],
+                    ]);
+                }
 
-            if (! empty($merchandise->size_options)
-                && ! in_array($data['size'], $merchandise->size_options, true)) {
-                throw ValidationException::withMessages([
-                    'size' => ['Ukuran tidak tersedia untuk merchandise ini.'],
-                ]);
+                $availableForSize = $merchandise->stockForSize($size);
+                if ($availableForSize < $quantity) {
+                    throw ValidationException::withMessages([
+                        'quantity' => ["Stok ukuran {$size} tidak mencukupi (tersisa {$availableForSize})."],
+                    ]);
+                }
+            } else {
+                if ($merchandise->stock < $quantity) {
+                    throw ValidationException::withMessages([
+                        'quantity' => ['Stok tidak mencukupi.'],
+                    ]);
+                }
+
+                if (! empty($merchandise->size_options)
+                    && ! in_array($data['size'], $merchandise->size_options, true)) {
+                    throw ValidationException::withMessages([
+                        'size' => ['Ukuran tidak tersedia untuk merchandise ini.'],
+                    ]);
+                }
             }
 
             $cashAmount = (float) $merchandise->price * $quantity;
             $points = 0; $discount = 0;
             if (!empty($data['use_points'])) {
-                if (!$merchandise->points_required || $merchandise->price_after_points === null || $merchandise->price_after_points < 0 || $merchandise->price_after_points > $merchandise->price) throw ValidationException::withMessages(['use_points'=>'Merchandise belum mendukung penukaran poin.']);
-                $points = $merchandise->points_required * $quantity;
-                $cashAmount = (float) $merchandise->price_after_points * $quantity;
-                $discount = ((float)$merchandise->price - (float)$merchandise->price_after_points) * $quantity;
+                $unitPoints = $merchandise->effectivePointsRequired();
+                $unitCashAfterPoints = $merchandise->effectivePriceAfterPoints();
+                if ($unitPoints < 1 || $unitCashAfterPoints < 0 || $unitCashAfterPoints > (float) $merchandise->price) {
+                    throw ValidationException::withMessages(['use_points' => 'Merchandise belum mendukung penukaran poin.']);
+                }
+                $points = $unitPoints * $quantity;
+                $cashAmount = $unitCashAfterPoints * $quantity;
+                $discount = ((float) $merchandise->price - $unitCashAfterPoints) * $quantity;
             }
 
             $order = $merchandise->orders()->create([
@@ -57,7 +77,7 @@ class MerchandiseService
                 'quantity' => $quantity,
                 'total_price' => $cashAmount,
                 'points_used' => $points, 'discount_amount' => $discount,
-                'points_per_unit_snapshot' => $points ? $merchandise->points_required : 0,
+                'points_per_unit_snapshot' => $points ? (int) ($points / $quantity) : 0,
                 'discount_per_unit_snapshot' => $discount / $quantity,
                 'unit_price_snapshot' => $merchandise->price,
                 'quantity_snapshot' => $quantity,
@@ -66,7 +86,11 @@ class MerchandiseService
             ]);
 
             if ($points) $this->rewards->redeem($order, $points);
-            $merchandise->decrement('stock', $quantity);
+            if ($merchandise->hasSizeStocks()) {
+                $merchandise->adjustSizeStock((string) $data['size'], -$quantity);
+            } else {
+                $merchandise->decrement('stock', $quantity);
+            }
 
             $paymentStatus = $cashAmount == 0 ? 'confirmed' : 'pending';
             $payment = $this->paymentService->createPayment([
@@ -113,7 +137,14 @@ class MerchandiseService
             if ($order->payment_status !== MerchandiseOrder::STATUS_PENDING) throw ValidationException::withMessages(['payment_status'=>'Pesanan sudah tidak pending.']);
             $this->rewards->returnRedemption($order);
             $order->payment?->update(['status'=>'rejected']);
-            $order->merchandise()->increment('stock', $order->quantity);
+            $lockedMerch = Merchandise::lockForUpdate()->find($order->merchandise_id);
+            if ($lockedMerch) {
+                if ($lockedMerch->hasSizeStocks()) {
+                    $lockedMerch->adjustSizeStock((string) $order->size, (int) $order->quantity);
+                } else {
+                    $lockedMerch->increment('stock', (int) $order->quantity);
+                }
+            }
             $order->update(['payment_status' => MerchandiseOrder::STATUS_CANCELLED]);
         }, 3);
     }

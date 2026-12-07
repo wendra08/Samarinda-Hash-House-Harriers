@@ -69,9 +69,19 @@ export default function MerchandiseOrderPage() {
             .catch(err => console.error(err))
     }, [router])
 
-    const activePrice = item?.price ?? 0
-    const pointsNeeded = usePoints ? Number(item?.points_required || 0) * qty : 0
-    const totalPrice = createdOrder ? Number(createdOrder.total_price) : (usePoints ? Number(item?.price_after_points ?? activePrice) : activePrice) * qty
+    const activePrice = Number(item?.price ?? 0)
+    const unitPoints = Number(item?.points_required) > 0
+        ? Number(item.points_required)
+        : (activePrice > 0 ? Math.ceil(activePrice / 1000) : 0)
+    const unitAfterPoints = item?.price_after_points !== null && item?.price_after_points !== undefined
+        ? Number(item.price_after_points)
+        : 0
+    const pointsNeeded = usePoints ? unitPoints * qty : 0
+    const totalPrice = createdOrder ? Number(createdOrder.total_price) : (usePoints ? unitAfterPoints : activePrice) * qty
+    const hasSizeStocks = Boolean(item?.has_size_stocks && item?.size_stocks && Object.keys(item.size_stocks).length > 0)
+    const activeSizeStock = hasSizeStocks
+        ? (selectedSize ? Number(item.size_stocks[selectedSize] ?? 0) : Number(item?.stock ?? 0))
+        : Number(item?.stock ?? 0)
 
     async function submitOrder(e) {
         e.preventDefault()
@@ -112,11 +122,13 @@ export default function MerchandiseOrderPage() {
             return
         }
 
-        if (qty > item.stock) {
+        if (qty > activeSizeStock) {
             Swal.fire({
                 icon: "warning",
                 title: "Stok tidak mencukupi!",
-                text: `Stok tersisa ${item.stock}`
+                text: hasSizeStocks && selectedSize
+                    ? `Stok ukuran ${selectedSize} tersisa ${activeSizeStock}`
+                    : `Stok tersisa ${activeSizeStock}`
             })
             return
         }
@@ -235,37 +247,39 @@ export default function MerchandiseOrderPage() {
                     <RevealSection direction="up">
                         <div className="flex justify-center gap-8 flex-col md:flex-row">
                             <div className="flex flex-col items-center justify-center my-4 bg-primary-light border-neutral-normal border-2 p-4 w-full rounded-md" >
-                                <div className="font-bold text-2xl">Stok Tersisa</div>
-                                <div className={`font-bold text-3xl font-young ${item.stock === 0 ? "text-red-500" : ""}`}>
-                                    {item.stock === 0 ? "Habis" : item.stock}
+                                <div className="font-bold text-2xl">
+                                    {hasSizeStocks && selectedSize ? `Stok Ukuran ${selectedSize}` : "Stok Tersisa"}
                                 </div>
+                                <div className={`font-bold text-3xl font-young ${activeSizeStock === 0 ? "text-red-500" : ""}`}>
+                                    {activeSizeStock === 0 ? "Habis" : activeSizeStock}
+                                </div>
+                                {hasSizeStocks && (
+                                    <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                                        {Object.entries(item.size_stocks).map(([sz, st]) => (
+                                            <span key={sz} className={`text-xs px-2 py-0.5 rounded font-semibold ${Number(st) === 0 ? "bg-red-100 text-red-600 line-through" : "bg-white text-neutral-dark border border-neutral-normal/40"}`}>
+                                                {sz}: {Number(st)}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                             <div className="bg-primary-light border-2 border-neutral-normal my-4 p-4 w-full rounded-md">
                                 <h3 className="text-4xl font-bold font-young mb-2">{item.name}</h3>
                                 <div className="text-sm text-neutral-dark mb-4">{item.description}</div>
 
-                                {hasDiscount ? (
-                                    <div className="flex flex-col gap-1">
-                                        <div className="text-sm text-neutral-dark line-through">
-                                            Rp. {formatRupiah(originalPrice)} / pcs
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <div className="text-lg font-bold text-secondary-bg">
-                                                Rp. {formatRupiah(activePrice)} / pcs
-                                            </div>
-                                            {discountPercentage && (
-                                                <div className="bg-secondary-bg text-white text-xs font-bold px-2 py-1">
-                                                    -{discountPercentage}%
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="text-xs text-secondary-bg font-medium">
-                                            Harga spesial peserta event
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="text-lg font-bold text-secondary-bg">
-                                        Rp. {formatRupiah(originalPrice)} / pcs
+                                <div className="text-lg font-bold text-secondary-bg flex flex-wrap items-baseline gap-1.5">
+                                    <span>Rp {formatRupiah(originalPrice)}</span>
+                                    {unitPoints > 0 && (
+                                        <>
+                                            <span className="text-neutral-dark font-normal">/</span>
+                                            <span className="text-amber-600">{unitPoints.toLocaleString("id-ID")} Poin</span>
+                                        </>
+                                    )}
+                                    <span className="text-xs font-normal text-neutral-dark">/ pcs</span>
+                                </div>
+                                {unitPoints > 0 && (
+                                    <div className="text-xs text-neutral-dark mt-1">
+                                        Bisa dibeli menggunakan poin (1 poin = Rp 1.000)
                                     </div>
                                 )}
 
@@ -307,12 +321,45 @@ export default function MerchandiseOrderPage() {
                                             <button disabled={!!createdOrder} type="button" onClick={() => setQty(q => Math.max(1, q - 1))}
                                                 className="cursor-pointer w-10 h-10 bg-neutral-normal text-white font-bold text-xl hover:bg-neutral-dark transition-colors">−</button>
                                             <span className="text-2xl font-bold w-8 text-center">{qty}</span>
-                                            <button disabled={!!createdOrder} type="button" onClick={() => setQty(q => Math.min(item.stock, q + 1))}
+                                            <button disabled={!!createdOrder || activeSizeStock <= 0} type="button" onClick={() => setQty(q => Math.min(Math.max(1, activeSizeStock), q + 1))}
                                                 className="cursor-pointer w-10 h-10 bg-secondary-bg text-white font-bold text-xl hover:bg-secondary-bg-hover transition-colors">+</button>
                                         </div>
                                     </div>
 
-                                    {sizeOptions.length > 0 && (
+                                    {hasSizeStocks ? (
+                                        <div className="flex flex-col gap-2">
+                                            <label className="font-medium text-xl">
+                                                Pilih Ukuran <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="flex flex-wrap gap-2">
+                                                {Object.entries(item.size_stocks).map(([sz, st]) => {
+                                                    const stockNum = Number(st)
+                                                    const isSelected = selectedSize === sz
+                                                    const disabled = !!createdOrder || stockNum <= 0
+                                                    return (
+                                                        <button
+                                                            key={sz}
+                                                            type="button"
+                                                            disabled={disabled}
+                                                            onClick={() => {
+                                                                setSelectedSize(sz)
+                                                                setQty(q => Math.min(q, Math.max(1, stockNum)))
+                                                            }}
+                                                            className={`px-4 py-2 rounded-md border-2 text-sm font-bold transition-colors ${
+                                                                disabled
+                                                                    ? "border-neutral-normal/30 bg-neutral-light text-neutral-dark/40 cursor-not-allowed line-through"
+                                                                    : isSelected
+                                                                        ? "border-secondary-bg bg-secondary-bg text-white"
+                                                                        : "border-neutral-normal bg-white text-primary-darker hover:border-secondary-bg cursor-pointer"
+                                                            }`}
+                                                        >
+                                                            {sz} ({stockNum <= 0 ? "Habis" : `Stok: ${stockNum}`})
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+                                    ) : sizeOptions.length > 0 && (
                                         <SelectInput
                                             id="size"
                                             name="size"
@@ -362,10 +409,20 @@ export default function MerchandiseOrderPage() {
                                         <div className="text-2xl font-bold">Rp. {formatRupiah(totalPrice)}</div>
                                     </div>
 
-                                    {item.points_required > 0 && item.price_after_points !== null && <div className="rounded-md border border-amber-700 p-4">
-                                        <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={usePoints} disabled={!!createdOrder || !rewards || rewards.balance < Number(item.points_required)*qty || rewards.debt > 0} onChange={e=>setUsePoints(e.target.checked)} />Gunakan {Number(item.points_required)*qty} poin + Rp{formatRupiah(Number(item.price_after_points)*qty)}</label>
-                                        <p>Saldo: {rewards ? rewards.balance : 'belum tersedia'} poin. Tier tidak turun setelah penukaran.</p>
-                                        {usePoints && <p>Poin yang digunakan: {pointsNeeded}</p>}
+                                    {unitPoints > 0 && <div className="rounded-md border border-amber-700 bg-amber-50/50 p-4">
+                                        <label className="flex items-center gap-3 cursor-pointer font-semibold">
+                                            <input
+                                                type="checkbox"
+                                                checked={usePoints}
+                                                disabled={!!createdOrder || !rewards || rewards.balance < unitPoints * qty || rewards.debt > 0}
+                                                onChange={e => setUsePoints(e.target.checked)}
+                                            />
+                                            {unitAfterPoints > 0
+                                                ? `Bayar dengan ${(unitPoints * qty).toLocaleString("id-ID")} poin + Rp ${formatRupiah(unitAfterPoints * qty)}`
+                                                : `Bayar penuh dengan ${(unitPoints * qty).toLocaleString("id-ID")} poin (1 poin = Rp 1.000)`}
+                                        </label>
+                                        <p className="text-sm mt-1">Saldo poin kamu: <strong>{rewards ? Number(rewards.balance).toLocaleString("id-ID") : 'belum tersedia'} poin</strong>. Tier tidak turun setelah penukaran.</p>
+                                        {usePoints && <p className="text-sm font-semibold text-amber-800 mt-1">Poin yang digunakan: {pointsNeeded.toLocaleString("id-ID")} poin</p>}
                                     </div>}
                                     {totalPrice > 0 ? <>
                                     <SelectInput
@@ -428,7 +485,7 @@ export default function MerchandiseOrderPage() {
                                     merch_qty={qty}
                                     merch_size={selectedSize}
                                     total_price={formatRupiah(totalPrice)}
-                                    points_used={usePoints ? Number(item.points_required || 0) * qty : 0}
+                                    points_used={usePoints ? unitPoints * qty : 0}
                                 />
                             </div>
                         </RevealSection>

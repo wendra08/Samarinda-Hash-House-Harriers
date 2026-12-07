@@ -22,13 +22,8 @@
                     <input type="number" name="price" value="{{ old('price', $item->price) }}" step="0.01" required class="form-input @error('price') error @enderror">
                     @error('price') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
-                <div class="form-group"><label class="form-label">Poin penukaran per barang (opsional)</label><input class="form-input" type="number" min="1" name="points_required" value="{{ old('points_required', $item->points_required ?? '') }}"><p class="form-hint">Kosongkan jika tidak bisa ditukar poin. Nilai ini adalah harga penukaran, bukan kurs perolehan poin.</p>@error('points_required')<p class="form-error">{{ $message }}</p>@enderror</div>
-                <div class="form-group"><label class="form-label">Tambahan uang setelah penukaran (Rp)</label><input class="form-input" type="number" min="0" step="0.01" name="price_after_points" value="{{ old('price_after_points', $item->price_after_points ?? '') }}"><p class="form-hint">Isi 0 untuk pembelian sepenuhnya dengan poin.</p>@error('price_after_points')<p class="form-error">{{ $message }}</p>@enderror</div>
-                <div class="form-group">
-                    <label class="form-label">Stock</label>
-                    <input type="number" name="stock" value="{{ old('stock', $item->stock) }}" required class="form-input @error('stock') error @enderror">
-                    @error('stock') <p class="form-error">{{ $message }}</p> @enderror
-                </div>
+                <div class="form-group"><label class="form-label">Poin penukaran per barang (opsional)</label><input class="form-input" type="number" min="1" name="points_required" value="{{ old('points_required', $item->points_required ?? '') }}"><p class="form-hint">Kosongkan agar otomatis mengikuti kurs <strong>1 poin = Rp 1.000</strong> (bisa dibayar penuh dengan poin).</p>@error('points_required')<p class="form-error">{{ $message }}</p>@enderror</div>
+                <div class="form-group"><label class="form-label">Tambahan uang setelah penukaran (Rp)</label><input class="form-input" type="number" min="0" step="0.01" name="price_after_points" value="{{ old('price_after_points', $item->price_after_points ?? '') }}"><p class="form-hint">Isi 0 atau kosongkan untuk pembelian sepenuhnya dengan poin.</p>@error('price_after_points')<p class="form-error">{{ $message }}</p>@enderror</div>
                 <div class="form-group">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-select @error('status') error @enderror">
@@ -39,15 +34,11 @@
                     @error('status') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Size Options (JSON)</label>
-                    <input type="text" name="size_options" value="{{ old('size_options', json_encode($item->size_options)) }}" placeholder='["S","M","L","XL"]' class="form-input @error('size_options') error @enderror">
-                    @error('size_options') <p class="form-error">{{ $message }}</p> @enderror
-                </div>
-                <div class="form-group">
                     <label class="form-label">Image</label>
                     <input type="file" name="image" class="form-input @error('image') error @enderror">
                     @error('image') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
+                @include('merchandise._size_stock_fields', ['item' => $item])
                 <div class="md:col-span-2 form-group">
                     <label class="form-label">Description</label>
                     <textarea name="description" rows="2" class="form-textarea @error('description') error @enderror">{{ old('description', $item->description) }}</textarea>

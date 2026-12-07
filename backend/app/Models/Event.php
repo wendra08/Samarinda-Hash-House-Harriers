@@ -56,6 +56,13 @@ class Event extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function isMajorEvent(): bool
+    {
+        $category = $this->relationLoaded('category') ? $this->category : $this->category()->first();
+
+        return strcasecmp(trim((string) ($category?->name ?? '')), 'Major Events') === 0;
+    }
+
     public function schedules()
     {
         return $this->hasMany(EventSchedule::class);

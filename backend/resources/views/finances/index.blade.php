@@ -140,15 +140,21 @@
     {{-- Stat Cards --}}
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {{-- Card 1: Saldo SH3 Siap Digunakan --}}
+        @php
+            $availableBalance = (int) $summary['sh3_available_balance'];
+            $isDeficit = $availableBalance < 0;
+        @endphp
         <div class="stat-card stagger-card" style="--stagger-delay: 60ms">
             <div class="flex items-start justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo SH3 (Siap Pakai)</p>
-                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700" data-countup="{{ (int) $summary['sh3_available_balance'] }}" data-prefix="Rp ">
-                        Rp {{ number_format($summary['sh3_available_balance'], 0, ',', '.') }}
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight {{ $isDeficit ? 'text-rose-700' : 'text-emerald-700' }}"
+                       data-countup="{{ abs($availableBalance) }}"
+                       data-prefix="{{ $isDeficit ? '-Rp ' : 'Rp ' }}">
+                        {{ $isDeficit ? '-Rp ' : 'Rp ' }}{{ number_format(abs($availableBalance), 0, ',', '.') }}
                     </p>
                 </div>
-                <div class="stat-icon bg-emerald-500/15 text-emerald-800 ring-1 ring-white/80">
+                <div class="stat-icon {{ $isDeficit ? 'bg-rose-500/15 text-rose-800' : 'bg-emerald-500/15 text-emerald-800' }} ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v8.25m0-8.25h19.5m0 0v8.25M21.75 6a.75.75 0 0 1-.75-.75V4.5m0 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 4.5m18.75 0V6m-19.5 0H3m18.75 0h.75M12 9v6m-2.25-2.25 2.25 2.25 2.25-2.25" />
                     </svg>
@@ -156,7 +162,7 @@
             </div>
             <div class="mt-4 border-t border-slate-200/60 pt-3 text-xs text-slate-500 flex justify-between items-center">
                 <span>Pemasukan - Pengeluaran</span>
-                <span class="font-semibold text-emerald-700">Kas Bersih</span>
+                <span class="font-semibold {{ $isDeficit ? 'text-rose-700' : 'text-emerald-700' }}">{{ $isDeficit ? 'Defisit Kas' : 'Kas Bersih' }}</span>
             </div>
         </div>
 

@@ -78,6 +78,36 @@ class MerchandiseController extends Controller
 
     private function prepareData(MerchandiseRequest $request, array $data): array
     {
+        $stockMode = $data['stock_mode'] ?? null;
+        $rows = $data['size_stock_rows'] ?? [];
+        unset($data['stock_mode'], $data['size_stock_rows']);
+
+        if ($stockMode === 'per_size' || ($stockMode === null && is_array($rows) && count($rows) > 0)) {
+            $sizeStocks = [];
+            foreach ($rows as $row) {
+                $label = strtoupper(trim((string) ($row['size'] ?? '')));
+                if ($label === '') {
+                    continue;
+                }
+                $qty = max(0, (int) ($row['stock'] ?? 0));
+                $sizeStocks[$label] = ($sizeStocks[$label] ?? 0) + $qty;
+            }
+
+            if ($sizeStocks !== []) {
+                $data['size_stocks'] = $sizeStocks;
+                $data['size_options'] = array_keys($sizeStocks);
+                $data['stock'] = array_sum($sizeStocks);
+
+                return $data;
+            }
+        }
+
+        if ($stockMode === 'single') {
+            $data['size_stocks'] = null;
+        }
+
+        $data['stock'] = max(0, (int) ($data['stock'] ?? 0));
+
         if (! empty($data['size_options']) && is_string($data['size_options'])) {
             $decoded = json_decode($data['size_options'], true);
 

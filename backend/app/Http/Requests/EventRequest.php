@@ -60,6 +60,10 @@ class EventRequest extends FormRequest
             'quota' => ['nullable', 'integer', 'min:1'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'member_price' => ['nullable', 'numeric', 'min:0'],
+            'payment_bank_name' => ['nullable', 'string', 'max:100'],
+            'payment_bank_custom' => ['nullable', 'string', 'max:100'],
+            'payment_account_number' => ['nullable', 'string', 'max:60'],
+            'payment_account_holder' => ['nullable', 'string', 'max:150'],
             'is_free_for_members' => ['sometimes', 'boolean'],
             'status' => ['nullable', 'in:draft,publish,ongoing,completed,cancelled'],
         ];

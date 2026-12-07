@@ -74,6 +74,13 @@
             'ok' => (bool) ($event->event_logo || $event->rundown_pdf || $event->schedules->count() > 0),
             'note' => ($event->event_logo ? 'Logo ada' : 'Tanpa logo') . ' · ' . ($event->rundown_pdf ? 'PDF Rundown ada' : ($event->schedules->count() . ' jadwal manual')),
         ];
+        $checklist[] = [
+            'label' => 'Rekening Pembayaran Event',
+            'ok' => (bool) ($event->payment_bank_name && $event->payment_account_number),
+            'note' => ($event->payment_bank_name && $event->payment_account_number)
+                ? ($event->payment_bank_name . ' · ' . $event->payment_account_number . ($event->payment_account_holder ? ' (a.n. ' . $event->payment_account_holder . ')' : ''))
+                : 'Default SH3 (Bank Mandiri · 14800 8784 6666)',
+        ];
     }
 @endphp
 

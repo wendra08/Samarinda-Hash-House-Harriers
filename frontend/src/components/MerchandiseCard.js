@@ -9,11 +9,17 @@ export default function MerchandiseCard({
     image_url,
     stock,
     sizes,
+    size_stocks = null,
+    has_size_stocks = false,
     points_required = 0,
-    isPointRedeemable = false,
+    isPointRedeemable = true,
     price_after_points = null,
 }) {
-    const isRedeemable = isPointRedeemable && points_required > 0;
+    const numericPrice = Number(price || 0);
+    const effectivePoints = Number(points_required) > 0
+        ? Number(points_required)
+        : (numericPrice > 0 ? Math.ceil(numericPrice / 1000) : 0);
+    const isRedeemable = Boolean(isPointRedeemable && effectivePoints > 0);
 
     // 🔥 Helper: normalisasi sizes ke array
     const normalizeSizes = (sizes) => {
@@ -37,6 +43,9 @@ export default function MerchandiseCard({
     };
 
     const sizeList = normalizeSizes(sizes);
+    const sizeStockEntries = has_size_stocks && size_stocks && typeof size_stocks === "object"
+        ? Object.entries(size_stocks)
+        : [];
 
     return (
         <div className="flex flex-col h-full bg-white border-2 border-neutral-normal hover:border-secondary-bg transition-colors rounded-md shadow-sm hover:shadow-md">
@@ -76,7 +85,7 @@ export default function MerchandiseCard({
                 {/* Badge "Tukar Poin" */}
                 {isRedeemable && stock > 0 && (
                     <div className="absolute top-2 left-2 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-md flex items-center gap-1 shadow-md">
-                        {points_required} Poin
+                        {effectivePoints.toLocaleString("id-ID")} Poin
                     </div>
                 )}
             </div>
@@ -88,36 +97,41 @@ export default function MerchandiseCard({
                         {name}
                     </div>
 
-                    {/* Harga */}
-                    {isRedeemable && price_after_points !== null && price_after_points < price ? (
-                        <div className="flex flex-col">
-                            <div className="text-xs text-neutral-dark line-through">
-                                Rp. {formatRupiah(price)}
-                            </div>
-                            <div className="font-bold text-secondary-bg">
-                                Rp. {formatRupiah(price_after_points)}
-                                <span className="text-xs text-neutral-dark font-normal ml-1">
-                                    (dengan poin)
-                                </span>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="font-bold text-secondary-bg">
-                            Rp. {formatRupiah(price)}
+                    {/* Harga / Poin */}
+                    <div className="font-bold text-secondary-bg flex flex-wrap items-baseline gap-1">
+                        <span>Rp {formatRupiah(numericPrice)}</span>
+                        {isRedeemable && (
+                            <>
+                                <span className="text-neutral-dark font-normal">/</span>
+                                <span className="text-amber-600">{effectivePoints.toLocaleString("id-ID")} Poin</span>
+                            </>
+                        )}
+                    </div>
+                    {isRedeemable && price_after_points !== null && Number(price_after_points) > 0 && Number(price_after_points) < numericPrice && (
+                        <div className="text-[11px] text-neutral-dark">
+                            Atau {effectivePoints.toLocaleString("id-ID")} poin + Rp {formatRupiah(price_after_points)}
                         </div>
                     )}
 
-                    {/* 🔥 Size - Pakai sizeList yang sudah dinormalisasi */}
-                    {sizeList.length > 0 && (
+                    {/* Size & Stok per Size */}
+                    {sizeStockEntries.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                            {sizeStockEntries.map(([sz, qty]) => (
+                                <span
+                                    key={sz}
+                                    className={`text-[11px] px-1.5 py-0.5 rounded font-medium ${
+                                        Number(qty) <= 0
+                                            ? "bg-red-50 text-red-500 line-through"
+                                            : "bg-neutral-light text-neutral-dark"
+                                    }`}
+                                >
+                                    {sz}: {Number(qty)}
+                                </span>
+                            ))}
+                        </div>
+                    ) : sizeList.length > 0 && (
                         <div className="text-xs text-neutral-dark">
                             Size: {sizeList.join(", ")}
-                        </div>
-                    )}
-
-                    {/* Info Poin */}
-                    {isRedeemable && stock > 0 && (
-                        <div className="mt-1 text-xs text-amber-600 font-medium">
-                            🎯 Tukar dengan {points_required} poin
                         </div>
                     )}
                 </div>
@@ -132,7 +146,7 @@ export default function MerchandiseCard({
                                 : "bg-primary-bg hover:bg-primary-bg-hover active:bg-primary-bg-active"
                         }`}
                 >
-                    {stock === 0 ? "Habis" : isRedeemable ? "Pesan dengan Poin" : "Pesan"}
+                    {stock === 0 ? "Habis" : "Pesan Sekarang"}
                 </Link>
             </div>
         </div>

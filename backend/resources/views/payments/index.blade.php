@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Payments')
-@section('subtitle', 'Manage and verify participant payments')
+@section('title', 'Pemasukan')
+@section('subtitle', 'Kelola dan verifikasi pemasukan peserta')
 
 @section('content')
 <livewire:admin-list module="payments" />

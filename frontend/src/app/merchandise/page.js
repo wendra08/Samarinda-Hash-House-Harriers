@@ -83,6 +83,8 @@ export default function MerchandisePage() {
                                             image_url={item.image_url}
                                             stock={item.stock}
                                             sizes={item.sizes}
+                                            size_stocks={item.size_stocks}
+                                            has_size_stocks={item.has_size_stocks}
                                             points_required={item.points_required}
                                             isPointRedeemable={item.isPointRedeemable}
                                             price_after_points={item.price_after_points}

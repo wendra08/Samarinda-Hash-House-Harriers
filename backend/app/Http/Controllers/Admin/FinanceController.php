@@ -32,7 +32,7 @@ class FinanceController extends Controller
 
         $summary = $this->financeService->getDashboardSummary($isAllYears ? null : (int) $year, $isAllYears);
 
-        $ledgerQuery = Sh3FinanceLedger::with('creator')
+        $ledgerQuery = Sh3FinanceLedger::regular()->with('creator')
             ->where('source_type', '!=', 'membership_forfeit');
         if (!$isAllYears) {
             $ledgerQuery->whereYear('recorded_at', (int) $year);
@@ -45,6 +45,89 @@ class FinanceController extends Controller
         $availableYears = $this->buildAvailableYears($year);
 
         return view('finances.index', compact('summary', 'ledgers', 'year', 'availableYears'));
+    }
+
+    /**
+     * Keuangan Khusus Major Event (terpisah dari kas reguler SH3)
+     */
+    public function majorEvents(Request $request)
+    {
+        $yearInput = $request->input('year');
+        $isAllYears = ($yearInput === 'all' || $yearInput === null || $yearInput === '');
+        $parsedYear = $request->integer('year');
+        $year = $isAllYears ? 'all' : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
+
+        $majorEvents = Event::whereHas('category', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['major events']))
+            ->orderByDesc('start_date')
+            ->get(['id', 'title', 'start_date', 'status', 'payment_bank_name', 'payment_account_number', 'payment_account_holder']);
+
+        $eventIdInput = $request->integer('event_id');
+        $selectedEvent = $eventIdInput > 0 ? $majorEvents->firstWhere('id', $eventIdInput) : null;
+        $selectedEventId = $selectedEvent?->id;
+
+        $summary = $this->financeService->getMajorEventSummary(
+            $selectedEventId,
+            $isAllYears ? null : (int) $year,
+            $isAllYears
+        );
+
+        $ledgerQuery = Sh3FinanceLedger::majorEvent()->with(['creator', 'event']);
+        if ($selectedEventId !== null) {
+            $ledgerQuery->where('event_id', $selectedEventId);
+        }
+        if (!$isAllYears) {
+            $ledgerQuery->whereYear('recorded_at', (int) $year);
+        }
+        $ledgers = $ledgerQuery->latest('recorded_at')->paginate(15, ['*'], 'ledger_page')->withQueryString();
+
+        $expenseQuery = Sh3Expense::majorEvent()->with(['recorder', 'event']);
+        if ($selectedEventId !== null) {
+            $expenseQuery->where('event_id', $selectedEventId);
+        }
+        if (!$isAllYears) {
+            $expenseQuery->whereYear('expense_date', (int) $year);
+        }
+        $expenses = $expenseQuery->latest('expense_date')->paginate(10, ['*'], 'expense_page')->withQueryString();
+
+        $categories = Sh3Expense::CATEGORIES;
+        $availableYears = $this->buildAvailableYears($year);
+
+        return view('finances.major-events', compact(
+            'majorEvents',
+            'selectedEvent',
+            'selectedEventId',
+            'summary',
+            'ledgers',
+            'expenses',
+            'categories',
+            'year',
+            'availableYears'
+        ));
+    }
+
+    /**
+     * Download Laporan Keuangan Major Event (.xlsx)
+     */
+    public function exportMajorEventsExcel(Request $request)
+    {
+        $yearInput = $request->input('year');
+        $isAllYears = ($yearInput === 'all' || $yearInput === null || $yearInput === '');
+        $parsedYear = $request->integer('year');
+        $year = $isAllYears ? null : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
+        $eventId = $request->integer('event_id') ?: null;
+
+        $export = $this->financeExportService->exportMajorEventClosing(
+            $eventId,
+            $year,
+            $isAllYears,
+            $request->user()?->name
+        );
+
+        return response()->download(
+            $export['path'],
+            $export['filename'],
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        )->deleteFileAfterSend(true);
     }
 
     /**
@@ -89,7 +172,7 @@ class FinanceController extends Controller
         $parsedYear = $request->integer('year');
         $year = $isAllYears ? 'all' : (($parsedYear >= 1970 && $parsedYear <= 9999) ? $parsedYear : (int) date('Y'));
 
-        $query = Sh3Expense::with(['recorder', 'event']);
+        $query = Sh3Expense::regular()->with(['recorder', 'event']);
 
         if (!$isAllYears) {
             $query->whereYear('expense_date', (int) $year);
@@ -103,10 +186,13 @@ class FinanceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $events = Event::latest('start_date')->limit(50)->get(['id', 'title']);
+        $events = Event::whereDoesntHave('category', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['major events']))
+            ->latest('start_date')
+            ->limit(50)
+            ->get(['id', 'title']);
         $categories = Sh3Expense::CATEGORIES;
 
-        $totalQuery = Sh3Expense::query();
+        $totalQuery = Sh3Expense::regular();
         if (!$isAllYears) {
             $totalQuery->whereYear('expense_date', (int) $year);
         }
@@ -152,6 +238,7 @@ class FinanceController extends Controller
     {
         $data = $request->validate([
             'category' => 'required|in:' . implode(',', array_keys(Sh3Expense::CATEGORIES)),
+            'scope' => 'nullable|in:regular,major_event',
             'amount' => 'required|integer|min:1000|max:1000000000',
             'expense_date' => 'required|date',
             'description' => 'required|string|max:1000',
@@ -164,7 +251,17 @@ class FinanceController extends Controller
         }
 
         $userId = (int) ($request->user()?->id ?? Auth::id());
-        $this->financeService->recordExpense($data, $userId);
+        $expense = $this->financeService->recordExpense($data, $userId);
+
+        if ($expense->scope === Sh3Expense::SCOPE_MAJOR_EVENT || $request->input('redirect_to') === 'major_events') {
+            $params = array_filter([
+                'event_id' => $request->input('return_event_id') ?: $expense->event_id,
+                'year' => $request->input('return_year'),
+            ], fn ($v) => $v !== null && $v !== '');
+
+            return redirect()->route('admin.finances.major-events', $params)
+                ->with('success', 'Pengeluaran Major Event berhasil dicatat ke buku kas Major Event.');
+        }
 
         return redirect()->route('admin.expenses.index')
             ->with('success', 'Pengeluaran operasional berhasil dicatat ke buku kas SH3.');
@@ -173,9 +270,11 @@ class FinanceController extends Controller
     /**
      * Hapus Pengeluaran
      */
-    public function destroyExpense(int $id)
+    public function destroyExpense(int $id, Request $request)
     {
         $expense = Sh3Expense::findOrFail($id);
+        $wasMajorEvent = $expense->scope === Sh3Expense::SCOPE_MAJOR_EVENT;
+        $eventId = $expense->event_id;
 
         // Remove receipt proof if exists
         if ($expense->receipt_proof) {
@@ -188,6 +287,16 @@ class FinanceController extends Controller
             ->delete();
 
         $expense->delete();
+
+        if ($wasMajorEvent || $request->input('redirect_to') === 'major_events') {
+            $params = array_filter([
+                'event_id' => $request->input('return_event_id') ?: $eventId,
+                'year' => $request->input('return_year'),
+            ], fn ($v) => $v !== null && $v !== '');
+
+            return redirect()->route('admin.finances.major-events', $params)
+                ->with('success', 'Data pengeluaran Major Event berhasil dihapus.');
+        }
 
         return redirect()->route('admin.expenses.index')
             ->with('success', 'Data pengeluaran berhasil dihapus.');

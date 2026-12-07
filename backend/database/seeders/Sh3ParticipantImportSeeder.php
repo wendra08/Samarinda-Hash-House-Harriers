@@ -394,6 +394,7 @@ class Sh3ParticipantImportSeeder extends Seeder
             ['timestamp' => '10/5/2026 18:24:20', 'name' => 'Aka Andhika', 'hash_id' => '1782', 'username' => 'Aka', 'password' => '121212', 'phone' => '08125810693', 'email' => 'aka.andhika8899@gmail.com'],
             ['timestamp' => '10/5/2026 18:50:18', 'name' => 'Dhonny', 'hash_id' => '4168', 'username' => 'inododon', 'password' => '126128', 'phone' => '085246874902', 'email' => 'inododon@gmail.com'],
             ['timestamp' => '10/5/2026 22:33:33', 'name' => 'Tony Gunawan', 'hash_id' => '3584', 'username' => 'tonigunawanguy68', 'password' => 'Tonygunawan68', 'phone' => '085393345359', 'email' => 'tonigunawanguy68@gmail.com'],
+            ['timestamp' => '10/5/2026 22:33:33', 'name' => 'Leny Anawati', 'hash_id' => '2822', 'username' => 'ladyboy', 'password' => 'ladyboy27', 'phone' => '082122288887', 'email' => 'leny.ana27@gmail.com'],
         ];
     }
 }

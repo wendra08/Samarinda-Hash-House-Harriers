@@ -15,6 +15,7 @@ class FinanceMemberMonitor extends Component
 
     public string $search = '';
     public string $membershipFilter = '';
+    public string $statusFilter = '';
 
     public function updatedSearch(): void
     {
@@ -26,10 +27,16 @@ class FinanceMemberMonitor extends Component
         $this->resetPage();
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function clearSearch(): void
     {
         $this->search = '';
         $this->membershipFilter = '';
+        $this->statusFilter = '';
         $this->resetPage();
     }
 
@@ -64,6 +71,18 @@ class FinanceMemberMonitor extends Component
             $query->where('membership_type', $this->membershipFilter);
         }
 
+        if ($this->statusFilter === 'active') {
+            $query->where('is_active', true)
+                ->whereNotIn('membership_type', ['none', 'non_member'])
+                ->whereDate('membership_end_date', '>=', now());
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where(function ($q) {
+                $q->where('is_active', false)
+                    ->orWhereNull('membership_end_date')
+                    ->orWhereDate('membership_end_date', '<', now());
+            });
+        }
+
         $participants = $query->orderByDesc('wallet_balance')
             ->paginate(15);
 
@@ -73,11 +92,14 @@ class FinanceMemberMonitor extends Component
             return $p;
         });
 
-        $totalActiveMembers = Participant::where('is_active', true)
+        $activeBaseQuery = Participant::where('is_active', true)
             ->where('membership_type', '!=', 'none')
             ->where('membership_type', '!=', 'non_member')
-            ->whereDate('membership_end_date', '>=', now())
-            ->count();
+            ->whereDate('membership_end_date', '>=', now());
+
+        $totalActiveMembers = (clone $activeBaseQuery)->count();
+        $activeOneYearCount = (clone $activeBaseQuery)->where('membership_type', 'tahunan')->count();
+        $activeSixMonthsCount = (clone $activeBaseQuery)->where('membership_type', 'setengah_tahun')->count();
 
         $totalFloatingWallet = (int) Participant::sum('wallet_balance');
         $totalRealizedFromMembers = (int) MembershipWalletTransaction::where('type', 'DEBIT')->sum('amount');
@@ -85,6 +107,8 @@ class FinanceMemberMonitor extends Component
         return view('livewire.finance-member-monitor', [
             'participants' => $participants,
             'totalActiveMembers' => $totalActiveMembers,
+            'activeOneYearCount' => $activeOneYearCount,
+            'activeSixMonthsCount' => $activeSixMonthsCount,
             'totalFloatingWallet' => $totalFloatingWallet,
             'totalRealizedFromMembers' => $totalRealizedFromMembers,
         ]);

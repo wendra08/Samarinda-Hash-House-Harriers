@@ -42,6 +42,10 @@
                     <p class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
                         {{ $totalActiveMembers }} Member
                     </p>
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                        <span class="rounded-full bg-emerald-100/90 px-2 py-0.5 text-emerald-800">1 Tahun: {{ $activeOneYearCount ?? 0 }}</span>
+                        <span class="rounded-full bg-amber-100/90 px-2 py-0.5 text-amber-800">6 Bulan: {{ $activeSixMonthsCount ?? 0 }}</span>
+                    </div>
                 </div>
                 <div class="stat-icon bg-teal-500/15 text-teal-800 ring-1 ring-white/80">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
@@ -74,13 +78,19 @@
                            class="rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 w-60 sm:w-72" />
                 </div>
 
+                <select wire:model.live="statusFilter" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                    <option value="">Semua Keaktifan</option>
+                    <option value="active">Aktif Saja</option>
+                    <option value="inactive">Tidak Aktif / Expired</option>
+                </select>
+
                 <select wire:model.live="membershipFilter" class="rounded-lg border-slate-300 py-1.5 px-3 text-xs text-slate-700 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
-                    <option value="">Semua Status</option>
+                    <option value="">Semua Paket</option>
                     <option value="tahunan">Member 1 Tahun</option>
                     <option value="setengah_tahun">Member 6 Bulan</option>
                 </select>
 
-                @if($search || $membershipFilter)
+                @if($search || $membershipFilter || $statusFilter)
                     <button type="button" wire:click="clearSearch" class="btn btn-secondary btn-sm text-xs py-1.5">
                         Reset
                     </button>

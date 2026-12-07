@@ -57,13 +57,20 @@ class PaymentService
                 }
             }
             if ($payment->payment_type === 'event_registration') {
+                $event = $payment->paymentable instanceof EventParticipant
+                    ? $payment->paymentable->event()->with('category')->first()
+                    : null;
+                $isMajorEvent = $event?->isMajorEvent() ?? false;
+
                 app(\App\Services\FinanceService::class)->recordInflow(
                     'event_payment',
                     (int) $payment->amount,
                     $payment->invoice_number,
-                    "Pembayaran event invoice {$payment->invoice_number} oleh {$payment->participant?->name}",
+                    ($isMajorEvent ? "Pemasukan tiket Major Event ({$event->title})" : 'Pembayaran event') . " invoice {$payment->invoice_number} oleh {$payment->participant?->name}",
                     $payment->id,
-                    $confirmedByUserId
+                    $confirmedByUserId,
+                    $isMajorEvent ? \App\Models\Sh3FinanceLedger::SCOPE_MAJOR_EVENT : \App\Models\Sh3FinanceLedger::SCOPE_REGULAR,
+                    $event?->id
                 );
             } elseif ($payment->payment_type === 'merchandise') {
                 app(\App\Services\FinanceService::class)->recordInflow(
@@ -110,7 +117,14 @@ class PaymentService
                 $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
                 $this->rewards->returnRedemption($order);
                 if ($order->payment_status !== 'cancelled') {
-                    $order->merchandise()->increment('stock', $order->quantity);
+                    $lockedMerch = \App\Models\Merchandise::lockForUpdate()->find($order->merchandise_id);
+                    if ($lockedMerch) {
+                        if ($lockedMerch->hasSizeStocks()) {
+                            $lockedMerch->adjustSizeStock((string) $order->size, (int) $order->quantity);
+                        } else {
+                            $lockedMerch->increment('stock', (int) $order->quantity);
+                        }
+                    }
                     $order->update(['payment_status'=>'cancelled']);
                 }
             }
@@ -193,7 +207,14 @@ class PaymentService
                 $order = \App\Models\MerchandiseOrder::lockForUpdate()->findOrFail($paymentable->id);
                 $this->rewards->returnRedemption($order);
                 if ($order->payment_status !== 'cancelled') {
-                    $order->merchandise()->increment('stock', $order->quantity);
+                    $lockedMerch = \App\Models\Merchandise::lockForUpdate()->find($order->merchandise_id);
+                    if ($lockedMerch) {
+                        if ($lockedMerch->hasSizeStocks()) {
+                            $lockedMerch->adjustSizeStock((string) $order->size, (int) $order->quantity);
+                        } else {
+                            $lockedMerch->increment('stock', (int) $order->quantity);
+                        }
+                    }
                     $order->update(['payment_status'=>'cancelled']);
                 }
             }

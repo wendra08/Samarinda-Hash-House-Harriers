@@ -337,13 +337,18 @@ class RewardService
             }
 
             if (($data['kind'] ?? 'money') === 'money') {
+                $contribEvent = $c->event_id ? \App\Models\Event::with('category')->find($c->event_id) : null;
+                $isMajorEvent = $contribEvent?->isMajorEvent() ?? false;
+
                 app(\App\Services\FinanceService::class)->recordInflow(
                     'sponsor_contribution',
                     (int) round((float) $c->value),
                     $c->reference,
-                    "Kontribusi sponsor uang tunai: {$sponsor->name} ({$c->reference})",
+                    ($isMajorEvent ? "Kontribusi sponsor Major Event ({$contribEvent->title})" : 'Kontribusi sponsor uang tunai') . ": {$sponsor->name} ({$c->reference})",
                     $c->id,
-                    $actor
+                    $actor,
+                    $isMajorEvent ? \App\Models\Sh3FinanceLedger::SCOPE_MAJOR_EVENT : \App\Models\Sh3FinanceLedger::SCOPE_REGULAR,
+                    $contribEvent?->id
                 );
             }
 

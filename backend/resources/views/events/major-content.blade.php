@@ -1,13 +1,55 @@
 @php
     $majorIds = $categories->where('name', 'Major Events')->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
     $runCategories = old('run_categories', isset($event) ? ($event->run_categories ?? []) : []);
+    $bankPresets = ['Bank Mandiri', 'Bank BCA', 'Bank BRI', 'Bank BNI', 'Bank BSI', 'Bankaltimtara', 'Bank CIMB Niaga', 'Bank Danamon', 'Bank Permata'];
+    $savedBank = old('payment_bank_name', ($event ?? null)?->payment_bank_name ?? '');
+    $isCustomBank = $savedBank !== '' && $savedBank !== 'other' && ! in_array($savedBank, $bankPresets, true);
+    $selectedBankOption = $isCustomBank ? 'other' : $savedBank;
+    $customBankValue = old('payment_bank_custom', $isCustomBank ? $savedBank : '');
 @endphp
-<section class="mt-8 border-t pt-6" x-data="{ rows: {{ Illuminate\Support\Js::from(array_values($runCategories)) }}, majorIds: {{ Illuminate\Support\Js::from($majorIds) }}, categoryId: '' }"
+<section class="mt-8 border-t pt-6" x-data="{ rows: {{ Illuminate\Support\Js::from(array_values($runCategories)) }}, majorIds: {{ Illuminate\Support\Js::from($majorIds) }}, categoryId: '', selectedBank: {{ Illuminate\Support\Js::from($selectedBankOption) }} }"
     x-init="categoryId = document.getElementById('category_id').value"
     @change.window="if ($event.target.id === 'category_id') categoryId = $event.target.value"
     x-show="majorIds.includes(categoryId)">
     <h2 class="text-xl font-semibold">Konten Halaman Major Event</h2>
     <p class="text-sm text-gray-500 my-3">Dikelola Organizer / Admin Full Access. Sponsor dihubungkan ke event melalui menu Sponsor oleh Admin Sponsor.</p>
+
+    {{-- Rekening Pembayaran Khusus Major Event --}}
+    <div class="mb-6 rounded-xl border border-amber-200/80 bg-amber-50/40 p-5">
+        <h3 class="text-base font-semibold text-slate-900">Rekening Pembayaran Major Event</h3>
+        <p class="text-xs text-slate-600 mt-1 mb-4">Pilih bank dan masukkan nomor rekening tujuan transfer peserta untuk Major Event ini. Informasi ini akan tampil langsung pada halaman Major Event &amp; formulir pendaftaran.</p>
+        <div class="grid md:grid-cols-2 gap-4">
+            <div class="form-group">
+                <label class="form-label" for="payment_bank_name">Pilih Bank / Rekening</label>
+                <select id="payment_bank_name" name="payment_bank_name" x-model="selectedBank" class="form-select @error('payment_bank_name') error @enderror">
+                    <option value="">-- Gunakan Rekening Default SH3 (Bank Mandiri) --</option>
+                    @foreach($bankPresets as $bank)
+                        <option value="{{ $bank }}" @selected($selectedBankOption === $bank)>{{ $bank }}</option>
+                    @endforeach
+                    <option value="other" @selected($selectedBankOption === 'other')>Bank Lainnya (Ketik Sendiri)...</option>
+                </select>
+                @error('payment_bank_name')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="form-group" x-show="selectedBank === 'other'" x-cloak>
+                <label class="form-label" for="payment_bank_custom">Nama Bank Lainnya</label>
+                <input type="text" id="payment_bank_custom" name="payment_bank_custom" value="{{ $customBankValue }}" maxlength="100" placeholder="cth: Bank Mega / SeaBank" class="form-input @error('payment_bank_custom') error @enderror">
+                @error('payment_bank_custom')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="payment_account_number">Nomor Rekening</label>
+                <input type="text" id="payment_account_number" name="payment_account_number" value="{{ old('payment_account_number', ($event ?? null)?->payment_account_number ?? '') }}" maxlength="60" placeholder="cth: 14800 8784 6666" class="form-input @error('payment_account_number') error @enderror">
+                @error('payment_account_number')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="payment_account_holder">Atas Nama Rekening (opsional)</label>
+                <input type="text" id="payment_account_holder" name="payment_account_holder" value="{{ old('payment_account_holder', ($event ?? null)?->payment_account_holder ?? '') }}" maxlength="150" placeholder="Default: Perkumpulan Samarinda Hidup Hutan Hijau" class="form-input @error('payment_account_holder') error @enderror">
+                @error('payment_account_holder')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+        </div>
+    </div>
     <div class="grid md:grid-cols-2 gap-5">
         <div class="form-group">
             <label class="form-label" for="event_logo">Logo acara (kanan halaman utama)</label>

@@ -20,7 +20,7 @@
         this.$wire.navigate(query);
     }
 }" x-on:click="follow($event)" x-on:submit="filter($event)">
-    @if(!in_array($module, ['membership-plans', 'rewards', 'sponsor-contributions'], true))
+    @if(!in_array($module, \App\Livewire\AdminList::NO_SEARCH_MODULES, true))
     <div class="card mb-5 p-4" role="search" aria-label="Pencarian daftar">
         <label for="admin-list-search-{{ $module }}" class="mb-2 block text-sm font-semibold">Cari di daftar ini</label>
         <div class="flex flex-wrap items-center gap-3">

@@ -16,6 +16,16 @@ class MembershipHistoryRepository extends BaseRepository
     {
         $query = $this->model->with(['participant', 'plan']);
 
+        $status = request()->query('status');
+        if (is_string($status) && in_array($status, ['active', 'pending', 'expired', 'cancelled'], true)) {
+            $query->where('status', $status);
+        }
+
+        $plan = request()->query('plan');
+        if (is_string($plan) && trim($plan) !== '') {
+            $query->where('membership_type', trim($plan));
+        }
+
         \App\Support\AdminSearch::apply($query);
         Sort::apply($query, ['membership_type', 'start_date', 'end_date', 'price', 'status', 'created_at'], 'created_at', 'desc');
 

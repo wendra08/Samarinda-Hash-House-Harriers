@@ -25,8 +25,22 @@
                 <tr>
                     <td>{{ $merchandise->firstItem() + $loop->index }}</td>
                     <td class="font-medium text-gray-900 dark:text-gray-100">{{ $item->name }}</td>
-                    <td>Rp {{ number_format($item->price, 0, ',', '.') }}</td>
-                    <td>{{ $item->stock }}</td>
+                    <td>
+                        <div class="font-semibold text-slate-900">Rp {{ number_format($item->price, 0, ',', '.') }}</div>
+                        <div class="text-xs font-medium text-amber-700">{{ number_format($item->effectivePointsRequired(), 0, ',', '.') }} Poin</div>
+                    </td>
+                    <td>
+                        <div class="font-semibold text-slate-900">{{ $item->stock }} pcs</div>
+                        @if($item->hasSizeStocks())
+                            <div class="mt-1 flex flex-wrap gap-1">
+                                @foreach($item->size_stocks as $sz => $qty)
+                                    <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold {{ (int) $qty === 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700' }}">
+                                        {{ $sz }}: {{ (int) $qty }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
+                    </td>
                     <td>
                         @php
                             $cls = $item->status === 'available' ? 'badge-success' : ($item->status === 'sold_out' ? 'badge-danger' : 'badge-secondary');

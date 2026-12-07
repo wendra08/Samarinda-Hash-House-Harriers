@@ -10,6 +10,10 @@ class Sh3Expense extends Model
 {
     use HasFactory;
 
+    public const SCOPE_REGULAR = 'regular';
+
+    public const SCOPE_MAJOR_EVENT = 'major_event';
+
     public const CATEGORIES = [
         'operasional' => 'Operasional & Kesekretariatan',
         'konsumsi' => 'Konsumsi & On-On',
@@ -40,6 +44,16 @@ class Sh3Expense extends Model
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    public function scopeRegular($query)
+    {
+        return $query->where('scope', self::SCOPE_REGULAR);
+    }
+
+    public function scopeMajorEvent($query)
+    {
+        return $query->where('scope', self::SCOPE_MAJOR_EVENT);
     }
 
     public function categoryLabel(): string
