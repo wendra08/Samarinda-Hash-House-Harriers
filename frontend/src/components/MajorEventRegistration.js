@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { useAuth } from '@/src/contexts/AuthContext';
 import api from '@/src/services/api';
 import { saveRegistrationReceipt, importLegacyReceipt } from '@/src/lib/registrationReceipts.mjs';
@@ -25,6 +26,7 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     const [previousContact, setPreviousContact] = useState(null);
     const [guestToken, setGuestToken] = useState('');
     const [needsProof, setNeedsProof] = useState(false);
+    const [qrState, setQrState] = useState({ code: '', url: '' });
     const memberAccount = isLoggedIn && user?.role === 'participant';
     const member = memberAccount && !forOther;
     const receiptKey = `sh3-major-receipt-${event.id}`;
@@ -60,9 +62,107 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
                 const last = stored[stored.length - 1];
                 setResult(last.result); setActiveReceipt(last);
             }
+
+            // Refresh any pending guest / "daftarkan orang lain" receipts in the background
+            const pendingGuests = stored.filter(
+                entry => entry?.type !== 'member' && entry?.email && entry?.token && entry?.result?.payment_status === 'pending'
+            );
+            if (pendingGuests.length && active) {
+                let updatedList = stored;
+                for (const entry of pendingGuests) {
+                    try {
+                        const { data } = await api.post(`/major-events/${event.id}/guest-status`, {
+                            email: entry.email,
+                            guest_access_token: entry.token,
+                        });
+                        const refreshed = data.data;
+                        updatedList = saveRegistrationReceipt(updatedList, { ...entry, result: refreshed });
+                    } catch { /* Keep existing receipt if offline or unreachable. */ }
+                }
+                if (active) {
+                    setReceipts(updatedList);
+                    writeLocal(historyKey, updatedList);
+                    if (!memberAccount && updatedList.length) {
+                        const latestEntry = updatedList[updatedList.length - 1];
+                        setResult(latestEntry.result);
+                        setActiveReceipt(latestEntry);
+                    }
+                }
+            }
         });
         return () => { active = false; };
     }, [authLoading, memberAccount, event.id, event.title, historyKey, receiptKey, user?.id, user?.name]);
+
+    // Generate QR Code image whenever a confirmed receipt with ticket_code/qr_code is shown
+    const activeTicketCode = result && ['confirmed', 'paid', 'free'].includes(result.payment_status)
+        ? (result.ticket_code || result.qr_code || '')
+        : '';
+    const qrDataUrl = activeTicketCode && qrState.code === activeTicketCode ? qrState.url : '';
+
+    useEffect(() => {
+        if (!activeTicketCode) return;
+        let cancelled = false;
+        QRCode.toDataURL(activeTicketCode, {
+            width: 300,
+            margin: 2,
+            color: { dark: '#000000', light: '#ffffff' },
+        })
+            .then(url => { if (!cancelled) setQrState({ code: activeTicketCode, url }); })
+            .catch(() => { if (!cancelled) setQrState({ code: activeTicketCode, url: '' }); });
+        return () => { cancelled = true; };
+    }, [activeTicketCode]);
+
+    // Auto-poll payment status while viewing a pending receipt (member or guest / "daftarkan orang lain")
+    useEffect(() => {
+        if (!result || result.payment_status !== 'pending' || !activeReceipt) return;
+        let cancelled = false;
+        const poll = async () => {
+            try {
+                if (activeReceipt.type === 'member') {
+                    const { data } = await api.get('/my-events');
+                    const order = data.data?.find(item => item.id === event.id)?.order;
+                    if (!order || cancelled) return;
+                    const nextStatus = order.payment_status || order.status;
+                    if (nextStatus !== 'pending') {
+                        const updated = {
+                            ...result,
+                            payment_status: nextStatus,
+                            ticket_code: order.ticket_code || order.qr_code,
+                            qr_code: order.qr_code || order.ticket_code,
+                            amount: order.amount,
+                            invoice_number: order.invoice_number,
+                        };
+                        setOwnReceipt(updated);
+                        setResult(updated);
+                        setActiveReceipt({ type: 'member', result: updated });
+                    }
+                } else if (activeReceipt.email && activeReceipt.token) {
+                    const { data } = await api.post(`/major-events/${event.id}/guest-status`, {
+                        email: activeReceipt.email,
+                        guest_access_token: activeReceipt.token,
+                    });
+                    const refreshed = data.data;
+                    if (!refreshed || cancelled) return;
+                    if (refreshed.payment_status !== 'pending') {
+                        const updatedEntry = { ...activeReceipt, result: refreshed };
+                        const latest = readLocal(historyKey, []);
+                        const nextList = saveRegistrationReceipt(Array.isArray(latest) ? latest : [], updatedEntry);
+                        setReceipts(nextList);
+                        writeLocal(historyKey, nextList);
+                        setActiveReceipt(updatedEntry);
+                        setResult(refreshed);
+                    }
+                }
+            } catch { /* Silent polling retry */ }
+        };
+        const intervalId = setInterval(poll, 5000);
+        const timeoutId = setTimeout(() => clearInterval(intervalId), 300000);
+        return () => {
+            cancelled = true;
+            clearInterval(intervalId);
+            clearTimeout(timeoutId);
+        };
+    }, [result, activeReceipt, event.id, historyKey]);
 
     function saveReceipt(entry) {
         const latest = readLocal(historyKey, receipts);
@@ -164,15 +264,28 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
 
     function downloadReceipt() {
         const confirmed = ['confirmed', 'paid', 'free'].includes(result.payment_status);
-        const content = `${result.event_title}\nPeserta: ${result.participant_name}\nNo. Hash: ${result.hash_number || "-"}\nKomunitas: ${result.community || "-"}\nKategori lari: ${result.run_category || "-"}\nNomor pendaftaran: ${result.event_participant_id || '-'}\nInvoice: ${result.invoice_number || '-'}\nStatus: ${result.payment_status}\nBiaya: ${money(result.amount)}\n${confirmed ? `Kode tiket: ${result.ticket_code || '-'}` : 'Menunggu konfirmasi panitia. Ini bukan tiket aktif.'}`;
+        const ticket = result.ticket_code || result.qr_code;
+        const content = `${result.event_title}\nPeserta: ${result.participant_name}\nNo. Hash: ${result.hash_number || "-"}\nKomunitas: ${result.community || "-"}\nKategori lari: ${result.run_category || "-"}\nNomor pendaftaran: ${result.event_participant_id || '-'}\nInvoice: ${result.invoice_number || '-'}\nStatus: ${result.payment_status}\nBiaya: ${money(result.amount)}\n${confirmed ? `Kode tiket: ${ticket || '-'}` : 'Menunggu konfirmasi panitia. Ini bukan tiket aktif.'}`;
         const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
         const link = document.createElement('a'); link.href = url; link.download = `pendaftaran-${event.id}-${result.event_participant_id}.txt`; link.click(); URL.revokeObjectURL(url);
     }
 
+    function downloadQrCode() {
+        if (!qrDataUrl || !activeTicketCode) return;
+        const safeName = String(result?.participant_name || 'peserta')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+        const link = document.createElement('a');
+        link.href = qrDataUrl;
+        link.download = `tiket-${activeTicketCode}-${safeName || 'peserta'}.png`;
+        link.click();
+    }
+
     const [copiedBank, setCopiedBank] = useState(false);
-    const bankName = event.payment_bank_name || 'Bank Mandiri';
-    const bankNumber = event.payment_account_number || '14800 8784 6666';
-    const bankHolder = event.payment_account_holder || 'Perkumpulan Samarinda Hidup Hutan Hijau';
+    const bankName = event.payment_bank_name || 'Bank BRI';
+    const bankNumber = event.payment_account_number || '206901666666565';
+    const bankHolder = event.payment_account_holder || 'Samarinda Hidup Hutan Hijau';
 
     function copyBankNumber() {
         const clean = String(bankNumber).replace(/\s+/g, '');
@@ -189,7 +302,43 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     function renderContent() {
     if (result) {
         const confirmed = ['confirmed', 'paid', 'free'].includes(result.payment_status);
-        return <div ref={receiptPanelRef} tabIndex={-1} aria-label="Bukti pendaftaran" className="major-success major-receipt-panel"><h3>{confirmed ? 'Pendaftaran terkonfirmasi. On-On!' : result.payment_status === 'pending' ? 'Pendaftaran diterima.' : 'Status pendaftaran'}</h3><p>{result.participant_name} · {result.event_title}</p><p>No. Hash: <strong>{result.hash_number || "-"}</strong> &middot; Komunitas: <strong>{result.community || "-"}</strong></p><p>Kategori lari: <strong>{result.run_category || "-"}</strong></p><p><a className="major-btn ghost major-account-toggle" href={`/major-events/${event.id}/entries`}>Lihat Entry List <span aria-hidden="true">&rarr;</span></a></p><p>Status: <strong>{result.payment_status}</strong> · Biaya: {money(result.amount)}</p>{result.invoice_number && <p>Invoice: {result.invoice_number}</p>}{confirmed && result.ticket_code ? <p className="major-receipt">Kode tiket: <strong>{result.ticket_code}</strong></p> : <p>Pembayaran akan diperiksa panitia. Simpan bukti pendaftaran ini dan cek status secara berkala. Tiket aktif setelah pembayaran dikonfirmasi.</p>}<div className="major-actions"><button className="major-btn ghost major-account-toggle" disabled={busy} onClick={() => startRegistration(true)}>Daftarkan Peserta Lain</button><button className="major-btn" onClick={downloadReceipt}>Simpan Bukti Pendaftaran</button><button className="major-btn ghost" disabled={busy} onClick={refreshStatus}>{busy ? 'Memeriksa...' : 'Cek Status'}</button></div>{error && <p role="alert" className="major-error">{error}</p>}</div>;
+        const ticketCode = result.ticket_code || result.qr_code;
+        return <div ref={receiptPanelRef} tabIndex={-1} aria-label="Bukti pendaftaran" className="major-success major-receipt-panel">
+            <h3>{confirmed ? 'Pendaftaran terkonfirmasi. On-On!' : result.payment_status === 'pending' ? 'Pendaftaran diterima.' : 'Status pendaftaran'}</h3>
+            <p>{result.participant_name} · {result.event_title}</p>
+            <p>No. Hash: <strong>{result.hash_number || "-"}</strong> &middot; Komunitas: <strong>{result.community || "-"}</strong></p>
+            <p>Kategori lari: <strong>{result.run_category || "-"}</strong></p>
+            <p><a className="major-btn ghost major-account-toggle" href={`/major-events/${event.id}/entries`}>Lihat Entry List <span aria-hidden="true">&rarr;</span></a></p>
+            <p>Status: <strong>{result.payment_status}</strong> · Biaya: {money(result.amount)}</p>
+            {result.invoice_number && <p>Invoice: {result.invoice_number}</p>}
+            {confirmed && ticketCode ? (
+                <div className="major-qr-ticket">
+                    <span className="major-qr-badge">QR Code Tiket Aktif</span>
+                    <div className="major-qr-frame">
+                        {qrDataUrl ? (
+                            <img src={qrDataUrl} alt={`QR Code tiket ${result.participant_name}`} className="major-qr-image" />
+                        ) : (
+                            <p className="major-muted">Menyiapkan QR Code...</p>
+                        )}
+                    </div>
+                    <p className="major-receipt">Kode tiket: <strong>{ticketCode}</strong></p>
+                    <p className="major-qr-hint">Tunjukkan QR Code ini kepada panitia saat check-in di lokasi event.</p>
+                    {qrDataUrl && (
+                        <button type="button" className="major-btn" onClick={downloadQrCode}>
+                            Download QR Code
+                        </button>
+                    )}
+                </div>
+            ) : (
+                <p>Pembayaran akan diperiksa panitia. Simpan bukti pendaftaran ini dan cek status secara berkala. QR Code tiket aktif otomatis setelah pembayaran dikonfirmasi.</p>
+            )}
+            <div className="major-actions">
+                <button className="major-btn ghost major-account-toggle" disabled={busy} onClick={() => startRegistration(true)}>Daftarkan Peserta Lain</button>
+                <button className="major-btn ghost" onClick={downloadReceipt}>Simpan Bukti Pendaftaran</button>
+                <button className="major-btn ghost" disabled={busy} onClick={refreshStatus}>{busy ? 'Memeriksa...' : 'Cek Status'}</button>
+            </div>
+            {error && <p role="alert" className="major-error">{error}</p>}
+        </div>;
     }
     if (closedReason) return <div className="major-panel" role="status"><h3>{closedReason[0]}</h3><p>{closedReason[1]}</p></div>;
 
@@ -246,6 +395,6 @@ export default function MajorEventRegistration({ event, onRegistered, selectedCa
     return <>
         {memberAccount && <div className="major-actions major-registration-modes"><button className="major-btn ghost major-account-toggle" aria-pressed={!forOther} disabled={busy} onClick={() => startRegistration(false)}>Daftar untuk saya</button><button className="major-btn ghost major-account-toggle" aria-pressed={forOther} disabled={busy} onClick={() => startRegistration(true)}>Daftarkan orang lain</button></div>}
         {renderContent()}
-        {!!deviceReceipts.length && <section className="major-panel major-device-history"><h3>Pendaftaran di perangkat ini</h3><p className="major-muted">Bukti peserta umum tersimpan di browser ini. Simpan bukti masing-masing sebelum menghapus data browser.</p><div className="major-table-scroll"><table className="major-entry-table"><thead><tr><th>Peserta</th><th>Kategori</th><th>Status</th><th>Bukti</th></tr></thead><tbody>{deviceReceipts.map(entry => <tr key={entry.result.event_participant_id}><td>{entry.result.participant_name}</td><td>{entry.result.run_category || '-'}</td><td>{entry.result.payment_status}</td><td><button className="major-btn ghost major-account-toggle" type="button" aria-label={`Lihat bukti pendaftaran ${entry.result.participant_name}`} disabled={busy} onClick={() => viewReceipt(entry)}>Lihat Bukti</button></td></tr>)}</tbody></table></div></section>}
+        {!!deviceReceipts.length && <section className="major-panel major-device-history"><h3>Pendaftaran di perangkat ini</h3><p className="major-muted">Bukti &amp; QR Code peserta umum / peserta lain tersimpan di browser ini. Simpan QR Code masing-masing sebelum menghapus data browser.</p><div className="major-table-scroll"><table className="major-entry-table"><thead><tr><th>Peserta</th><th>Kategori</th><th>Status</th><th>Tiket &amp; QR</th></tr></thead><tbody>{deviceReceipts.map(entry => { const isEntryConfirmed = ['confirmed', 'paid', 'free'].includes(entry.result.payment_status); return <tr key={entry.result.event_participant_id}><td>{entry.result.participant_name}</td><td>{entry.result.run_category || '-'}</td><td>{entry.result.payment_status}</td><td><button className="major-btn ghost major-account-toggle" type="button" aria-label={`Lihat bukti dan QR pendaftaran ${entry.result.participant_name}`} disabled={busy} onClick={() => viewReceipt(entry)}>{isEntryConfirmed ? 'Lihat QR & Bukti' : 'Lihat Bukti'}</button></td></tr>; })}</tbody></table></div></section>}
     </>;
 }

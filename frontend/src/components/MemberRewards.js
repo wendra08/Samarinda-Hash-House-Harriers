@@ -146,7 +146,7 @@ export default function MemberRewards() {
                                 <div className="text-right">
                                     <p className="text-xs uppercase tracking-wider text-white/80 font-medium">Akumulasi Poin</p>
                                     <div className="flex items-baseline justify-end gap-1">
-                                        <span className="text-3xl sm:text-4xl font-extrabold tracking-tight">{data.tier_points}</span>
+                                        <span className="text-3xl sm:text-4xl font-extrabold tracking-tight">{data.balance}</span>
                                         <span className="text-sm font-medium text-white/80">PTS</span>
                                     </div>
                                 </div>
@@ -214,7 +214,7 @@ export default function MemberRewards() {
 
                             {/* Footer helper notes */}
                             <div className="flex flex-wrap items-center justify-between text-xs text-white/75 gap-2 pt-1 border-t border-white/10">
-                                <span>*Tier dihitung dari akumulasi seumur hidup ({data.tier_points} poin) &amp; tidak akan turun saat belanja merchandise.</span>
+                                <span>*Poin mengikuti saldo belanja ({data.balance} poin); tier tetap bertahan dari total perolehan ({data.tier_points} poin) &amp; tidak akan turun saat belanja merchandise.</span>
                                 <span>Rp{Number(data.rupiah_per_point).toLocaleString('id-ID')} = 1 poin</span>
                             </div>
                         </div>

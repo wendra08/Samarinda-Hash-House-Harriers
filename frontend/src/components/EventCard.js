@@ -59,7 +59,7 @@ export default function EventCard({
     quota > 0;
 
   return (
-    <article className="@container group relative flex flex-col justify-between h-full w-full overflow-hidden rounded-2xl bg-[#fffdf8] border border-primary-normal/25 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary-normal/60 transition-all duration-300 has-[a.card-link:focus-visible]:ring-2 has-[a.card-link:focus-visible]:ring-secondary-bg has-[a.card-link:focus-visible]:ring-offset-2">
+    <article className="@container group relative flex flex-col justify-between h-full w-full overflow-hidden rounded-2xl bg-tertiary-light border border-primary-normal/30 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary-normal/60 transition-all duration-300 has-[a.card-link:focus-visible]:ring-2 has-[a.card-link:focus-visible]:ring-secondary-bg has-[a.card-link:focus-visible]:ring-offset-2">
       {/* 1. Media Region */}
       <div className="relative w-full aspect-16/10 overflow-hidden bg-tertiary-light">
         <Image
@@ -73,7 +73,7 @@ export default function EventCard({
         <div className="absolute inset-0 bg-linear-to-t from-black/55 via-black/10 to-transparent pointer-events-none" />
 
         {/* Date Stamp Badge */}
-        <div className="absolute top-3 left-3 flex flex-col items-center justify-center min-w-14 px-2.5 py-1.5 rounded-xl bg-[#fffdf8]/95 backdrop-blur-xs border border-primary-normal/30 shadow-sm text-center leading-none">
+        <div className="absolute top-3 left-3 flex flex-col items-center justify-center min-w-14 px-2.5 py-1.5 rounded-xl bg-primary-light/95 backdrop-blur-xs border border-primary-normal/30 shadow-sm text-center leading-none">
           <span className="text-[10px] font-bold tracking-wider uppercase text-primary-dark">
             {schedule.dayShort}
           </span>
@@ -101,7 +101,7 @@ export default function EventCard({
               Gratis
             </span>
           ) : numericPrice > 0 ? (
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#fffdf8]/95 text-primary-darker border border-primary-normal/30 shadow-sm lining-nums">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary-light/95 text-primary-darker border border-primary-normal/30 shadow-sm lining-nums">
               Rp {formatRupiah(numericPrice)}
             </span>
           ) : null}

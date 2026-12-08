@@ -206,6 +206,12 @@ class EventController extends Controller
 
         $data = $registrations->map(function (EventParticipant $ep) {
             $event = $ep->event;
+            $isConfirmed = $ep->payment_status === 'confirmed';
+            if ($isConfirmed && empty($ep->qr_code)) {
+                app(\App\Services\QRCodeService::class)->generate($ep);
+                $ep->refresh();
+            }
+            $confirmedQr = $isConfirmed ? $ep->qr_code : null;
 
             return [
                 'id' => $event->id,
@@ -225,6 +231,7 @@ class EventController extends Controller
                 'order' => [
                     'id' => $ep->id,
                     'status' => $this->orderStatus($ep),
+                    'payment_status' => $ep->payment_status,
                     'registration_type' => $ep->registration_type,
                     'amount' => $ep->amount,
                     'wallet_deducted' => (int) ($ep->wallet_deducted ?? 0),
@@ -233,9 +240,10 @@ class EventController extends Controller
                     'community' => $ep->community,
                     'run_category' => $ep->run_category_name,
                     'invoice_number' => $ep->payment?->invoice_number,
-                    'ticket_code' => $ep->qr_code,
+                    'ticket_code' => $confirmedQr,
+                    'qr_code' => $confirmedQr,
                     'attendance' => [
-                        'qr_code' => $ep->qr_code,
+                        'qr_code' => $confirmedQr,
                     ],
                 ],
             ];

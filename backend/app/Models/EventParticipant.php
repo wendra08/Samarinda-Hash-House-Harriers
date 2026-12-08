@@ -46,6 +46,10 @@ class EventParticipant extends Model
     public function markAsPaid(): void
     {
         $this->update(['payment_status' => 'confirmed']);
+
+        if (empty($this->qr_code)) {
+            app(\App\Services\QRCodeService::class)->generate($this);
+        }
     }
 
     public function markAsRejected(): void

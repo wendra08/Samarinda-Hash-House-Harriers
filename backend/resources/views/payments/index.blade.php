@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
 @section('title', 'Pemasukan')
-@section('subtitle', 'Kelola dan verifikasi pemasukan peserta')
+@section('subtitle', 'Kelola pemasukan reguler, potongan membership untuk pendaftaran event, dan rekap mingguan (Senin – Minggu)')
 
 @section('content')
-<livewire:admin-list module="payments" />
+<livewire:admin-payments-inflow />
 @endsection

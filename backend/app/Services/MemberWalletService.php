@@ -529,6 +529,31 @@ class MemberWalletService
     }
 
     /**
+     * Ensure an active Membership participant is enrolled in a Weekly Run event
+     * when scanning their Profile QR (Point 12), even if the Sunday cron has not yet run.
+     */
+    public function ensureActiveMembershipWeeklyEnrollment(Event $event, Participant $participant): ?EventParticipant
+    {
+        if ($this->isMajorEvent($event) || ! $participant->isMembershipActive()) {
+            return null;
+        }
+
+        // Catch up any due Sunday deductions first (idempotent)
+        $this->processWeeklySundayDeductions();
+
+        $existing = EventParticipant::where('event_id', $event->id)
+            ->where('participant_id', $participant->id)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        // Active membership on a Weekly Run: auto-enroll using their membership benefit
+        return $this->ensureWeeklyEventParticipant($event, $participant, 0);
+    }
+
+    /**
      * Restore any MembershipHistory and Participant end_date that was truncated to Dec 31
      * instead of its full 12-month / 6-month normal_end_date.
      */

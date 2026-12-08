@@ -46,25 +46,52 @@ class QRCodeService
      * Decode a scanned QR string.
      *
      * Returns one of:
-     *  - ['qr_code' => 'SH3-...']            -> new ticket format
-     *  - ['hash_id' => '3950', 'status' => 'member']     -> legacy member
-     *  - ['hash_id' => 'NM0001', 'status' => 'non_member'] -> legacy non-member
-     *  - null                                  -> unrecognized
+     *  - ['type' => 'ticket', 'qr_code' => 'SH3-...', 'event_id' => 8]  -> event-scoped ticket QR
+     *  - ['type' => 'profile', 'hash_id' => '4300', 'status' => 'member', 'name' => ?string]
+     *  - ['type' => 'profile', 'hash_id' => 'NM 4301', 'status' => 'non_member', 'name' => ?string]
+     *  - null -> unrecognized
      */
     public function decode(string $qrData): ?array
     {
         $qrData = trim($qrData);
-
-        if (preg_match('/^SH3-\d+-\d{2}-[A-Z0-9]{6}$/', $qrData)) {
-            return ['qr_code' => $qrData];
+        if ($qrData === '') {
+            return null;
         }
 
-        if (preg_match('/^\d{4,}$/', $qrData)) {
-            return ['hash_id' => $qrData, 'status' => 'member'];
+        // 1. Event-scoped Ticket QR: SH3-{eventId}-{yy}-{6-char}
+        if (preg_match('/^SH3-(\d+)-\d{2}-[A-Z0-9]{6}$/i', $qrData, $matches)) {
+            return [
+                'type' => 'ticket',
+                'qr_code' => strtoupper($qrData),
+                'event_id' => (int) $matches[1],
+            ];
         }
 
-        if (preg_match('/^NM\s*\d{4,}$/i', $qrData)) {
-            return ['hash_id' => strtoupper(preg_replace('/\s+/', ' ', $qrData)), 'status' => 'non_member'];
+        // 2. Profile QR from Frontend: "{hashId}|{name}" (e.g. "4300|Wendra", "NM 4301|Cohan Luchas")
+        $rawCode = $qrData;
+        $embeddedName = null;
+        if (str_contains($qrData, '|')) {
+            [$left, $right] = explode('|', $qrData, 2);
+            $rawCode = trim($left);
+            $embeddedName = trim($right) !== '' ? trim($right) : null;
+        }
+
+        if (preg_match('/^\d+$/', $rawCode)) {
+            return [
+                'type' => 'profile',
+                'hash_id' => $rawCode,
+                'status' => 'member',
+                'name' => $embeddedName,
+            ];
+        }
+
+        if (preg_match('/^NM\s*\d+$/i', $rawCode)) {
+            return [
+                'type' => 'profile',
+                'hash_id' => strtoupper(preg_replace('/\s+/', ' ', $rawCode)),
+                'status' => 'non_member',
+                'name' => $embeddedName,
+            ];
         }
 
         return null;

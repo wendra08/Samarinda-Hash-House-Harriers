@@ -270,7 +270,7 @@
                                                                     <span class="text-slate-400">-</span>
                                                                 @elseif($isManualReg && $linkedEvent)
                                                                     <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200">
-                                                                        Daftar Mandiri (Skip Auto Minggu)
+                                                                        Daftar Mandiri
                                                                     </span>
                                                                 @else
                                                                     <span class="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 border border-purple-200">

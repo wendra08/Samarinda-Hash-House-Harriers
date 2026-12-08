@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\SponsorContributionController;
 use App\Http\Controllers\Admin\SponsorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\RoleMiddleware;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/public/major-events/{id}/entries', function (int $id) {
@@ -27,7 +28,7 @@ Route::get('/public/major-events/{id}/entries', function (int $id) {
 })->whereNumber('id');
 
 Route::get('/', function () {
-    if (auth()->check()) {
+    if (Auth::check()) {
         return redirect('/admin/dashboard');
     }
 
@@ -120,12 +121,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/finances', [FinanceController::class, 'index'])->name('finances.index');
             Route::get('/finances/export', [FinanceController::class, 'exportExcel'])->name('finances.export');
             Route::get('/finances/major-events', [FinanceController::class, 'majorEvents'])->name('finances.major-events');
+            Route::get('/finances/major-events/payments', [FinanceController::class, 'majorEventPayments'])->name('finances.major-events.payments');
             Route::get('/finances/major-events/export', [FinanceController::class, 'exportMajorEventsExcel'])->name('finances.major-events.export');
             Route::get('/finances/expenses', [FinanceController::class, 'expenses'])->name('expenses.index');
             Route::post('/finances/expenses', [FinanceController::class, 'storeExpense'])->name('expenses.store');
             Route::delete('/finances/expenses/{id}', [FinanceController::class, 'destroyExpense'])->name('expenses.destroy');
 
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/export', [PaymentController::class, 'export'])->name('payments.export');
             Route::get('/payments/{id}', [PaymentController::class, 'show'])->name('payments.show');
             Route::put('/payments/{id}/confirm', [PaymentController::class, 'confirm'])->name('payments.confirm');
             Route::put('/payments/{id}/reject', [PaymentController::class, 'reject'])->name('payments.reject');
@@ -137,6 +140,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/attendance/report', [AttendanceController::class, 'report'])->name('attendance.report');
             Route::get('/attendance/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
             Route::post('/attendance/scan', [AttendanceController::class, 'processScan'])->name('attendance.scan.process');
+            Route::post('/attendance/scan/ots-member', [AttendanceController::class, 'otsMemberCheckIn'])->name('attendance.scan.ots-member');
             Route::post('/attendance/event-participant/{id}/generate-qr', [AttendanceController::class, 'generateQr'])->name('attendance.generate-qr');
             Route::post('/attendance/{id}/invalidate', [AttendanceController::class, 'invalidate'])->name('attendance.invalidate');
         });

@@ -56,11 +56,16 @@ class EventController extends Controller
             $data['payment_account_number'] = null;
             $data['payment_account_holder'] = null;
         } else {
-            if (($data['payment_bank_name'] ?? '') === 'other') {
-                $data['payment_bank_name'] = trim((string) ($data['payment_bank_custom'] ?? '')) ?: null;
+            $bankName = trim((string) ($data['payment_bank_name'] ?? ''));
+            if (str_contains(strtolower($bankName), 'mandiri')) {
+                $data['payment_bank_name'] = 'Bank Mandiri';
+                $data['payment_account_number'] = '14800 8784 6666';
+                $data['payment_account_holder'] = 'Perkumpulan Samarinda Hidup Hutan Hijau';
+            } else {
+                $data['payment_bank_name'] = 'Bank BRI';
+                $data['payment_account_number'] = '206901666666565';
+                $data['payment_account_holder'] = 'Samarinda Hidup Hutan Hijau';
             }
-            $data['payment_account_number'] = isset($data['payment_account_number']) ? (trim((string) $data['payment_account_number']) ?: null) : null;
-            $data['payment_account_holder'] = isset($data['payment_account_holder']) ? (trim((string) $data['payment_account_holder']) ?: null) : null;
         }
         unset($data['payment_bank_custom']);
 
@@ -127,11 +132,16 @@ class EventController extends Controller
             $data['payment_account_number'] = null;
             $data['payment_account_holder'] = null;
         } else {
-            if (($data['payment_bank_name'] ?? '') === 'other') {
-                $data['payment_bank_name'] = trim((string) ($data['payment_bank_custom'] ?? '')) ?: null;
+            $bankName = trim((string) ($data['payment_bank_name'] ?? ''));
+            if (str_contains(strtolower($bankName), 'mandiri')) {
+                $data['payment_bank_name'] = 'Bank Mandiri';
+                $data['payment_account_number'] = '14800 8784 6666';
+                $data['payment_account_holder'] = 'Perkumpulan Samarinda Hidup Hutan Hijau';
+            } else {
+                $data['payment_bank_name'] = 'Bank BRI';
+                $data['payment_account_number'] = '206901666666565';
+                $data['payment_account_holder'] = 'Samarinda Hidup Hutan Hijau';
             }
-            $data['payment_account_number'] = isset($data['payment_account_number']) ? (trim((string) $data['payment_account_number']) ?: null) : null;
-            $data['payment_account_holder'] = isset($data['payment_account_holder']) ? (trim((string) $data['payment_account_holder']) ?: null) : null;
         }
         unset($data['payment_bank_custom']);
 

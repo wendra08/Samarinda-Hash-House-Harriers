@@ -10,6 +10,7 @@ use App\Services\AttendanceService;
 use App\Services\QRCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceController extends Controller
@@ -93,9 +94,16 @@ class AttendanceController extends Controller
                 ? $this->attendanceService->scanAndCheckOutAdmin((int) $request->event_id, $qrData)
                 : $this->attendanceService->scanAndCheckInAdmin((int) $request->event_id, $qrData);
         } catch (ValidationException $e) {
+            $message = collect($e->errors())->flatten()->first() ?? 'Terjadi kesalahan.';
+            $otsCandidate = ! $isCheckOut
+                ? $this->attendanceService->findProfileMemberForOts((int) $request->event_id, $qrData)
+                : null;
+
             return response()->json([
                 'success' => false,
-                'message' => collect($e->errors())->flatten()->first() ?? 'Terjadi kesalahan.',
+                'code' => $otsCandidate ? 'member_not_registered' : 'scan_rejected',
+                'message' => $message,
+                'ots_candidate' => $otsCandidate,
             ], 422);
         }
 
@@ -103,6 +111,33 @@ class AttendanceController extends Controller
             'success' => true,
             'message' => $isCheckOut ? 'Check-out berhasil!' : 'Check-in berhasil!',
             'data' => $data,
+        ]);
+    }
+
+    public function otsMemberCheckIn(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+            'participant_id' => ['required', 'integer', 'exists:participants,id'],
+        ]);
+
+        try {
+            $result = $this->attendanceService->registerOtsMemberAndCheckIn(
+                (int) $data['event_id'],
+                (int) $data['participant_id'],
+                Auth::id()
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first() ?? 'Gagal memproses pendaftaran OTS member.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pendaftaran OTS Member (Tunai) & Check-in berhasil!',
+            'data' => $result,
         ]);
     }
 }

@@ -1809,6 +1809,159 @@ class FinanceExportService
         ];
     }
 
+    /**
+     * Export filtered/weekly Pemasukan (regular payments + membership deductions) recap to Excel (.xlsx).
+     *
+     * @param  Collection<int, object>  $items
+     * @param  array<string, mixed>  $recap
+     * @param  array{period_label?: string, type_label?: string, status_label?: string, printed_by?: ?string}  $meta
+     * @return array{path: string, filename: string}
+     */
+    public function exportInflowRecap(Collection $items, array $recap, array $meta = []): array
+    {
+        if (! isset($this->titleStyle)) {
+            $this->initStyles();
+        }
+
+        $tempDir = storage_path('app/temp');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+
+        $periodLabel = $meta['period_label'] ?? 'Semua Periode';
+        $typeLabel = $meta['type_label'] ?? 'Semua Tipe';
+        $statusLabel = $meta['status_label'] ?? 'Semua Status';
+        $printedBy = $meta['printed_by'] ?? 'Admin / Bendahara SH3';
+
+        $filename = 'Rekap_Pemasukan_SH3_'.now()->format('Ymd_His').'.xlsx';
+        $filePath = $tempDir.DIRECTORY_SEPARATOR.uniqid('rekap_pemasukan_', true).'.xlsx';
+
+        $options = new Options(
+            tempFolder: $tempDir,
+            properties: new Properties(
+                title: 'Rekap Pemasukan SH3 - '.$periodLabel,
+                subject: 'Rekap Pemasukan Mingguan & Pemotongan Membership SH3',
+                creator: $printedBy,
+                lastModifiedBy: $printedBy,
+            ),
+        );
+
+        $writer = new Writer($options);
+        $writer->openToFile($filePath);
+
+        $sheet = $writer->getCurrentSheet();
+        $sheet->setName('Rekap Pemasukan SH3');
+        $sheet->setColumnWidth(7, 1);
+        $sheet->setColumnWidth(18, 2);
+        $sheet->setColumnWidth(24, 3);
+        $sheet->setColumnWidth(28, 4);
+        $sheet->setColumnWidth(24, 5);
+        $sheet->setColumnWidth(22, 6);
+        $sheet->setColumnWidth(14, 7);
+        $sheet->setColumnWidth(20, 8);
+        $sheet->setColumnWidth(42, 9);
+
+        $writer->addRow(Row::fromValuesWithStyle(['REKAP PEMASUKAN SAMARINDA HASH HOUSE HARRIERS (SH3)'], $this->titleStyle, 28));
+        $writer->addRow(Row::fromValuesWithStyle(['Periode: '.$periodLabel.' | Tipe: '.$typeLabel.' | Status: '.$statusLabel], $this->subtitleStyle, 20));
+        $writer->addRow(Row::fromValuesWithStyles([
+            'Dicetak Oleh:',
+            $this->safeText($printedBy, '-'),
+            'Waktu Cetak:',
+            now()->format('d/m/Y H:i').' WITA',
+        ], [
+            0 => $this->metaLabelStyle,
+            1 => $this->metaValueStyle,
+            2 => $this->metaLabelStyle,
+            3 => $this->metaValueStyle,
+        ], 18));
+        $writer->addRow(Row::fromValues(['']));
+
+        // Summary by type
+        $writer->addRow(Row::fromValuesWithStyle(['RINGKASAN PEMASUKAN TERKONFIRMASI'], $this->sectionHeaderStyle, 22));
+        $writer->addRow(Row::fromValuesWithStyles(
+            ['Tipe Pemasukan', 'Jumlah Transaksi', 'Total Nominal (Rp)'],
+            [
+                0 => $this->tableHeaderStyle,
+                1 => $this->tableHeaderCenterStyle,
+                2 => $this->tableHeaderRightStyle,
+            ],
+            22
+        ));
+
+        foreach (($recap['by_type'] ?? []) as $bucket) {
+            $writer->addRow(Row::fromValuesWithStyles([
+                $bucket['label'] ?? '-',
+                (int) ($bucket['count'] ?? 0),
+                (int) ($bucket['amount'] ?? 0),
+            ], [
+                0 => $this->cellStyle,
+                1 => $this->cellCenterStyle,
+                2 => $this->positiveCurrencyStyle,
+            ], 20));
+        }
+
+        $writer->addRow(Row::fromValuesWithStyles([
+            'TOTAL PEMASUKAN TERKONFIRMASI',
+            (int) ($recap['confirmed_count'] ?? 0),
+            (int) ($recap['confirmed_amount'] ?? 0),
+        ], [
+            0 => $this->totalLabelStyle,
+            1 => $this->totalCenterStyle,
+            2 => $this->totalCurrencyStyle,
+        ], 22));
+
+        $writer->addRow(Row::fromValues(['']));
+
+        // Detail table
+        $writer->addRow(Row::fromValuesWithStyle(['RINCIAN TRANSAKSI PEMASUKAN'], $this->sectionHeaderStyle, 22));
+        $writer->addRow(Row::fromValuesWithStyles(
+            ['No', 'Tanggal', 'Invoice / Referensi', 'Peserta', 'Tipe Pemasukan', 'Metode', 'Status', 'Nominal (Rp)', 'Keterangan'],
+            [
+                0 => $this->tableHeaderCenterStyle,
+                1 => $this->tableHeaderStyle,
+                2 => $this->tableHeaderStyle,
+                3 => $this->tableHeaderStyle,
+                4 => $this->tableHeaderStyle,
+                5 => $this->tableHeaderStyle,
+                6 => $this->tableHeaderCenterStyle,
+                7 => $this->tableHeaderRightStyle,
+                8 => $this->tableHeaderStyle,
+            ],
+            22
+        ));
+
+        foreach ($items as $idx => $row) {
+            $writer->addRow(Row::fromValuesWithStyles([
+                $idx + 1,
+                optional($row->recorded_at)->format('d/m/Y H:i') ?? '-',
+                $this->safeText($row->invoice_number ?? '-', '-'),
+                $this->safeText($row->participant_name ?? '-', '-'),
+                $this->safeText($row->payment_type_label ?? '-', '-'),
+                $this->safeText($row->payment_method ?? '-', '-'),
+                ucfirst((string) ($row->status ?? '-')),
+                (int) ($row->amount ?? 0),
+                $this->safeText($row->description ?? '-', '-'),
+            ], [
+                0 => $this->cellCenterStyle,
+                1 => $this->cellStyle,
+                2 => $this->cellStyle,
+                3 => $this->cellStyle,
+                4 => $this->cellStyle,
+                5 => $this->cellStyle,
+                6 => $this->cellCenterStyle,
+                7 => $this->positiveCurrencyStyle,
+                8 => $this->cellStyle,
+            ], 20));
+        }
+
+        $writer->close();
+
+        return [
+            'path' => $filePath,
+            'filename' => $filename,
+        ];
+    }
+
     private function safeText(?string $value, string $fallback = ''): string
     {
         if ($value === null) {

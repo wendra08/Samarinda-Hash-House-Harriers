@@ -257,7 +257,7 @@ export default function Events() {
               <div
                 role="tablist"
                 aria-label="Filter status lari mingguan"
-                className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 p-1.5 rounded-xl bg-[#fffdf8] border border-primary-normal/25 shadow-xs self-start md:self-auto"
+                className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 p-1.5 rounded-xl bg-tertiary-light border border-primary-normal/30 shadow-xs self-start md:self-auto"
               >
                 {tabItems.map((tab) => {
                   const isActive = activeTab === tab.id;

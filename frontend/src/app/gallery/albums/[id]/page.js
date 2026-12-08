@@ -54,7 +54,7 @@ export default function AlbumDetail({ params }) {
                     <div className="flex justify-center items-center min-h-screen">
                         <div className="text-center">
                             <p className="text-xl text-red-600">{error || "Album tidak ditemukan"}</p>
-                            <Link href="/gallery" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all">
+                            <Link href="/gallery" className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-darker px-5 py-2.5 text-sm font-semibold text-primary-light shadow-sm hover:bg-secondary-bg hover:text-white transition-all">
                                 <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                             </Link>
                         </div>
@@ -66,30 +66,30 @@ export default function AlbumDetail({ params }) {
 
     return (
         <Container className="flex flex-col w-full">
-            <div className="relative bg-linear-to-br from-primary-light via-primary-light-active to-primary-light min-h-screen">
+            <div className="relative bg-linear-to-br from-primary-light via-tertiary-light to-primary-light-hover min-h-screen pb-16">
                 <BatikOverlay />
-                <div className="max-w-306 mx-auto px-4 md:px-0 py-8 mt-16">
+                <div className="relative z-1 max-w-306 mx-auto px-4 md:px-6 py-8 mt-16">
                     {/* Back button */}
                     <Link
                         href="/gallery"
-                        className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all mb-6"
+                        className="inline-flex items-center gap-2 rounded-full bg-primary-darker px-5 py-2.5 text-sm font-semibold text-primary-light shadow-sm hover:bg-secondary-bg hover:text-white transition-all mb-6"
                     >
                         <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                     </Link>
 
                     {/* Album Info */}
-                    <div className="bg-white rounded-2xl shadow-md p-6 mb-8 border border-primary-normal/20">
-                        <h1 className="text-3xl font-bold font-young text-primary-darker">{album.title}</h1>
+                    <div className="bg-tertiary-light rounded-2xl shadow-sm p-6 mb-8 border border-primary-normal/30">
+                        <h1 className="text-3xl md:text-4xl font-bold font-display text-primary-darker">{album.title}</h1>
                         {album.description && (
-                            <p className="text-gray-600 mt-2">{album.description}</p>
+                            <p className="text-neutral-dark/80 mt-2">{album.description}</p>
                         )}
                         <div className="flex items-center gap-3 mt-4 flex-wrap">
                             {album.event && (
-                                <span className="inline-flex items-center rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-darker">
+                                <span className="inline-flex items-center rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-darker border border-primary-normal/25">
                                     Event: {album.event.title}
                                 </span>
                             )}
-                            <span className="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+                            <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
                                 {album.galleries?.length || album.galleries_count || 0} Foto Sorotan
                             </span>
                         </div>
@@ -102,7 +102,7 @@ export default function AlbumDetail({ params }) {
                                 <div
                                     key={media.id}
                                     onClick={() => media.type !== "video" && setActivePhoto(media)}
-                                    className={`relative overflow-hidden rounded-2xl shadow-md bg-white border border-primary-normal/15 group ${
+                                    className={`relative overflow-hidden rounded-2xl shadow-sm bg-tertiary-light border border-primary-normal/30 group ${
                                         idx === 0 && album.galleries.length === 5 ? "sm:col-span-2 lg:col-span-2" : ""
                                     } ${media.type !== "video" ? "cursor-pointer" : ""}`}
                                 >
@@ -132,19 +132,19 @@ export default function AlbumDetail({ params }) {
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-16 bg-white rounded-2xl shadow-md">
-                            <p className="text-gray-500">Belum ada foto dokumentasi dalam album ini.</p>
+                        <div className="text-center py-16 bg-tertiary-light border border-primary-normal/30 rounded-2xl shadow-sm">
+                            <p className="text-neutral-dark/75">Belum ada foto dokumentasi dalam album ini.</p>
                         </div>
                     )}
 
                     {/* CTA Link Google Drive di Bawah Deretan Foto */}
                     {album.gdrive_folder_url && (
-                        <div className="mt-10 rounded-2xl bg-white border-2 border-primary-normal/25 shadow-md p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
+                        <div className="mt-10 rounded-2xl bg-tertiary-light border-2 border-primary-normal/30 shadow-sm p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
                             <div className="text-center md:text-left">
-                                <h2 className="text-xl font-bold font-young text-primary-darker">
+                                <h2 className="text-xl md:text-2xl font-bold font-display text-primary-darker">
                                     Lihat Keseluruhan Dokumentasi
                                 </h2>
-                                <p className="text-sm text-neutral-dark mt-1">
+                                <p className="text-sm text-neutral-dark/80 mt-1">
                                     Foto di atas merupakan sorotan acara. Klik tombol di samping untuk melihat dan mengunduh seluruh koleksi foto lengkap di Google Drive.
                                 </p>
                             </div>

@@ -54,6 +54,13 @@ class MajorEventService
         abort_unless($participant && $participant->guest_access_token && hash_equals($participant->guest_access_token, hash('sha256', $token)), 403, 'Akses pendaftaran tidak valid. Hubungi panitia jika bukti akses sudah tidak tersedia.');
         $registration = EventParticipant::where('event_id', $event->id)->where('participant_id', $participant->id)->firstOrFail();
 
+        $isConfirmed = $registration->payment_status === 'confirmed';
+        if ($isConfirmed && empty($registration->qr_code)) {
+            app(QRCodeService::class)->generate($registration);
+            $registration->refresh();
+        }
+        $ticketCode = $isConfirmed ? $registration->qr_code : null;
+
         return [
             'event_participant_id' => $registration->id,
             'event_title' => $event->title,
@@ -64,7 +71,8 @@ class MajorEventService
             'payment_status' => $registration->payment_status,
             'amount' => $registration->amount,
             'invoice_number' => $registration->payment?->invoice_number,
-            'ticket_code' => $registration->payment_status === 'confirmed' ? $registration->qr_code : null,
+            'ticket_code' => $ticketCode,
+            'qr_code' => $ticketCode,
         ];
     }
 
@@ -155,6 +163,8 @@ class MajorEventService
                     $registration->update(['payment_id' => $payment->id]);
                 }
 
+                $confirmedTicket = $registration->payment_status === 'confirmed' ? $registration->qr_code : null;
+
                 return [
                     'event_participant_id' => $registration->id,
                     'event_title' => $event->title,
@@ -165,7 +175,8 @@ class MajorEventService
                     'payment_status' => $registration->payment_status,
                     'amount' => $registration->amount,
                     'invoice_number' => $registration->payment?->invoice_number,
-                    'ticket_code' => $registration->payment_status === 'confirmed' ? $registration->qr_code : null,
+                    'ticket_code' => $confirmedTicket,
+                    'qr_code' => $confirmedTicket,
                     'guest_access_token' => $guestToken,
                 ];
             });

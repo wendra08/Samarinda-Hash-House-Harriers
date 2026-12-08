@@ -172,19 +172,20 @@ export default function LeaderboardPage() {
     const podiumOrder = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
 
     return (
-        <Container className="flex flex-col gap-y-4 w-full">
-            {/* Header Hero Section */}
-            <div className="bg-gradient-to-br from-primary-light via-primary-light-active to-primary-light relative pt-24 pb-16 px-4 md:px-8 border-b border-amber-900/10">
+        <Container className="flex flex-col w-full">
+            <div className="relative bg-linear-to-br from-primary-light via-tertiary-light to-primary-light-hover min-h-screen pb-16">
                 <BatikOverlay />
-                <div className="max-w-5xl mx-auto relative text-center">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-600/30 text-amber-900 text-xs font-semibold mb-4 tracking-wide uppercase">
-                        <TrophyIcon className="w-4 h-4 text-amber-600" />
+                {/* Header Hero Section */}
+                <div className="relative z-1 pt-28 pb-12 px-4 md:px-8 border-b border-primary-normal/20">
+                    <div className="max-w-5xl mx-auto text-center">
+                    <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary-darker text-primary-light text-xs font-bold mb-3 tracking-widest uppercase">
+                        <TrophyIcon className="w-3.5 h-3.5 text-primary-light" />
                         Peringkat Resmi Komunitas SH3
-                    </div>
-                    <h1 className="text-3xl md:text-5xl font-bold font-young text-neutral-dark tracking-tight">
+                    </span>
+                    <h1 className="text-4xl md:text-5xl font-bold font-display text-primary-darker text-balance">
                         Leaderboard Komunitas
                     </h1>
-                    <p className="mt-3 text-neutral-dark/80 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+                    <p className="mt-3 text-neutral-dark/75 max-w-2xl mx-auto text-sm md:text-base leading-relaxed text-pretty">
                         Apresiasi dedikasi anggota aktif dan para sponsor yang mendukung kelancaran setiap kegiatan Samarinda Hash House Harriers.
                     </p>
 
@@ -225,7 +226,7 @@ export default function LeaderboardPage() {
             </div>
 
             {/* Main Content */}
-            <div className="max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-8">
+            <div className="relative z-1 max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-8">
                 {/* Error Banner */}
                 {error && (
                     <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 flex items-center justify-between shadow-sm">
@@ -517,6 +518,7 @@ export default function LeaderboardPage() {
                         </div>
                     </>
                 )}
+            </div>
             </div>
         </Container>
     );

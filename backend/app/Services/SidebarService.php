@@ -90,7 +90,8 @@ class SidebarService
     private function resolveBadge(string $badgeKey, string $role): int
     {
         return match ($badgeKey) {
-            'pending_payments' => Payment::where('status', 'pending')->count(),
+            'pending_payments' => Payment::regular()->where('status', 'pending')->count(),
+            'pending_major_payments' => Payment::majorEvent()->where('status', 'pending')->count(),
             'pending_sponsor_apps' => match ($role) {
                 'bendahara' => SponsorApplication::where('status', 'pending_finance')->count(),
                 'sponsor' => SponsorApplication::where('status', 'pending')->count(),

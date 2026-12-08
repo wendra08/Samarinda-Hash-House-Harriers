@@ -88,33 +88,47 @@ export default function SponsorsPage() {
     const availableYears = years.sort((a, b) => b - a);
 
     return (
-        <Container className="flex flex-col gap-y-4 w-full">
-            <div className="bg-linear-to-br from-primary-light via-primary-light-active to-primary-light relative">
+        <Container className="flex flex-col w-full">
+            <div className="bg-linear-to-br from-primary-light via-tertiary-light to-primary-light-hover relative min-h-screen pb-16">
                 <BatikOverlay />
-                <div className="mt-8 max-w-306 mx-auto relative px-4 md:px-0">
-                    <div className="text-3xl font-bold font-young text-center mt-24">
-                        Sponsor
+                <div className="max-w-306 mx-auto relative z-1 px-4 md:px-6">
+                    <div className="flex flex-col items-center text-center pt-28 pb-10">
+                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-primary-darker text-primary-light mb-3">
+                            Samarinda Hash House Harriers
+                        </span>
+                        <h1 className="text-4xl md:text-5xl font-bold font-display text-primary-darker text-balance">
+                            Sponsorship &amp; Mitra SH3
+                        </h1>
+                        <p className="text-sm md:text-base text-neutral-dark/75 max-w-2xl mt-3 text-pretty">
+                            Kenali tingkatan kemitraan serta para sponsor yang mendukung kegiatan komunitas Samarinda Hash House Harriers.
+                        </p>
                     </div>
-                    <div className="text-3xl font-bold font-young text-center mt-8">
-                        Informasi Sponsor
+
+                    <div className="text-center mt-2">
+                        <span className="text-xs font-bold tracking-widest uppercase text-primary-dark">
+                            Kategori Kemitraan
+                        </span>
+                        <h2 className="text-2xl md:text-3xl font-bold font-display text-primary-darker mt-1">
+                            Informasi Sponsor
+                        </h2>
                     </div>
-                    
+
                     {/* 🔥 TIER INFO CARDS */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
                         {Object.entries(tierInfo).map(([key, tier]) => (
-                            <div 
+                            <div
                                 key={key}
-                                className={`${tier.bgLight} border-2 ${tier.borderColor} rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow`}
+                                className={`${tier.bgLight} border-2 ${tier.borderColor} rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow`}
                             >
                                 <div className="flex items-center gap-2 mb-2">
-                                    <h3 className={`text-lg font-bold ${tier.textColor}`}>
+                                    <h3 className={`text-lg font-bold font-display ${tier.textColor}`}>
                                         {tier.label}
                                     </h3>
                                 </div>
-                                <ul className="text-sm text-gray-700 space-y-1">
+                                <ul className="text-sm text-neutral-dark/80 space-y-1">
                                     {tier.benefits.map((benefit, idx) => (
                                         <li key={idx} className="flex items-start gap-2">
-                                            <span className="text-green-500">✓</span>
+                                            <span className="text-green-600">✓</span>
                                             <span>{benefit}</span>
                                         </li>
                                     ))}
@@ -123,18 +137,23 @@ export default function SponsorsPage() {
                         ))}
                     </div>
 
-                    <div className="text-3xl font-bold font-young text-center mt-8">
-                        Sponsor Komunitas kami!
+                    <div className="text-center mt-14">
+                        <span className="text-xs font-bold tracking-widest uppercase text-primary-dark">
+                            Mitra Aktif
+                        </span>
+                        <h2 className="text-2xl md:text-3xl font-bold font-display text-primary-darker mt-1">
+                            Sponsor Komunitas Kami!
+                        </h2>
                     </div>
 
                     {/* 🔥 FILTER TAHUN */}
                     {availableYears.length > 0 && (
-                        <div className="flex flex-wrap justify-center items-center gap-4 mt-8">
-                            <label className="font-medium text-lg">Filter Tahun:</label>
+                        <div className="flex flex-wrap justify-center items-center gap-4 mt-6">
+                            <label className="font-semibold text-base text-primary-darker">Filter Tahun:</label>
                             <select
                                 value={selectedYear}
                                 onChange={(e) => setSelectedYear(e.target.value)}
-                                className="border-2 border-neutral-normal bg-primary-light px-4 py-2 font-young text-lg rounded-md focus:outline-none focus:border-secondary-bg"
+                                className="border border-primary-normal/40 bg-tertiary-light text-primary-darker px-4 py-2 font-display text-base font-semibold rounded-xl focus:outline-none focus:border-secondary-bg"
                             >
                                 <option value="all">Semua Tahun</option>
                                 {availableYears.map((year) => (
@@ -144,8 +163,8 @@ export default function SponsorsPage() {
                                 ))}
                                 <option value="Lainnya">Lainnya</option>
                             </select>
-                            
-                            <span className="text-sm text-neutral-dark bg-primary-light px-3 py-1 rounded-full border border-neutral-normal">
+
+                            <span className="text-sm font-semibold text-primary-darker bg-tertiary-light px-3.5 py-1.5 rounded-full border border-primary-normal/30">
                                 {availableYears.length} tahun
                             </span>
                         </div>

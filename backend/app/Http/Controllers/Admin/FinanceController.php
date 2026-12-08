@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\Payment;
 use App\Models\Sh3Expense;
 use App\Models\Sh3FinanceLedger;
+use App\Repositories\PaymentRepository;
 use App\Services\FileService;
 use App\Services\FinanceExportService;
 use App\Services\FinanceService;
@@ -18,6 +20,7 @@ class FinanceController extends Controller
         private FinanceService $financeService,
         private FinanceExportService $financeExportService,
         private FileService $fileService,
+        private PaymentRepository $paymentRepository,
     ) {}
 
     /**
@@ -91,6 +94,7 @@ class FinanceController extends Controller
 
         $categories = Sh3Expense::CATEGORIES;
         $availableYears = $this->buildAvailableYears($year);
+        $pendingMajorPaymentsCount = Payment::majorEvent()->where('status', 'pending')->count();
 
         return view('finances.major-events', compact(
             'majorEvents',
@@ -101,7 +105,59 @@ class FinanceController extends Controller
             'expenses',
             'categories',
             'year',
-            'availableYears'
+            'availableYears',
+            'pendingMajorPaymentsCount'
+        ));
+    }
+
+    /**
+     * Halaman Konfirmasi Pembayaran Khusus Major Event (terpisah dari Pemasukan reguler).
+     */
+    public function majorEventPayments(Request $request)
+    {
+        $majorEvents = Event::whereHas('category', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['major events']))
+            ->orderByDesc('start_date')
+            ->get(['id', 'title', 'start_date', 'status']);
+
+        $eventIdInput = $request->integer('event_id');
+        $selectedEvent = $eventIdInput > 0 ? $majorEvents->firstWhere('id', $eventIdInput) : null;
+        $selectedEventId = $selectedEvent?->id;
+        $statusFilter = $request->string('status')->trim()->toString();
+        $search = $request->string('search')->trim()->toString();
+
+        $payments = $this->paymentRepository->paginateMajorEventWithParticipant(
+            15,
+            $selectedEventId,
+            $statusFilter !== '' ? $statusFilter : null,
+            $search !== '' ? $search : null
+        );
+
+        $statsQuery = Payment::majorEvent();
+        if ($selectedEventId !== null) {
+            $statsQuery->whereExists(function ($sub) use ($selectedEventId) {
+                $sub->selectRaw('1')
+                    ->from('event_participants as ep_stat')
+                    ->whereColumn('ep_stat.id', 'payments.paymentable_id')
+                    ->where('ep_stat.event_id', $selectedEventId);
+            });
+        }
+
+        $pendingCount = (clone $statsQuery)->where('status', 'pending')->count();
+        $confirmedCount = (clone $statsQuery)->where('status', 'confirmed')->count();
+        $confirmedAmount = (int) round((float) (clone $statsQuery)->where('status', 'confirmed')->sum('amount'));
+        $pendingMajorPaymentsCount = Payment::majorEvent()->where('status', 'pending')->count();
+
+        return view('finances.major-event-payments', compact(
+            'majorEvents',
+            'selectedEvent',
+            'selectedEventId',
+            'statusFilter',
+            'search',
+            'payments',
+            'pendingCount',
+            'confirmedCount',
+            'confirmedAmount',
+            'pendingMajorPaymentsCount'
         ));
     }
 

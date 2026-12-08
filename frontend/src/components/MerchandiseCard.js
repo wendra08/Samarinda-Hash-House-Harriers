@@ -50,12 +50,12 @@ export default function MerchandiseCard({
     return (
         <div className="flex flex-col h-full bg-white border-2 border-neutral-normal hover:border-secondary-bg transition-colors rounded-md shadow-sm hover:shadow-md">
             {/* Gambar */}
-            <div className="relative w-full h-62.5 overflow-hidden bg-neutral-bg rounded-t-md">
+            <div className="relative w-full h-64 overflow-hidden bg-tertiary-light/60 rounded-t-md flex items-center justify-center p-3">
                 {image_url ? (
                     <img
                         src={image_url}
                         alt={name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                         onError={(e) => {
                             e.target.src = "/assets/images/placeholder.png";
                         }}
@@ -64,7 +64,7 @@ export default function MerchandiseCard({
                     <img
                         src="/assets/images/placeholder.png"
                         alt={name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                     />
                 )}
 

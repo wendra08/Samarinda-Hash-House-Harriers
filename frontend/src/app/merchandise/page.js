@@ -49,26 +49,29 @@ export default function MerchandisePage() {
     };
 
     return (
-        <Container className="flex flex-col gap-y-8 w-full">
-            <div className="relative bg-linear-to-br from-primary-light via-primary-light-active to-primary-light">
+        <Container className="flex flex-col w-full">
+            <div className="relative bg-linear-to-br from-primary-light via-tertiary-light to-primary-light-hover min-h-screen pb-16">
                 <BatikOverlay />
-                <div className="max-w-306 mx-auto w-full p-4 md:p-0">
+                <div className="max-w-306 mx-auto w-full px-4 md:px-6 relative z-1">
                     <RevealSection direction="up">
-                        <div className="mt-8">
-                            <h1 className="text-5xl font-bold font-young text-center text-primary-darker mt-24">
-                                Merchandise
+                        <div className="flex flex-col items-center text-center pt-28 pb-10">
+                            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-primary-darker text-primary-light mb-3">
+                                Samarinda Hash House Harriers
+                            </span>
+                            <h1 className="text-4xl md:text-5xl font-bold font-display text-primary-darker text-balance">
+                                Merchandise Resmi SH3
                             </h1>
-                            <p className="text-center text-neutral-dark mt-2">
-                                Dapatkan merchandise resmi Samarinda Hash House Harriers
+                            <p className="text-sm md:text-base text-neutral-dark/75 max-w-2xl mt-3 text-pretty">
+                                Dapatkan merchandise resmi Samarinda Hash House Harriers atau tukarkan poin reward milik Anda.
                             </p>
                         </div>
                     </RevealSection>
 
                     {/* Grid */}
                     {loading ? (
-                        <div className="flex justify-center p-16 text-2xl min-h-screen">Loading...</div>
+                        <div className="flex justify-center p-16 text-lg font-display text-primary-darker min-h-screen">Memuat merchandise...</div>
                     ) : items.length === 0 ? (
-                        <div className="flex justify-center p-16 text-xl text-neutral-dark min-h-screen">
+                        <div className="flex justify-center p-16 text-lg font-display text-neutral-dark/75 min-h-screen">
                             Belum ada merchandise tersedia.
                         </div>
                     ) : (

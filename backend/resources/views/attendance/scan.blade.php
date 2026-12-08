@@ -190,7 +190,44 @@
             </svg>
             <div>
                 <p class="alert-title">Tips</p>
-                <p class="alert-desc">Akses kamera membutuhkan koneksi HTTPS atau localhost. Pastikan izin kamera diizinkan oleh browser. QR peserta hanya berlaku untuk 1 peserta pada 1 event. Pastikan mode aksi (Check-in / Check-out) sudah sesuai sebelum melakukan scan.</p>
+                <p class="alert-desc">QR tiket event hanya berlaku untuk event yang sesuai. Member yang sudah mendaftar dapat scan QR Tiket Event maupun QR Profil; Membership aktif pada Weekly Run dapat langsung scan QR Profil; Member berakun yang belum mendaftar dapat langsung didaftarkan OTS (Tunai) via QR Profil.</p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Pop-up Modal: Data Peserta Tidak Terdaftar & Opsi OTS Member (Tunai) --}}
+    <div x-show="popupModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs" @click.self="closePopup()">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
+            <div class="flex items-start gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h4 class="text-base font-bold text-slate-900 dark:text-slate-100" x-text="popupModal?.title || 'Data Peserta Tidak Terdaftar'"></h4>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300" x-text="popupModal?.message"></p>
+                </div>
+            </div>
+
+            <template x-if="popupModal?.otsCandidate">
+                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm">
+                    <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Akun Member SH3 Terdeteksi (OTS Tunai)</p>
+                    <div class="mt-2 space-y-1 text-slate-800">
+                        <p>Nama: <strong x-text="popupModal.otsCandidate.participant.name"></strong></p>
+                        <p>Hash ID: <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs font-bold" x-text="popupModal.otsCandidate.participant.hash_id"></code> <span class="text-xs text-emerald-700 font-semibold">(Tetap Member, bukan Non Member)</span></p>
+                        <p>Tarif Event: <strong x-text="'Rp ' + Number(popupModal.otsCandidate.event.price || 0).toLocaleString('id-ID')"></strong> (Tunai)</p>
+                    </div>
+                </div>
+            </template>
+
+            <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
+                <button type="button" class="btn btn-secondary btn-sm" @click="closePopup()">Tutup</button>
+                <template x-if="popupModal?.otsCandidate">
+                    <button type="button" class="btn btn-primary btn-sm" :disabled="otsSubmitting" @click="registerOtsMember()">
+                        <span x-text="otsSubmitting ? 'Memproses...' : 'Daftar OTS (Tunai) & Check-In'"></span>
+                    </button>
+                </template>
             </div>
         </div>
     </div>
@@ -209,6 +246,8 @@
             eventId: '',
             mode: 'check_in',
             result: null,
+            popupModal: null,
+            otsSubmitting: false,
             lastScanAt: 0,
 
             init() {
@@ -304,11 +343,18 @@
                     this.result = data;
 
                     if (data.success) {
+                        this.popupModal = null;
                         const isCheckOut = this.mode === 'check_out';
                         showToast('success', isCheckOut ? 'Check-out berhasil' : 'Check-in berhasil', (data.data.participant_name || data.data.sponsor_name) + (isCheckOut ? ' keluar dari ' : ' hadir di ') + data.data.event_title);
                         navigator.vibrate?.(200);
                     } else {
-                        showToast('error', this.mode === 'check_out' ? 'Check-out gagal' : 'Check-in gagal', data.message);
+                        const isNotRegistered = String(data.message || '').toLowerCase().includes('tidak terdaftar');
+                        this.popupModal = {
+                            title: isNotRegistered ? 'Data Peserta Tidak Terdaftar' : (this.mode === 'check_out' ? 'Check-out Gagal' : 'Check-in Gagal'),
+                            message: data.message,
+                            otsCandidate: data.ots_candidate || null,
+                        };
+                        showToast('error', this.popupModal.title, data.message);
                     }
                 } catch (e) {
                     this.result = { success: false, message: 'Terjadi kesalahan koneksi. Coba lagi.' };
@@ -317,6 +363,43 @@
                     this.processing = false;
                     this.lastScanAt = Date.now();
                 }
+            },
+
+            async registerOtsMember() {
+                if (!this.popupModal?.otsCandidate || this.otsSubmitting) return;
+                this.otsSubmitting = true;
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+                    const response = await fetch('{{ route("admin.attendance.scan.ots-member") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: JSON.stringify({
+                            event_id: this.popupModal.otsCandidate.event.id,
+                            participant_id: this.popupModal.otsCandidate.participant.id,
+                        }),
+                    });
+                    const data = await response.json();
+                    this.result = data;
+                    if (data.success) {
+                        this.popupModal = null;
+                        showToast('success', 'OTS Member & Check-In Berhasil', `${data.data.participant_name} (${data.data.hash_id}) terdaftar OTS Tunai & hadir.`);
+                        navigator.vibrate?.(200);
+                    } else {
+                        showToast('error', 'OTS Gagal', data.message || 'Gagal memproses pendaftaran OTS.');
+                    }
+                } catch (e) {
+                    showToast('error', 'Kesalahan', 'Tidak dapat terhubung ke server.');
+                } finally {
+                    this.otsSubmitting = false;
+                }
+            },
+
+            closePopup() {
+                this.popupModal = null;
             },
 
             resetResult() {

@@ -81,26 +81,26 @@ export default function GalleryAlbums() {
 
     return (
         <Container className="flex flex-col w-full">
-            <div className="relative bg-linear-to-br from-primary-light via-primary-light-active to-primary-light min-h-screen">
+            <div className="relative bg-linear-to-br from-primary-light via-tertiary-light to-primary-light-hover min-h-screen pb-16">
                 <BatikOverlay />
-                <div className="max-w-306 mx-auto px-4 md:px-0 py-8">
+                <div className="relative z-1 max-w-306 mx-auto px-4 md:px-6 py-8">
                     {/* Header */}
-                    <div className="flex items-center justify-between mb-8 px-4 mt-16">
+                    <div className="flex flex-wrap items-end justify-between gap-4 mb-8 mt-16">
                         <div>
-                            <Link 
-                                href="/gallery" 
-                                className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all mb-4"
+                            <Link
+                                href="/gallery"
+                                className="inline-flex items-center gap-2 rounded-full bg-primary-darker px-5 py-2.5 text-sm font-semibold text-primary-light shadow-sm hover:bg-secondary-bg hover:text-white transition-all mb-5"
                             >
                                 <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                             </Link>
-                            <h1 className="text-4xl md:text-5xl font-bold font-young">
+                            <h1 className="text-4xl md:text-5xl font-bold font-display text-primary-darker">
                                 Album Galeri
                             </h1>
-                            <p className="text-gray-600 mt-2">
-                                Kumpulan foto dan video dari setiap event
+                            <p className="text-sm md:text-base text-neutral-dark/75 mt-2">
+                                Kumpulan foto dan video dari setiap event SH3
                             </p>
                         </div>
-                        <span className="text-sm bg-primary-light px-3 py-1 rounded-full border border-neutral-normal">
+                        <span className="text-sm font-semibold bg-tertiary-light text-primary-darker px-3.5 py-1.5 rounded-full border border-primary-normal/30">
                             {totalItems} album
                         </span>
                     </div>

@@ -236,7 +236,9 @@ export default function MerchandiseOrderPage() {
 
                     <RevealSection direction="up">
                         {item.image_url ? (
-                            <img src={item.image_url} alt={item.name} className="h-80 w-full object-cover mt-4" />
+                            <div className="w-full h-80 md:h-96 bg-tertiary-light/70 border border-primary-normal/25 rounded-xl flex items-center justify-center p-4 mt-4">
+                                <img src={item.image_url} alt={item.name} className="max-h-full max-w-full object-contain" />
+                            </div>
                         ) : (
                             <div className="h-80 w-full bg-neutral-bg flex items-center justify-center text-5xl font-bold font-young border-1">
                                 {item.name.slice(0, 2).toUpperCase()}

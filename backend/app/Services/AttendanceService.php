@@ -177,48 +177,70 @@ class AttendanceService
     /**
      * Decode QR, resolve the event participant registration, and validate it
      * belongs to the scanned event (shared by check-in/check-out admin scans).
+     *
+     * Rules:
+     * - Ticket QR (SH3-{eventId}-...) ONLY works for its own event (Point 10).
+     * - Registered members can check in with EITHER their Ticket QR or Profile QR (Point 11).
+     * - Active Membership accounts on a Weekly Run pass automatically via Profile QR (Point 12).
      */
     private function resolveScannable(int $eventId, string $qrData): EventParticipant
     {
         $qrData = trim($qrData);
+        $decoded = $this->qrCodeService->decode($qrData);
 
-        // Primary path: the QR payload is a unique event-participant ticket code.
+        // 1. Primary path: Event-scoped Ticket QR (SH3-{eventId}-...)
         $registration = $this->eventParticipantRepository->findByQrCode($qrData);
 
         if ($registration) {
-            if ($registration->event_id !== $eventId) {
+            if ((int) $registration->event_id !== $eventId) {
                 throw ValidationException::withMessages([
-                    'qr_code' => ['QR Code ini tidak untuk event tersebut.'],
+                    'qr_code' => ['Data peserta tidak terdaftar di event ini. QR tiket ini diterbitkan untuk event lain.'],
                 ]);
             }
 
             return $registration;
         }
 
-        // Backward compatibility: legacy printed QR carrying the participant hash_id.
-        $decoded = $this->qrCodeService->decode($qrData);
+        if ($decoded && ($decoded['type'] ?? null) === 'ticket') {
+            $ticketEventId = (int) ($decoded['event_id'] ?? 0);
+            if ($ticketEventId !== $eventId) {
+                throw ValidationException::withMessages([
+                    'qr_code' => ['Data peserta tidak terdaftar di event ini. QR tiket ini diterbitkan untuk event lain.'],
+                ]);
+            }
 
+            throw ValidationException::withMessages([
+                'qr_code' => ['Data peserta tidak terdaftar di event ini.'],
+            ]);
+        }
+
+        // 2. Profile QR ("{hashId}|{name}" or plain "{hashId}")
         if ($decoded && array_key_exists('hash_id', $decoded)) {
             $participant = $this->findParticipantByAnyCode($decoded['hash_id']);
 
             if ($participant) {
-                $legacyRegistration = $this->eventParticipantRepository->findByEventAndParticipant(
+                $profileRegistration = $this->eventParticipantRepository->findByEventAndParticipant(
                     $eventId,
                     $participant->id,
                 );
 
-                if ($legacyRegistration) {
-                    if ($legacyRegistration->event_id !== $eventId) {
-                        throw ValidationException::withMessages([
-                            'qr_code' => ['QR Code ini tidak untuk event tersebut.'],
-                        ]);
-                    }
+                if ($profileRegistration) {
+                    return $profileRegistration;
+                }
 
-                    return $legacyRegistration;
+                // Point 12: Active Membership on a Weekly Run auto-enrolls & passes seamlessly via Profile QR
+                /** @var Event|null $event */
+                $event = Event::with('category')->find($eventId);
+                if ($event && ! $event->isMajorEvent() && $participant->isMembershipActive()) {
+                    $autoEnrolled = app(MemberWalletService::class)
+                        ->ensureActiveMembershipWeeklyEnrollment($event, $participant);
+                    if ($autoEnrolled) {
+                        return $autoEnrolled;
+                    }
                 }
 
                 throw ValidationException::withMessages([
-                    'qr_code' => ['Peserta tidak terdaftar di event ini.'],
+                    'qr_code' => ['Data peserta tidak terdaftar di event ini.'],
                 ]);
             }
         }
@@ -226,6 +248,179 @@ class AttendanceService
         throw ValidationException::withMessages([
             'qr_code' => ['Kode peserta tidak dikenal.'],
         ]);
+    }
+
+    /**
+     * Inspect whether a failed scan was a Profile QR of an existing SH3 account
+     * who has not yet registered for this event — eligible for 1-click Member OTS (Cash).
+     */
+    public function findProfileMemberForOts(int $eventId, string $qrData): ?array
+    {
+        $decoded = $this->qrCodeService->decode(trim($qrData));
+        if (! $decoded || ($decoded['type'] ?? null) !== 'profile' || empty($decoded['hash_id'])) {
+            return null;
+        }
+
+        $participant = $this->findParticipantByAnyCode($decoded['hash_id']);
+        if (! $participant || $participant->isOtsNonMember()) {
+            return null;
+        }
+
+        $alreadyRegistered = $this->eventParticipantRepository->findByEventAndParticipant($eventId, $participant->id);
+        if ($alreadyRegistered) {
+            return null;
+        }
+
+        /** @var Event|null $event */
+        $event = Event::with('category')->find($eventId);
+        if (! $event) {
+            return null;
+        }
+
+        $effectivePrice = ($event->isMajorEvent() && $participant->isMembershipActive() && $event->member_price !== null)
+            ? (int) round((float) $event->member_price)
+            : (int) round((float) ($event->price ?? 0));
+
+        return [
+            'participant' => [
+                'id' => $participant->id,
+                'name' => $participant->name,
+                'hash_id' => $participant->displayHashId(),
+                'is_membership_active' => $participant->isMembershipActive(),
+            ],
+            'event' => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'price' => $effectivePrice,
+                'is_major_event' => $event->isMajorEvent(),
+            ],
+        ];
+    }
+
+    /**
+     * Point 11: Register an existing SH3 Member account OTS (Cash) via their Profile QR
+     * and immediately check them in — preserving their real Member identity & Hash ID
+     * (never recorded as "Non Member").
+     */
+    public function registerOtsMemberAndCheckIn(int $eventId, int $participantId, ?int $actorId = null): array
+    {
+        return DB::transaction(function () use ($eventId, $participantId, $actorId): array {
+            /** @var Event $event */
+            $event = Event::with('category')->findOrFail($eventId);
+            /** @var Participant $participant */
+            $participant = Participant::lockForUpdate()->findOrFail($participantId);
+
+            $effectivePrice = ($event->isMajorEvent() && $participant->isMembershipActive() && $event->member_price !== null)
+                ? (int) round((float) $event->member_price)
+                : (int) round((float) ($event->price ?? 0));
+
+            $registration = EventParticipant::firstOrCreate(
+                [
+                    'event_id' => $event->id,
+                    'participant_id' => $participant->id,
+                ],
+                [
+                    'registration_type' => $effectivePrice > 0 ? 'paid' : 'free',
+                    'amount' => $effectivePrice,
+                    'payment_status' => 'confirmed',
+                    'is_attended' => true,
+                    'check_in_at' => now(),
+                    'hash_number' => $participant->displayHashId(),
+                    'community' => 'SH3',
+                    'run_category_name' => $event->isMajorEvent() ? 'On The Spot' : null,
+                ]
+            );
+
+            if (empty($registration->qr_code)) {
+                $this->qrCodeService->generate($registration);
+            }
+
+            if ($registration->wasRecentlyCreated) {
+                $participant->increment('total_events_participated');
+            }
+
+            // Record confirmed Cash payment + Finance Ledger (Tunai) + Points
+            $existingPayment = Payment::where('paymentable_type', EventParticipant::class)
+                ->where('paymentable_id', $registration->id)
+                ->first();
+
+            if (! $existingPayment && $effectivePrice > 0) {
+                $invoiceNumber = 'INV-OTS-'.strtoupper(Str::random(8));
+                $payment = Payment::create([
+                    'participant_id' => $participant->id,
+                    'invoice_number' => $invoiceNumber,
+                    'payment_type' => 'event_registration',
+                    'paymentable_type' => EventParticipant::class,
+                    'paymentable_id' => $registration->id,
+                    'amount' => $effectivePrice,
+                    'payment_method' => 'cash',
+                    'payment_proof' => null,
+                    'status' => 'confirmed',
+                    'confirmed_by' => $actorId ?? Auth::id(),
+                    'paid_at' => now(),
+                ]);
+
+                $registration->update(['payment_id' => $payment->id]);
+
+                $isMajorEvent = $event->isMajorEvent();
+                app(FinanceService::class)->recordInflow(
+                    'event_payment',
+                    $effectivePrice,
+                    $invoiceNumber,
+                    ($isMajorEvent ? "Pemasukan OTS Member Major Event ({$event->title})" : "Pemasukan OTS Member ({$event->title})")
+                        ." [Tunai] oleh {$participant->name} ({$participant->displayHashId()})",
+                    $payment->id,
+                    $actorId ?? Auth::id(),
+                    $isMajorEvent ? Sh3FinanceLedger::SCOPE_MAJOR_EVENT : Sh3FinanceLedger::SCOPE_REGULAR,
+                    $event->id,
+                    'cash'
+                );
+
+                try {
+                    app(RewardService::class)->awardPayment($payment);
+                } catch (\Throwable) {
+                    // Keep OTS check-in resilient
+                }
+            }
+
+            // Check in attendance
+            $attendance = Attendance::firstOrCreate(
+                ['event_participant_id' => $registration->id],
+                [
+                    'check_in_time' => now(),
+                    'status' => 'present',
+                    'check_in_method' => 'qr_code',
+                    'notes' => 'OTS Member Tunai: '.$participant->displayHashId(),
+                ]
+            );
+
+            if (! $attendance->check_in_time) {
+                $attendance->update([
+                    'check_in_time' => now(),
+                    'status' => 'present',
+                ]);
+            }
+
+            $registration->update([
+                'is_attended' => true,
+                'check_in_at' => $registration->check_in_at ?? now(),
+                'payment_status' => 'confirmed',
+            ]);
+
+            $this->logAttendance($registration, 'check_in', [], $actorId ?? Auth::id());
+            app(ParticipantCodeService::class)->graduateIfEligible($participant);
+
+            return [
+                'participant_name' => $participant->name,
+                'hash_id' => $participant->fresh()->displayHashId(),
+                'event_title' => $event->title,
+                'amount' => $effectivePrice,
+                'payment_method' => 'cash',
+                'check_in_time' => now()->format('d/m/Y H:i:s'),
+                'already_checked_in' => false,
+                'is_ots_member' => true,
+            ];
+        });
     }
 
     public function checkOut(Event $event, Participant $participant, ?int $scannedBy = null, ?string $ipAddress = null): void
@@ -270,9 +465,9 @@ class AttendanceService
         $registration = $this->eventParticipantRepository->findByQrCode($qrData);
 
         if ($registration) {
-            if ($eventId !== null && $registration->event_id !== $eventId) {
+            if ($eventId !== null && (int) $registration->event_id !== $eventId) {
                 throw ValidationException::withMessages([
-                    'qr_code' => ['QR Code ini tidak untuk event tersebut.'],
+                    'qr_code' => ['Data peserta tidak terdaftar di event ini. QR tiket ini diterbitkan untuk event lain.'],
                 ]);
             }
 
@@ -284,8 +479,14 @@ class AttendanceService
             return $this->buildScanResult($registration, $eventId);
         }
 
-        // Backward compatibility: legacy printed QR carrying the participant hash_id.
+        // Decode Profile QR ("{hashId}|{name}" or plain "{hashId}") or unrecognized Ticket QR
         $decoded = $this->qrCodeService->decode($qrData);
+
+        if ($decoded && ($decoded['type'] ?? null) === 'ticket') {
+            throw ValidationException::withMessages([
+                'qr_code' => ['Data peserta tidak terdaftar di event ini. QR tiket ini diterbitkan untuk event lain.'],
+            ]);
+        }
 
         if ($decoded && array_key_exists('hash_id', $decoded)) {
             $participant = $this->findParticipantByAnyCode($decoded['hash_id']);
@@ -301,14 +502,17 @@ class AttendanceService
                 : null;
 
             if ($eventId !== null && ! $registration) {
-                throw ValidationException::withMessages([
-                    'participant' => ['Peserta tidak terdaftar di event ini.'],
-                ]);
+                /** @var Event|null $event */
+                $event = Event::with('category')->find($eventId);
+                if ($event && ! $event->isMajorEvent() && $participant->isMembershipActive()) {
+                    $registration = app(MemberWalletService::class)
+                        ->ensureActiveMembershipWeeklyEnrollment($event, $participant);
+                }
             }
 
-            if ($registration && $registration->event_id !== $eventId) {
+            if ($eventId !== null && ! $registration) {
                 throw ValidationException::withMessages([
-                    'qr_code' => ['QR Code ini tidak untuk event tersebut.'],
+                    'participant' => ['Data peserta tidak terdaftar di event ini.'],
                 ]);
             }
 
@@ -372,6 +576,9 @@ class AttendanceService
 
     public function syncDown(array $filters = []): array
     {
+        // Ensure active Membership accounts are auto-enrolled in due Weekly Runs before mobile sync-down (Point 12)
+        app(MemberWalletService::class)->processWeeklySundayDeductions();
+
         return $this->attendanceRepository->findSyncDown($filters)
             ->map(function ($attendance) {
                 /** @var Attendance $attendance */
@@ -469,21 +676,71 @@ class AttendanceService
             // 1. UPDATE DATA ATTENDANCE REGULER
             // ============================================================
             foreach ($attendances as $att) {
-                if (empty($att['hash_id'])) {
+                $attEventId = isset($att['event_id']) ? (int) $att['event_id'] : 0;
+                $rawQr = trim((string) ($att['qr_code'] ?? ''));
+                $rawAttHash = trim((string) ($att['hash_id'] ?? ''));
+
+                if ($attEventId <= 0 || ($rawAttHash === '' && $rawQr === '')) {
                     continue;
                 }
 
-                $eventParticipant = EventParticipant::where('event_id', $att['event_id'])
-                    ->whereHas('participant', function ($q) use ($att) {
-                        $q->where('hash_id', $att['hash_id'])
-                            ->orWhere('non_member_code', $att['hash_id']);
-                    })
-                    ->first();
+                // Point 10: Reject event-scoped Ticket QR belonging to a different event
+                if ($rawQr !== '') {
+                    $decodedQr = $this->qrCodeService->decode($rawQr);
+                    if ($decodedQr && ($decodedQr['type'] ?? null) === 'ticket' && (int) $decodedQr['event_id'] !== $attEventId) {
+                        Log::warning('Sync ditolak: QR tiket milik event lain', [
+                            'qr_code' => $rawQr,
+                            'ticket_event_id' => $decodedQr['event_id'],
+                            'target_event_id' => $attEventId,
+                        ]);
+
+                        continue;
+                    }
+                }
+
+                $eventParticipant = null;
+                if ($rawQr !== '') {
+                    $foundByQr = $this->eventParticipantRepository->findByQrCode($rawQr);
+                    if ($foundByQr) {
+                        if ((int) $foundByQr->event_id !== $attEventId) {
+                            Log::warning('Sync ditolak: QR tiket tidak sesuai event', [
+                                'qr_code' => $rawQr,
+                                'target_event_id' => $attEventId,
+                            ]);
+
+                            continue;
+                        }
+                        $eventParticipant = $foundByQr;
+                    }
+                }
+
+                if (! $eventParticipant && $rawAttHash !== '') {
+                    $decodedHash = $this->qrCodeService->decode($rawAttHash);
+                    $lookupCode = ($decodedHash && ! empty($decodedHash['hash_id'])) ? $decodedHash['hash_id'] : $rawAttHash;
+                    $matchedParticipant = $this->findParticipantByAnyCode($lookupCode);
+
+                    if ($matchedParticipant) {
+                        $eventParticipant = EventParticipant::where('event_id', $attEventId)
+                            ->where('participant_id', $matchedParticipant->id)
+                            ->first();
+
+                        // Point 12: Auto-enroll active Membership on Weekly Run if scanned via Profile QR
+                        if (! $eventParticipant && $matchedParticipant->isMembershipActive()) {
+                            /** @var Event|null $attEvent */
+                            $attEvent = Event::with('category')->find($attEventId);
+                            if ($attEvent && ! $attEvent->isMajorEvent()) {
+                                $eventParticipant = app(MemberWalletService::class)
+                                    ->ensureActiveMembershipWeeklyEnrollment($attEvent, $matchedParticipant);
+                            }
+                        }
+                    }
+                }
 
                 if (! $eventParticipant) {
                     Log::warning('Reguler tidak ditemukan', [
-                        'hash_id' => $att['hash_id'],
-                        'event_id' => $att['event_id'],
+                        'hash_id' => $rawAttHash,
+                        'qr_code' => $rawQr,
+                        'event_id' => $attEventId,
                     ]);
 
                     continue;
@@ -559,10 +816,13 @@ class AttendanceService
                     continue;
                 }
 
-                $rawHash = trim((string) ($ots['hash_id'] ?? ''));
-                $memberName = trim((string) ($ots['member_name'] ?? $ots['name'] ?? ''));
-                $upperHash = strtoupper($rawHash);
-                $isWalkInNonMember = $rawHash === ''
+                $rawHash = trim((string) ($ots['hash_id'] ?? $ots['qr_code'] ?? ''));
+                $decodedOts = $rawHash !== '' ? $this->qrCodeService->decode($rawHash) : null;
+                $resolvedCode = ($decodedOts && ! empty($decodedOts['hash_id'])) ? $decodedOts['hash_id'] : $rawHash;
+
+                $memberName = trim((string) ($ots['member_name'] ?? $ots['name'] ?? ($decodedOts['name'] ?? '')));
+                $upperHash = strtoupper($resolvedCode);
+                $isWalkInNonMember = $resolvedCode === ''
                     || in_array($upperHash, [
                         Participant::OTS_AGGREGATOR_CODE,
                         'NON MEMBER',
@@ -572,10 +832,9 @@ class AttendanceService
                         'UMUM',
                     ], true);
 
-                // Resolve participant: jika punya hash_id valid yang terdaftar, pakai akun tsb;
-                // jika peserta walk-in OTS baru, buat profil khusus OTS dengan kode internal OTS-xxxx
-                // (tidak mengonsumsi urutan Hash ID NM <nomor> dan tampil sebagai "Non Member").
-                $member = ! $isWalkInNonMember ? $this->findParticipantByAnyCode($rawHash) : null;
+                // Point 11: Jika OTS membawa QR Profil / Hash ID milik Member berakun yang sudah terdaftar,
+                // gunakan akun & Hash ID asli member tersebut (BUKAN dibuatkan Non Member).
+                $member = ! $isWalkInNonMember ? $this->findParticipantByAnyCode($resolvedCode) : null;
 
                 if (! $member) {
                     $otsCode = $codeService->nextOtsCode();
@@ -618,6 +877,9 @@ class AttendanceService
 
                 if ($eventParticipant->wasRecentlyCreated) {
                     $member->increment('total_events_participated');
+                    if (! $member->isOtsNonMember()) {
+                        $codeService->graduateIfEligible($member);
+                    }
                 }
 
                 // 2. Buat Payment & catat ke Buku Kas (idempoten per EventParticipant)

@@ -834,15 +834,22 @@ export default function DetailMember() {
 
                           <Link
                             href={
-                              event.status === "publish" ||
-                              event.status === "ongoing"
-                                ? `/events/upcoming?id=${event.id}`
-                                : `/events/finished?id=${event.id}`
+                              isMajorType
+                                ? `/major-events/${event.id}#daftar`
+                                : event.status === "publish" ||
+                                    event.status === "ongoing"
+                                  ? `/events/upcoming?id=${event.id}`
+                                  : `/events/finished?id=${event.id}`
                             }
                             className={`text-white text-center px-5 py-2.5 font-medium transition-colors font-young shadow-md rounded-md
                               ${event.status === "publish" || event.status === "ongoing" ? "bg-primary-bg hover:bg-primary-bg-hover active:bg-primary-bg-active" : "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400"}`}
                           >
-                            Detail
+                            {isMajorType &&
+                            (event.order?.status === "paid" ||
+                              event.order?.status === "confirmed" ||
+                              event.order?.status === "free")
+                              ? "Lihat QR & Tiket"
+                              : "Detail"}
                           </Link>
                           {event.order?.invoice_number && (
                             <div className="text-xs font-mono text-neutral-dark">

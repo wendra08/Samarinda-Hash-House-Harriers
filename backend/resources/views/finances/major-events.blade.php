@@ -41,6 +41,23 @@
 @section('content')
 <div class="space-y-6" x-data="{ showExpenseForm: false }">
 
+    {{-- Sub-navigasi Keuangan Major Event --}}
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200/80 pb-3">
+        <a href="{{ route('admin.finances.major-events', array_filter(['event_id' => $selectedEventId])) }}"
+           class="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-sm font-bold text-white shadow-sm">
+            Buku Kas &amp; Pengeluaran
+        </a>
+        <a href="{{ route('admin.finances.major-events.payments', array_filter(['event_id' => $selectedEventId])) }}"
+           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 transition">
+            Konfirmasi Pembayaran Major Event
+            @if(($pendingMajorPaymentsCount ?? 0) > 0)
+                <span class="inline-flex items-center justify-center rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">
+                    {{ $pendingMajorPaymentsCount }}
+                </span>
+            @endif
+        </a>
+    </div>
+
     {{-- Banner Info Pemisahan Kas & Rekening Event --}}
     <div class="glass-tint-amber rounded-2xl p-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -67,7 +84,7 @@
                                         (a.n. {{ $selectedEvent->payment_account_holder }})
                                     @endif
                                 @else
-                                    <span class="text-slate-500">Default SH3 (Mandiri 14800 8784 6666)</span>
+                                    <span class="text-slate-500">Default Major Event (Bank BRI &middot; 206901666666565 a.n. Samarinda Hidup Hutan Hijau)</span>
                                 @endif
                             </span>
                         </div>
