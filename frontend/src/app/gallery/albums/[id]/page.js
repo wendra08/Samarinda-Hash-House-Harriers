@@ -13,6 +13,7 @@ export default function AlbumDetail({ params }) {
     const [album, setAlbum] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [activePhoto, setActivePhoto] = useState(null);
 
     useEffect(() => {
         if (!id) return;
@@ -53,8 +54,8 @@ export default function AlbumDetail({ params }) {
                     <div className="flex justify-center items-center min-h-screen">
                         <div className="text-center">
                             <p className="text-xl text-red-600">{error || "Album tidak ditemukan"}</p>
-                            <Link href="/gallery" className="text-blue-600 hover:underline mt-4 inline-block">
-                                ← Kembali ke Galeri
+                            <Link href="/gallery" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all">
+                                <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                             </Link>
                         </div>
                     </div>
@@ -69,92 +70,124 @@ export default function AlbumDetail({ params }) {
                 <BatikOverlay />
                 <div className="max-w-306 mx-auto px-4 md:px-0 py-8 mt-16">
                     {/* Back button */}
-                    <Link 
-                        href="/gallery" 
-                        className="inline-flex items-center text-blue-600 hover:underline mb-6"
+                    <Link
+                        href="/gallery"
+                        className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all mb-6"
                     >
-                        ← Kembali ke Galeri
+                        <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                     </Link>
 
                     {/* Album Info */}
-                    <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-                        <h1 className="text-3xl font-bold">{album.title}</h1>
+                    <div className="bg-white rounded-2xl shadow-md p-6 mb-8 border border-primary-normal/20">
+                        <h1 className="text-3xl font-bold font-young text-primary-darker">{album.title}</h1>
                         {album.description && (
                             <p className="text-gray-600 mt-2">{album.description}</p>
                         )}
-                        {album.event && (
-                            <p className="text-sm text-gray-400 mt-1">
-                                Event: {album.event.title}
-                            </p>
-                        )}
-                        <div className="flex items-center gap-4 mt-4 flex-wrap">
-                            <span className="text-sm text-gray-500">
-                                {album.galleries_count || 0} media
-                            </span>
-                            {album.gdrive_folder_url && (
-                                <a
-                                    href={album.gdrive_folder_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center bg-blue-50 text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors"
-                                >
-                                    <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M4.59 6.89c.7-.71 1.4-1.42 2.11-2.12l2.12 2.12-2.12 2.12L4.59 6.89zm13.53 13.53l-2.12-2.12 2.12-2.12 2.12 2.12-2.12 2.12zM11.5 3.5h1v14h-1v-14zm-1 15h3v1h-3v-1z"/>
-                                    </svg>
-                                    Buka di Google Drive
-                                </a>
+                        <div className="flex items-center gap-3 mt-4 flex-wrap">
+                            {album.event && (
+                                <span className="inline-flex items-center rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-darker">
+                                    Event: {album.event.title}
+                                </span>
                             )}
+                            <span className="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+                                {album.galleries?.length || album.galleries_count || 0} Foto Sorotan
+                            </span>
                         </div>
                     </div>
 
-                    {/* Gallery Grid */}
+                    {/* Gallery Grid (5+ Foto Dokumentasi) */}
                     {album.galleries && album.galleries.length > 0 ? (
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            {album.galleries.map((media) => (
-                                <div 
-                                    key={media.id} 
-                                    className="relative overflow-hidden rounded-lg shadow-md bg-white group"
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                            {album.galleries.map((media, idx) => (
+                                <div
+                                    key={media.id}
+                                    onClick={() => media.type !== "video" && setActivePhoto(media)}
+                                    className={`relative overflow-hidden rounded-2xl shadow-md bg-white border border-primary-normal/15 group ${
+                                        idx === 0 && album.galleries.length === 5 ? "sm:col-span-2 lg:col-span-2" : ""
+                                    } ${media.type !== "video" ? "cursor-pointer" : ""}`}
                                 >
                                     {media.type === "video" ? (
                                         <video
                                             src={media.url}
                                             controls
-                                            className="w-full h-auto max-h-64 object-contain"
+                                            className="w-full h-72 object-contain bg-black"
                                             poster={media.thumb || undefined}
                                         />
                                     ) : (
                                         <img
                                             src={media.url || media.thumb}
-                                            alt={media.title || "Media"}
-                                            className="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-105"
+                                            alt={media.title || `Dokumentasi ${idx + 1}`}
+                                            className="w-full h-72 object-cover transition-transform duration-300 group-hover:scale-105"
                                             onError={(e) => {
-                                                // ✅ PERBAIKAN: path relatif dari public
                                                 e.target.src = "/assets/images/placeholder.png";
                                             }}
                                         />
                                     )}
-                                    {media.external_url && (
-                                        <a
-                                            href={media.external_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded hover:bg-black/70 transition-colors"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            Drive
-                                        </a>
-                                    )}
                                     {media.title && (
-                                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <p className="text-white text-xs truncate">{media.title}</p>
+                                        <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/65 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <p className="text-white text-xs font-medium truncate">{media.title}</p>
                                         </div>
                                     )}
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-16 bg-white rounded-lg shadow-md">
-                            <p className="text-gray-500">Belum ada media dalam album ini.</p>
+                        <div className="text-center py-16 bg-white rounded-2xl shadow-md">
+                            <p className="text-gray-500">Belum ada foto dokumentasi dalam album ini.</p>
+                        </div>
+                    )}
+
+                    {/* CTA Link Google Drive di Bawah Deretan Foto */}
+                    {album.gdrive_folder_url && (
+                        <div className="mt-10 rounded-2xl bg-white border-2 border-primary-normal/25 shadow-md p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
+                            <div className="text-center md:text-left">
+                                <h2 className="text-xl font-bold font-young text-primary-darker">
+                                    Lihat Keseluruhan Dokumentasi
+                                </h2>
+                                <p className="text-sm text-neutral-dark mt-1">
+                                    Foto di atas merupakan sorotan acara. Klik tombol di samping untuk melihat dan mengunduh seluruh koleksi foto lengkap di Google Drive.
+                                </p>
+                            </div>
+                            <a
+                                href={album.gdrive_folder_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-2.5 bg-secondary-bg hover:bg-secondary-bg-hover text-white font-semibold px-6 py-3.5 rounded-xl shadow-md transition-colors whitespace-nowrap shrink-0"
+                            >
+                                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M8.25 3.75h7.5l6.75 11.7-3.75 6.3H5.25l-3.75-6.3L8.25 3.75zm1.35 2.25L4.35 15l2.4 4.05h10.5L19.65 15 14.4 6H9.6z" />
+                                </svg>
+                                Buka Dokumentasi Lengkap di Google Drive
+                            </a>
+                        </div>
+                    )}
+
+                    {/* Lightbox Preview Modal */}
+                    {activePhoto && (
+                        <div
+                            role="dialog"
+                            aria-modal="true"
+                            onClick={() => setActivePhoto(null)}
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+                        >
+                            <div className="relative max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                    type="button"
+                                    onClick={() => setActivePhoto(null)}
+                                    aria-label="Tutup pratinjau"
+                                    className="cursor-pointer absolute -top-11 right-0 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-white/25"
+                                >
+                                    Tutup &times;
+                                </button>
+                                <img
+                                    src={activePhoto.url || activePhoto.thumb}
+                                    alt={activePhoto.title || album.title}
+                                    className="w-full max-h-[82vh] object-contain rounded-xl shadow-2xl bg-black/30"
+                                />
+                                {activePhoto.title && (
+                                    <p className="mt-2 text-center text-sm text-white/90">{activePhoto.title}</p>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

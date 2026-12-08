@@ -46,6 +46,77 @@
                     <textarea name="description" rows="3" class="form-textarea @error('description') error @enderror">{{ old('description', $album->description) }}</textarea>
                     @error('description') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
+
+                {{-- Kelola 5 Foto Dokumentasi --}}
+                @php
+                    $existingPhotos = $album->galleries ?? collect();
+                    $missingSlots = max(0, 5 - $existingPhotos->count());
+                @endphp
+                <div class="md:col-span-2 rounded-xl border border-amber-200/80 bg-amber-50/35 p-5">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900">Foto Dokumentasi Album (Minimal 5 Foto)</h4>
+                            <p class="mt-0.5 text-xs text-slate-600">
+                                Saat ini tersimpan <strong>{{ $existingPhotos->count() }} foto</strong>. Anda dapat mengganti foto yang ada{{ $missingSlots > 0 ? " dan wajib melengkapi {$missingSlots} foto lagi" : '' }}.
+                            </p>
+                        </div>
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $existingPhotos->count() >= 5 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                            {{ $existingPhotos->count() }} / 5 Foto
+                        </span>
+                    </div>
+                    @error('photos') <p class="form-error mb-3">{{ $message }}</p> @enderror
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        @foreach($existingPhotos as $idx => $photo)
+                            @php
+                                $photoUrl = $photo->source === 'gdrive'
+                                    ? \App\Helpers\ImageHelper::gdriveThumbUrl($photo->google_drive_url, $photo->google_drive_file_id)
+                                    : \App\Helpers\ImageHelper::getUrl($photo->file_path);
+                            @endphp
+                            <div x-data="{ preview: {{ \Illuminate\Support\Js::from($photoUrl) }} }" class="flex flex-col rounded-xl border border-slate-200/80 bg-white/85 p-3">
+                                <span class="text-xs font-bold text-slate-700 mb-2">Foto {{ $idx + 1 }}</span>
+                                <div class="mb-2 flex h-28 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                    <img :src="preview" alt="Foto {{ $idx + 1 }}" class="h-full w-full object-cover">
+                                </div>
+                                <label class="text-[11px] font-medium text-slate-500 mb-1">Ganti foto (opsional):</label>
+                                <input
+                                    type="file"
+                                    name="replace_photos[{{ $photo->id }}]"
+                                    accept="image/*"
+                                    @change="const f = $event.target.files?.[0]; if (f) preview = URL.createObjectURL(f);"
+                                    class="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-amber-50 file:px-2 file:py-1 file:text-[11px] file:font-semibold file:text-amber-800 hover:file:bg-amber-100"
+                                >
+                                @error("replace_photos.{$photo->id}") <p class="form-error mt-1 text-[11px]">{{ $message }}</p> @enderror
+                            </div>
+                        @endforeach
+
+                        @for($m = 0; $m < $missingSlots; $m++)
+                            <div x-data="{ preview: null }" class="flex flex-col rounded-xl border border-rose-200 bg-white/85 p-3">
+                                <label for="add_photo_{{ $m }}" class="text-xs font-bold text-rose-700 mb-2">
+                                    Foto {{ $existingPhotos->count() + $m + 1 }} <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="mb-2 flex h-28 items-center justify-center overflow-hidden rounded-lg border border-dashed border-rose-300 bg-rose-50/40">
+                                    <template x-if="preview">
+                                        <img :src="preview" alt="Foto baru {{ $m + 1 }}" class="h-full w-full object-cover">
+                                    </template>
+                                    <template x-if="!preview">
+                                        <span class="text-[11px] text-rose-400">Wajib diisi</span>
+                                    </template>
+                                </div>
+                                <input
+                                    id="add_photo_{{ $m }}"
+                                    type="file"
+                                    name="photos[{{ $m }}]"
+                                    accept="image/*"
+                                    required
+                                    @change="const f = $event.target.files?.[0]; preview = f ? URL.createObjectURL(f) : null;"
+                                    class="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-rose-50 file:px-2 file:py-1 file:text-[11px] file:font-semibold file:text-rose-800 hover:file:bg-rose-100"
+                                >
+                                @error("photos.$m") <p class="form-error mt-1 text-[11px]">{{ $message }}</p> @enderror
+                            </div>
+                        @endfor
+                    </div>
+                </div>
             </div>
             <div class="flex items-center gap-3 mt-8 pt-6 divider">
                 <button type="submit" class="btn btn-warning">

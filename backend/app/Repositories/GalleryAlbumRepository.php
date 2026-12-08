@@ -34,7 +34,10 @@ class GalleryAlbumRepository extends BaseRepository
     public function findPublicDetail(int $id)
     {
         return $this->model->with([
+            'event',
             'galleries' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
-        ])->findOrFail($id);
+        ])
+            ->withCount('galleries')
+            ->findOrFail($id);
     }
 }

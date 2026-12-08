@@ -89,9 +89,9 @@ export default function GalleryAlbums() {
                         <div>
                             <Link 
                                 href="/gallery" 
-                                className="inline-flex items-center text-blue-600 hover:underline text-sm mb-2"
+                                className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-primary-darker border border-primary-normal/25 shadow-sm hover:bg-white hover:border-secondary-bg hover:text-secondary-bg transition-all mb-4"
                             >
-                                ← Kembali ke Galeri
+                                <span aria-hidden="true">&larr;</span> Kembali ke Galeri
                             </Link>
                             <h1 className="text-4xl md:text-5xl font-bold font-young">
                                 Album Galeri

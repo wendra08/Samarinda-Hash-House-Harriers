@@ -76,12 +76,6 @@ export default function MajorEventPage({ params }) {
                 <div className="major-price-summary">
                     <div><span>Peserta umum</span><strong>{Number(event.price) > 0 ? rupiah(event.price) : 'Gratis'}</strong></div>
                     <div><span>Peserta SH3 (Membership)</span><strong>{(() => { const mp = event.member_price !== null && event.member_price !== undefined ? Number(event.member_price) : Number(event.price); return mp > 0 ? rupiah(mp) : 'Gratis'; })()}</strong></div>
-                    {(event.payment_bank_name || event.payment_account_number) && (
-                        <div>
-                            <span>Rekening Pembayaran ({event.payment_bank_name || 'Bank Transfer'})</span>
-                            <strong>{event.payment_account_number || '-'}{event.payment_account_holder ? ` · a.n. ${event.payment_account_holder}` : ''}</strong>
-                        </div>
-                    )}
                     <p>Kuota: {event.quota ? event.remaining_quota + ' tempat tersisa' : 'Tanpa batas kuota'}</p>
                 </div>
             </div></section>
