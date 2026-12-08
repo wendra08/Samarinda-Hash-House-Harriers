@@ -610,6 +610,9 @@ class AttendanceService
                         'is_attended' => true,
                         'check_in_at' => null,
                         'check_out_at' => null,
+                        'hash_number' => $member->displayHashId(),
+                        'community' => ! empty($ots['community']) ? trim((string) $ots['community']) : ($member->user_id ? 'SH3' : 'OTS'),
+                        'run_category_name' => ! empty($ots['run_category']) ? trim((string) $ots['run_category']) : ($event->isMajorEvent() ? 'On The Spot' : null),
                     ]
                 );
 

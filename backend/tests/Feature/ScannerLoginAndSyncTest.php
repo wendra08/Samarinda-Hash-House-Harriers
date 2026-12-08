@@ -142,5 +142,44 @@ class ScannerLoginAndSyncTest extends TestCase
             'payment_method' => 'qris',
             'amount' => 25000,
         ]);
+
+        // Admin Rekap Kehadiran displays Hash ID column with "Non Member"
+        $this->actingAs($organizer, 'web')
+            ->get(route('admin.attendance.by-event', $event->id))
+            ->assertOk()
+            ->assertSee('Hash ID')
+            ->assertSee('Budi Walk-In Tunai')
+            ->assertSee('Non Member');
+
+        // OTS upload on a Major Event also appears in Major Event Entry List with "Non Member"
+        $majorCat = Category::firstOrCreate(['slug' => 'major-events'], ['name' => 'Major Events', 'is_active' => true]);
+        $majorEvent = Event::factory()->create([
+            'category_id' => $majorCat->id,
+            'title' => 'Major Event OTS Entry List',
+            'price' => 250000,
+            'status' => 'publish',
+        ]);
+
+        $this->withToken($token)
+            ->postJson('/api/v1/attendance/sync-up', [
+                'attendances' => [],
+                'ots_registrations' => [
+                    [
+                        'event_id' => $majorEvent->id,
+                        'member_name' => 'Andi Major OTS',
+                        'payment_method' => 'cash',
+                        'check_in_time' => now()->toIso8601String(),
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('synced_ots_count', 1);
+
+        $this->getJson('/api/v1/major-events/'.$majorEvent->id.'/entries')
+            ->assertOk()
+            ->assertJsonFragment([
+                'name' => 'Andi Major OTS',
+                'hash_number' => 'Non Member',
+            ]);
     }
 }

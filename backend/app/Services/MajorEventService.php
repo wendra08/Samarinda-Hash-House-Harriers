@@ -31,12 +31,19 @@ class MajorEventService
 
         return $event->eventParticipants()->where('payment_status', 'confirmed')
             ->with('participant:id,name,hash_id,user_id')->orderBy('id')->paginate(30)
-            ->through(fn ($entry) => [
-                'name' => $entry->participant?->name ?? 'Peserta',
-                'hash_number' => $entry->hash_number ?? ($entry->participant?->user_id ? $entry->participant->hash_id : 'Umum'),
-                'community' => $entry->community ?? ($entry->participant?->user_id ? 'SH3' : null),
-                'run_category' => $entry->run_category_name,
-            ]);
+            ->through(function ($entry) {
+                $participant = $entry->participant;
+                $isOts = $participant?->isOtsNonMember() ?? false;
+
+                return [
+                    'name' => $participant?->name ?? 'Peserta',
+                    'hash_number' => $isOts
+                        ? 'Non Member'
+                        : ($entry->hash_number ?? ($participant?->user_id ? $participant->displayHashId() : 'Non Member')),
+                    'community' => $entry->community ?? ($participant?->user_id ? 'SH3' : ($isOts ? 'OTS' : null)),
+                    'run_category' => $entry->run_category_name,
+                ];
+            });
     }
 
     public function guestStatus(int $id, string $email, string $token): array
